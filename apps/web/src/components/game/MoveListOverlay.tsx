@@ -1,5 +1,7 @@
 
 
+import { LEGEND_STYLE_MOVES } from "../../game/combat/legendStyleMoves";
+
 export interface MoveInfo {
   name: string;
   command: string;
@@ -53,8 +55,37 @@ export default function MoveListOverlay() {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[9px] text-slate-600 italic text-center">
-        Practice these forms to unlock hidden resonance.
+      <h4 className="mt-4 mb-2 text-amber-300 font-black tracking-widest text-xs uppercase flex items-center gap-2">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+        Legend Style Moves
+      </h4>
+      <div className="space-y-2.5 max-h-[210px] overflow-y-auto pr-2 custom-scrollbar">
+        {LEGEND_STYLE_MOVES.map((styleMove) => (
+          <div key={styleMove.id} className="border-b border-white/5 pb-2 last:border-0">
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-amber-100 font-bold text-[11px] uppercase tracking-tight">
+                {styleMove.name}
+              </span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono border border-amber-400/25">
+                {styleMove.command}
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-400 leading-relaxed mt-0.5">
+              {styleMove.description}
+            </p>
+            <div className="flex gap-2 mt-1">
+              <span className="text-[8px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200 font-bold uppercase">
+                Grade {styleMove.minGrade}+
+              </span>
+              <span className="text-[8px] text-amber-300/80 font-mono">
+                +{styleMove.synergyBonus} SYNERGY
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[9px] text-slate-600 italic text-center">
+        Chain varied forms for Legend rank (A+ &amp; 100% Resonance unlocks Sovereign Rift Finale).
       </p>
     </div>
   );

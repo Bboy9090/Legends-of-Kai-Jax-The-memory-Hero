@@ -3,6 +3,7 @@ import { useRunner } from "../../../lib/stores/useRunner";
 import { getFighterById } from "../../../lib/characters";
 import { useGame } from "../../../lib/stores/useGame";
 import { CombatState } from "../../../game/combat/stateEnums";
+import { deriveStyleGradeFromCombo, getStyleGradeMeta } from "../../../game/combat/legendStyleMoves";
 import { STAMINA_CONFIG } from "../../../game/tuning/adventureTuning";
 import { getDistrictMeta } from "../../../lib/encounters";
 import { useMissions } from "../../../lib/stores/useMissions";
@@ -76,18 +77,26 @@ function StaminaBar({ current, max }: { current: number; max: number }) {
 function ComboDisplay({ step, state }: { step: number; state: CombatState }) {
   if (step <= 0 || state !== CombatState.ATTACKING) return null;
   const comboNum = step + 1;
+  const grade = deriveStyleGradeFromCombo(comboNum, comboNum * 9);
+  const meta = getStyleGradeMeta(grade);
   return (
     <div className="absolute top-1/4 right-8 text-right">
       <div
         className="text-5xl font-black text-transparent bg-clip-text animate-pulse"
         style={{
-          backgroundImage: "linear-gradient(135deg, #00f2ff, #7f00ff)",
+          backgroundImage: `linear-gradient(135deg, ${meta.accentHex}, #7f00ff)`,
         }}
       >
         {comboNum}x
       </div>
       <div className="text-sm font-bold text-cyan-300 tracking-widest">
         COMBO
+      </div>
+      <div
+        className="text-[11px] font-black tracking-[0.2em] mt-0.5"
+        style={{ color: meta.accentHex }}
+      >
+        {meta.badgeText}
       </div>
     </div>
   );

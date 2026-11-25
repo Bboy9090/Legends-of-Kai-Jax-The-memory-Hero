@@ -18,3 +18,19 @@ export {
 } from "./AttackResolver";
 export { isInActiveWindow, getMoveFrameTime } from "./frameTiming";
 export { getAutoTarget } from "./targeting";
+export {
+  type StyleGrade,
+  type LegendStyleMoveId,
+  type LegendStyleMoveDef,
+  type StyleGradeMeta,
+  type StyleHitEvent,
+  type LegendStyleState,
+  LEGEND_STYLE_MOVES,
+  createLegendStyleState,
+  resolveStyleGrade,
+  getStyleGradeMeta,
+  deriveStyleGradeFromCombo,
+  canTriggerLegendFinisher,
+  recordStyleMoveHit,
+  decayLegendStyle,
+} from "./legendStyleMoves";

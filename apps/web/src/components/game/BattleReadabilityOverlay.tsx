@@ -1,6 +1,7 @@
 import { Html } from "@react-three/drei";
 import { useBattle } from "../../lib/stores/useBattle";
 import { getFighterById } from "../../lib/characters";
+import { deriveStyleGradeFromCombo, getStyleGradeMeta } from "../../game/combat/legendStyleMoves";
 
 export default function BattleReadabilityOverlay() {
   const playerId = useBattle((s) => s.playerFighterId);
@@ -8,6 +9,9 @@ export default function BattleReadabilityOverlay() {
   const playerX = useBattle((s) => s.playerX);
   const opponentX = useBattle((s) => s.opponentX);
   const phase = useBattle((s) => s.battlePhase);
+  const comboCount = useBattle((s) => s.comboCount);
+  const comboDamage = useBattle((s) => s.comboDamage);
+  const playerSynergy = useBattle((s) => s.playerSynergy);
 
   if (phase !== "fighting" && phase !== "transforming") return null;
 
@@ -17,6 +21,11 @@ export default function BattleReadabilityOverlay() {
   const stretched = separation > 11;
   const playerAtWall = Math.abs(playerX) > 9.2;
   const opponentAtWall = Math.abs(opponentX) > 9.2;
+  const styleGrade = deriveStyleGradeFromCombo(comboCount, comboDamage, playerSynergy);
+  const styleMeta = getStyleGradeMeta(styleGrade);
+  const finisherReady =
+    (styleGrade === "A" || styleGrade === "S" || styleGrade === "SS" || styleGrade === "LEGEND") &&
+    playerSynergy >= 100;
 
   return (
     <Html fullscreen style={{ pointerEvents: "none" }}>
@@ -31,6 +40,19 @@ export default function BattleReadabilityOverlay() {
           {playerAtWall && (
             <div className="rounded bg-amber-500/85 px-2 py-1 text-[10px] font-black tracking-widest text-black">
               WALL
+            </div>
+          )}
+          {comboCount >= 2 && (
+            <div
+              className="rounded-md bg-black/75 px-2.5 py-1 text-[10px] font-black tracking-[0.16em]"
+              style={{ border: `1px solid ${styleMeta.accentHex}`, color: styleMeta.accentHex }}
+            >
+              {styleMeta.badgeText} ({comboCount}x)
+            </div>
+          )}
+          {finisherReady && (
+            <div className="rounded bg-amber-400/90 px-2 py-0.5 text-[9px] font-black tracking-widest text-black">
+              LEGEND FINISHER READY
             </div>
           )}
         </div>
