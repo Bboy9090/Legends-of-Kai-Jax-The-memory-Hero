@@ -102,9 +102,24 @@ function ComboDisplay({ step, state }: { step: number; state: CombatState }) {
   );
 }
 
-function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; enemies: any[] }) {
+interface HudEnemyLike {
+  id: string;
+  isDead?: boolean;
+  health: number;
+  maxHealth: number;
+  tier?: string;
+  aiState?: string;
+}
+
+interface HudCivilianLike {
+  id: string;
+  health: number;
+  maxHealth?: number;
+}
+
+function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; enemies: HudEnemyLike[] }) {
   if (!targetId) return null;
-  const target = enemies.find((e: any) => e.id === targetId);
+  const target = enemies.find((e) => e.id === targetId);
   if (!target || target.isDead) return null;
   const hpPct = Math.max(0, (target.health / target.maxHealth) * 100);
   const isBoss = target.tier === "boss1" || target.tier === "boss2";
@@ -162,9 +177,9 @@ function ImpactFlash({ color }: { color: string | null }) {
   );
 }
 
-function CivilianStatus({ civilianRegistry }: { civilianRegistry: Record<string, any> }) {
+function CivilianStatus({ civilianRegistry }: { civilianRegistry: Record<string, HudCivilianLike> }) {
   if (!civilianRegistry || Object.keys(civilianRegistry).length === 0) return null;
-  const civilians = Object.values(civilianRegistry) as any[];
+  const civilians = Object.values(civilianRegistry);
   const aliveCivilians = civilians.filter((c) => c.health > 0);
   return (
     <div className="kj-vision-hud min-w-[240px] max-w-[360px] px-4 py-3">
@@ -172,7 +187,7 @@ function CivilianStatus({ civilianRegistry }: { civilianRegistry: Record<string,
         Civilians at Risk
       </div>
       <div className="space-y-1.5">
-        {aliveCivilians.map((civ: any, idx: number) => (
+        {aliveCivilians.map((civ, idx) => (
           <HealthBar
             key={civ.id}
             current={civ.health}
