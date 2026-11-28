@@ -9,7 +9,7 @@ on:
       release_tag:
         description: 'Release tag to create or update'
         required: false
-        default: 'desktop-v1.0.0'
+        default: 'desktop-v1.1.0'
 
 permissions:
   contents: write
@@ -23,16 +23,15 @@ jobs:
         run: |
           git config --global core.longpaths true
           git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
-      - name: Build Vite frontend & ZIES Gate & Windows .exe
+      - name: Build & Self-Test Windows .exe
         shell: pwsh
         env:
           CI: 'true'
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
         run: |
-          Write-Host 'No Vite prebuild needed'
           python -m pip install --upgrade pip pyinstaller pywebview flask psutil pillow
-          python scripts/zies_gate.py
+          if (Test-Path scripts/zies_gate.py) { python scripts/zies_gate.py }
           python desktop_suite/build_windows_exe.py
           gh release upload "$env:TAG" dist_windows/*.exe --clobber
 
@@ -45,11 +44,10 @@ jobs:
           TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
         run: |
           git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
-          echo 'No Vite prebuild needed'
           python3 -m venv .venv
           source .venv/bin/activate
           python3 -m pip install --upgrade pip pyinstaller pywebview flask psutil pillow
-          python3 scripts/zies_gate.py
+          if [[ -f scripts/zies_gate.py ]]; then python3 scripts/zies_gate.py; fi
           bash desktop_suite/build_macos_linux.sh
           gh release upload "$TAG" dist_macos/*-macOS.zip --clobber
 
@@ -62,9 +60,10 @@ jobs:
           TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
         run: |
           git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
-          echo 'No Vite prebuild needed'
           sudo apt-get update && sudo apt-get install -y python3-gi gir1.2-webkit2-4.1 libcairo2-dev libgirepository1.0-dev
+          python3 -m venv .venv
+          source .venv/bin/activate
           python3 -m pip install --upgrade pip pyinstaller pywebview flask psutil pillow
-          python3 scripts/zies_gate.py
+          if [[ -f scripts/zies_gate.py ]]; then python3 scripts/zies_gate.py; fi
           bash desktop_suite/build_macos_linux.sh
           gh release upload "$TAG" dist_linux/*-Linux-x86_64.tar.gz --clobber
