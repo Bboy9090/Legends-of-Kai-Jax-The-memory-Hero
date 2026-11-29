@@ -51,7 +51,7 @@
     "@capacitor/android": "^5.7.8",
     "@capacitor/cli": "^5.7.8",
     "@capacitor/ios": "^5.7.8",
-    "@electron/rebuild": "^4.2.0",
+    "@electron/rebuild": "^4.2.1",
     "@tailwindcss/typography": "^0.5.20",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
     "@typescript-eslint/parser": "^7.0.0",
@@ -62,7 +62,7 @@
     "tailwindcss-animate": "^1.0.7",
     "turbo": "^2.10.5",
     "typescript": "^5.6.3",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.0",
@@ -114,10 +114,11 @@
       "rollup@>=4.0.0 <4.59.0": "4.59.0",
       "picomatch@>=4.0.0 <4.0.4": "4.0.4",
       "path-to-regexp@>=8.0.0 <8.4.0": "8.4.0",
-      "vite@<=6.4.2": "6.4.4",
+      "vite@<6.4.6": "6.4.6",
       "brace-expansion@<1.1.21": "1.1.21",
-      "fast-uri@>=3.0.0 <3.1.7": "3.1.7",
-      "ip-address@<=10.3.0": "10.3.1",
+      "brace-expansion@>=2.0.0 <2.1.7": "2.1.7",
+      "fast-uri@>=3.0.0 <3.1.9": "3.1.9",
+      "ip-address@<=10.7.3": "10.7.7",
       "js-yaml@>=4.0.0 <4.3.2": "4.3.2",
       "react-router@>=7.12.0 <7.18.2": "7.18.2",
       "nanoid@<3.3.18": "3.3.18",
@@ -125,7 +126,26 @@
       "proxy-addr@>=1.1.0 <2.0.8": "2.0.8",
       "source-map-js@>=1.0.0 <1.2.2": "1.2.2",
       "compression@<1.8.2": "1.8.2",
-      "body-parser@>=2.0.0 <2.4.0": "2.4.0"
+      "body-parser@>=2.0.0 <2.4.0": "2.4.0",
+      "@xmldom/xmldom@<0.9.12": "0.9.12",
+      "ajv@<6.14.0": "6.15.0",
+      "app-builder-lib@<26.15.0": "26.18.1",
+      "builder-util-runtime@<9.7.0": "9.7.0",
+      "fflate@<0.6.11": "0.8.3",
+      "flatted@<3.4.2": "3.4.4",
+      "form-data@<4.0.6": "4.0.6",
+      "glob@>=9.0.0 <=14.0.1": "14.0.6",
+      "lodash@<4.18.1": "4.18.1",
+      "minimatch@>=3.0.0 <3.1.4": "3.1.5",
+      "minimatch@>=9.0.0 <11.0.1": "11.0.9",
+      "postcss@<8.5.23": "8.5.34",
+      "postcss-selector-parser@<6.1.5": "7.2.1",
+      "qs@<6.16.1": "6.17.1",
+      "tar@<7.5.21": "7.5.24",
+      "tmp@<0.2.6": "0.2.7",
+      "@tootallnate/once@<2.0.1": "2.0.1",
+      "undici@<6.29.1": "6.29.1",
+      "@babel/core@<7.29.6": "7.29.16"
     }
   }
 }
