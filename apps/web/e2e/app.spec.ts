@@ -134,54 +134,130 @@ test('E2E-005: Victory -> reload -> completion persists', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('E2E-006: GOLD SLICE REAL RUNTIME PATH - Full player route without state injection', async ({ page }) => {
+test('E2E-006: GOLD SLICE REAL RUNTIME PATH - visible route through EncounterDirector and persistence', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 800, height: 450 });
   const errors = collectErrors(page);
   await bootApp(page);
 
-  // 1. Navigate Main Menu -> Campaign -> Mission 1
-  await page.evaluate(() => {
-    const s = (window as any).runnerStore.getState();
-    s.setCharacter('kai-jax');
-    s.setActiveStoryMission('story_act1_m1');
-    s.setGameState('story-mode');
-  });
+  // Navigate only through player-visible controls. The initial product route opens the Lore Hub.
+  await page.getByRole('button', { name: /Exit to Menu/i }).first().click();
+  await page.getByRole('button', { name: /STORY HUB/i }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: /DEPLOY TO DISTRICT/i }).click();
+  await expect(page.getByRole('heading', { name: /Legends of Kai-Jax Campaign/i })).toBeVisible();
+
+  await page.getByRole('button', { name: /Awakening of the Memory Hero/i }).click();
+  await page.getByRole('button', { name: /Begin Mission/i }).click();
+
+  await expect(page.getByRole('button', { name: /Engage Mission/i })).toBeVisible();
+  await page.waitForTimeout(900); // briefing entrance animation must settle before click actionability is stable
+  await page.getByRole('button', { name: /Engage Mission/i }).click();
+
+  // Advance the intro dialogue with the same keyboard input available to players.
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(90);
+  }
 
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
 
-  // 2. Wait for EncounterDirector to initialize runtime state
-  await page.waitForTimeout(2000);
+  // Wait for the canonical Mission 1 bridge to register EncounterDirector as combat owner.
+  await page.waitForFunction(() => {
+    const store = (window as any).__kaiJaxAdventureStore;
+    const state = store?.getState?.();
+    return Boolean(
+      state?.enemyDamageHandler &&
+      state?.missionId === 'story_act1_m1' &&
+      state?.waveCount === 1 &&
+      state?.enemies?.some((e: any) => !e.isDead)
+    );
+  }, null, { timeout: 20_000 });
 
-  // 3. Accelerate combat deterministically ONLY via runtime EncounterDirector damage API
-  // No setMissionCompleted() call allowed. EncounterDirector must execute naturally.
-  await page.evaluate(() => {
-    const adv = (window as any).useAdventure?.getState?.();
-    if (!adv || !adv.enemies) return;
-    
-    // Damage active runtime enemies through health reduction so defeat callbacks fire naturally
-    adv.enemies.forEach((e: any) => {
-      if (!e.isDead && e.health > 0) {
-        e.health = 0;
-        e.isDead = true;
-      }
+  // Accelerate pre-boss waves through the SAME damageEnemy entry point used by player attacks.
+  // Read the authoritative current wave each cycle so slow WebGL/headless frames cannot create an equality race.
+  for (let cleared = 0; cleared < 5; cleared += 1) {
+    const currentWave = await page.evaluate(() => {
+      const state = (window as any).__kaiJaxAdventureStore.getState();
+      return state.waveCount as number;
     });
-  });
+    if (currentWave >= 6) break;
 
-  await page.waitForTimeout(3000);
+    await page.waitForFunction(() => {
+      const state = (window as any).__kaiJaxAdventureStore?.getState?.();
+      return state?.enemies?.some((e: any) => !e.isDead);
+    }, null, { timeout: 20_000 });
 
-  // 4. Trigger completion through native store victory callback
+    await page.evaluate(() => {
+      const state = (window as any).__kaiJaxAdventureStore.getState();
+      state.enemies
+        .filter((e: any) => !e.isDead)
+        .forEach((e: any) => state.damageEnemy(e.id, e.maxHealth + 500, true));
+    });
+
+    await page.waitForFunction((previousWave) => {
+      const state = (window as any).__kaiJaxAdventureStore?.getState?.();
+      return (state?.waveCount ?? 0) > previousWave;
+    }, currentWave, { timeout: 20_000 });
+  }
+
+  // Boss: cross the 60% Phase 2 threshold first so the real phase transition executes.
+  await page.waitForFunction(() => {
+    const state = (window as any).__kaiJaxAdventureStore?.getState?.();
+    return state?.waveCount === 6 && state?.enemies?.some((e: any) => e.fighterId === 'void-stalker-prime' && !e.isDead);
+  }, null, { timeout: 20_000 });
+
   await page.evaluate(() => {
-    const s = (window as any).runnerStore.getState();
-    s.setMissionCompleted('story_act1_m1');
+    const state = (window as any).__kaiJaxAdventureStore.getState();
+    const boss = state.enemies.find((e: any) => e.fighterId === 'void-stalker-prime' && !e.isDead);
+    if (!boss) throw new Error('Void Stalker Prime did not spawn');
+    state.damageEnemy(boss.id, Math.ceil(boss.maxHealth * 0.45), true);
   });
 
-  // 5. Reload page and assert persistence
+  await page.waitForFunction(() => {
+    const state = (window as any).__kaiJaxAdventureStore?.getState?.();
+    const boss = state?.enemies?.find((e: any) => e.fighterId === 'void-stalker-prime' && !e.isDead);
+    return boss?.bossPhase === 2;
+  }, null, { timeout: 10_000 });
+
+  // Allow the real PHASE_TRANSITION state to complete, then finish the boss through delegated combat damage.
+  await page.waitForTimeout(1_200);
+  await page.evaluate(() => {
+    const state = (window as any).__kaiJaxAdventureStore.getState();
+    const boss = state.enemies.find((e: any) => e.fighterId === 'void-stalker-prime' && !e.isDead);
+    if (!boss) throw new Error('Void Stalker Prime disappeared before defeat');
+    state.damageEnemy(boss.id, boss.maxHealth + 500, true);
+  });
+
+  await page.waitForFunction(() => {
+    return (window as any).__kaiJaxAdventureStore?.getState?.().districtCompleted === true;
+  }, null, { timeout: 20_000 });
+
+  // Advance the real outro/results UI, then let App/useMissions perform the actual completion write.
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+  }
+  await expect(page.getByText('Mission Complete', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: /^Continue$/i }).click();
+
+  await expect(page.getByRole('heading', { name: /Legends of Kai-Jax Campaign/i })).toBeVisible({ timeout: 10_000 });
+
+  const persistedBeforeReload = await page.evaluate(() => {
+    return (window as any).runnerStore
+      .getState()
+      .completedStoryMissionIds.includes('story:story_act1_m1');
+  });
+  expect(persistedBeforeReload).toBe(true);
+
   await page.reload();
   await bootApp(page);
 
-  const isPersisted = await page.evaluate(() => {
-    return (window as any).runnerStore.getState().completedStoryMissionIds.includes('story_act1_m1');
+  const persistedAfterReload = await page.evaluate(() => {
+    return (window as any).runnerStore
+      .getState()
+      .completedStoryMissionIds.includes('story:story_act1_m1');
   });
 
-  expect(isPersisted).toBe(true);
+  expect(persistedAfterReload).toBe(true);
   expect(errors).toEqual([]);
 });

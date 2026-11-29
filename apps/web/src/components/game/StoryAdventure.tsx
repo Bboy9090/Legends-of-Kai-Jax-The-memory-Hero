@@ -334,6 +334,9 @@ export default function StoryAdventure({ missionId, characterId, onComplete, onB
 
   const initAdventure = useAdventure((s) => s.initAdventure);
   const spawnEnemies = useAdventure((s) => s.spawnEnemies);
+  const directorMissionComplete = useAdventure((s) => s.districtCompleted);
+  const playerHealth = useAdventure((s) => s.player.health);
+  const isGoldSliceMission1 = missionId === "story_act1_m1";
 
   const spawnWave = useCallback((waveIndex: number) => {
     if (!mission || waveIndex >= mission.enemyWaves.length) return;
@@ -381,12 +384,14 @@ export default function StoryAdventure({ missionId, characterId, onComplete, onB
     initAdventure(characterId, missionId, mission.arena || "cross_point_arena");
     setCurrentWave(0);
     spawnedWaves.current.clear();
-    spawnWave(0);
+    if (!isGoldSliceMission1) {
+      spawnWave(0);
+    }
     setPhase("playing");
-  }, [mission, characterId, missionId, initAdventure, spawnWave]);
+  }, [mission, characterId, missionId, initAdventure, spawnWave, isGoldSliceMission1]);
 
   useEffect(() => {
-    if (phase !== "playing" || !mission) return;
+    if (phase !== "playing" || !mission || isGoldSliceMission1) return;
 
     checkIntervalRef.current = setInterval(() => {
       const { enemies, player } = useAdventure.getState();
@@ -420,7 +425,22 @@ export default function StoryAdventure({ missionId, characterId, onComplete, onB
     return () => {
       if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
     };
-  }, [phase, mission, currentWave, spawnWave]);
+  }, [phase, mission, currentWave, spawnWave, isGoldSliceMission1]);
+
+  useEffect(() => {
+    if (phase !== "playing" || !isGoldSliceMission1) return;
+
+    if (playerHealth <= 0) {
+      setSuccess(false);
+      setPhase("outro");
+      return;
+    }
+
+    if (directorMissionComplete) {
+      setSuccess(true);
+      setPhase("outro");
+    }
+  }, [phase, isGoldSliceMission1, playerHealth, directorMissionComplete]);
 
   if (!mission) {
     return (

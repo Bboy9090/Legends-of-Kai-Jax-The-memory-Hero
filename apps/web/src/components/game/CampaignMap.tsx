@@ -2,11 +2,11 @@ import { useState, useMemo } from "react";
 import { useRunner } from "../../lib/stores/useRunner";
 import { useBattle } from "../../lib/stores/useBattle";
 import { useMissions } from "../../lib/stores/useMissions";
-import { getStoryMissionsByAct, type StoryMission } from "../../lib/story_missions";
+import { getStoryMissionById, getStoryMissionsByAct, type StoryMission } from "../../lib/story_missions";
 import { BookOpen, Swords, ArrowLeft, ChevronRight, Skull } from "../ui/icons";
 
 export default function CampaignMap() {
-  const { setGameState, selectedCharacter } = useRunner();
+  const { setGameState, selectedCharacter, setCharacter } = useRunner();
   const setPlayerFighter = useBattle((s) => s.setPlayerFighter);
   const completedKeys = useMissions((s) => s.completedKeys);
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
@@ -31,7 +31,10 @@ export default function CampaignMap() {
   const startMission = useMissions((s) => s.startMission);
 
   const launchMission = (missionId: string) => {
-    const charId = selectedCharacter || "kai-jax";
+    const mission = getStoryMissionById(missionId);
+    const requiredCharacter = mission?.requiredCharacters?.[0];
+    const charId = requiredCharacter || selectedCharacter || "kai-jax";
+    setCharacter(charId);
     setPlayerFighter(charId);
     startMission("story", missionId);
     setActiveStoryMission(missionId);

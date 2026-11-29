@@ -17,6 +17,8 @@ import * as THREE from "three";
 
 interface EnemyMeshProps {
   enemy: AdventureEnemy;
+  modelPath: string;
+  initialScale: number;
 }
 
 function TelegraphRing({ enemy }: { enemy: AdventureEnemy }) {
@@ -45,12 +47,8 @@ const ENEMY_TARGET_HEIGHTS: Record<string, number> = {
   boss2: 5.0,
 };
 
-function EnemyMesh({ enemy }: EnemyMeshProps) {
-  const config = getModelConfig(enemy.fighterId);
-  const modelPath = config?.path || null;
-  const safeLoadPath = modelPath || getAssetPath(MODEL_REGISTRY['kai-jax'].path);
-
-  const { scene, animations } = useGLTF(safeLoadPath);
+function EnemyMesh({ enemy, modelPath, initialScale }: EnemyMeshProps) {
+  const { scene, animations } = useGLTF(getAssetPath(modelPath));
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
 
   const groupRef = useRef<THREE.Group>(null);
@@ -64,7 +62,7 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
   const attackVariant = useRef(0);
   const yOffset = useRef(0);
   const flashRef = useRef(0);
-  const normalizedScale = useRef(config?.scale || 2.5);
+  const normalizedScale = useRef(initialScale);
 
   useFrame((state, rawDelta) => {
     if (!groupRef.current || !innerRef.current) return;
@@ -140,26 +138,72 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
   if (enemy.isDead && animRef.current.deathProgress >= 1) return null;
 
   const isTelegraphing = enemy.aiState === "telegraph";
+  const isPhaseTwo = enemy.bossPhase === 2;
+  const hasArmor = (enemy.armor ?? 0) > 0 && !enemy.isArmorBroken;
+  const isMemoryWisp = enemy.fighterId === "memory-wisp";
 
   return (
     <group ref={groupRef}>
       <group ref={innerRef} scale={normalizedScale.current}>
-        {modelPath ? (
-          <primitive object={clonedScene} castShadow receiveShadow />
-        ) : (
-          <mesh castShadow receiveShadow position={[0, 1, 0]}>
-            <boxGeometry args={[0.8, 1.8, 0.8]} />
-            <meshStandardMaterial color={isTelegraphing ? "#ff4444" : enemy.isAggro ? "#ee3333" : "#883333"} />
-          </mesh>
-        )}
+        <primitive object={clonedScene} castShadow receiveShadow />
       </group>
+
+      {isMemoryWisp && (
+        <mesh position={[0, 1.15, 0]} scale={[1.1, 0.75, 1.1]}>
+          <sphereGeometry args={[1, 20, 14]} />
+          <meshBasicMaterial color="#67e8f9" transparent opacity={0.13} wireframe />
+        </mesh>
+      )}
+
+      {hasArmor && (
+        <mesh position={[0, 1.6, 0]} scale={[1.2, 1.45, 1.2]}>
+          <icosahedronGeometry args={[1, 1]} />
+          <meshBasicMaterial color="#fbbf24" transparent opacity={0.22} wireframe />
+        </mesh>
+      )}
+
+      {isPhaseTwo && (
+        <>
+          <mesh position={[0, 1.7, 0]} scale={[1.45, 1.9, 1.45]}>
+            <sphereGeometry args={[1, 24, 16]} />
+            <meshBasicMaterial color="#c026d3" transparent opacity={0.16} wireframe />
+          </mesh>
+          <pointLight position={[0, 2.5, 0]} color="#d946ef" intensity={2.4} distance={9} decay={2} />
+        </>
+      )}
+
       <pointLight
         position={[0, 1.5, 0]}
-        color={isTelegraphing ? "#ff4444" : enemy.isAggro ? "#ff3333" : "#883333"}
-        intensity={isTelegraphing ? 1.5 : enemy.isAggro ? 0.5 : 0.15}
-        distance={isTelegraphing ? 6 : 3}
+        color={isPhaseTwo ? "#d946ef" : isTelegraphing ? "#ff4444" : enemy.isAggro ? "#ff3333" : "#883333"}
+        intensity={isPhaseTwo ? 1.8 : isTelegraphing ? 1.5 : enemy.isAggro ? 0.5 : 0.15}
+        distance={isPhaseTwo ? 8 : isTelegraphing ? 6 : 3}
         decay={2}
       />
+    </group>
+  );
+}
+
+function EnemyProjectile({ projectile }: { projectile: NonNullable<AdventureEnemy["projectiles"]>[number] }) {
+  return (
+    <group position={[projectile.posX, projectile.posY + 1.1, projectile.posZ]}>
+      <mesh>
+        <sphereGeometry args={[0.22, 12, 8]} />
+        <meshBasicMaterial color="#f97316" />
+      </mesh>
+      <pointLight color="#fb923c" intensity={1.8} distance={4} decay={2} />
+    </group>
+  );
+}
+
+function FallbackEnemyMesh({ enemy }: { enemy: AdventureEnemy }) {
+  const isTelegraphing = enemy.aiState === "telegraph";
+  return (
+    <group position={[enemy.posX, enemy.posY, enemy.posZ]} rotation={[0, enemy.rotY, 0]}>
+      <mesh castShadow receiveShadow position={[0, 1, 0]}>
+        <boxGeometry args={[0.8, 1.8, 0.8]} />
+        <meshStandardMaterial color={isTelegraphing ? "#ff4444" : enemy.isAggro ? "#ee3333" : "#883333"} />
+      </mesh>
+      <pointLight position={[0, 1.5, 0]} color="#ff3344" intensity={0.45} distance={3} decay={2} />
     </group>
   );
 }
@@ -170,7 +214,7 @@ export default function AdventureEnemyAI() {
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const adv = useAdventure.getState();
-    if (adv.isPaused) return;
+    if (adv.isPaused || adv.enemyDamageHandler) return;
 
     const { player, enemies } = adv;
 
@@ -304,12 +348,22 @@ export default function AdventureEnemyAI() {
 
   return (
     <>
-      {enemies.map((enemy) => (
-        <Suspense key={enemy.id} fallback={null}>
-          <EnemyMesh enemy={enemy} />
-          <TelegraphRing enemy={enemy} />
-        </Suspense>
-      ))}
+      {enemies.map((enemy) => {
+        const config = getModelConfig(enemy.fighterId);
+        return (
+          <Suspense key={enemy.id} fallback={null}>
+            {config?.path ? (
+              <EnemyMesh enemy={enemy} modelPath={config.path} initialScale={config.scale || 2.5} />
+            ) : (
+              <FallbackEnemyMesh enemy={enemy} />
+            )}
+            <TelegraphRing enemy={enemy} />
+            {enemy.projectiles?.map((projectile) => (
+              <EnemyProjectile key={projectile.id} projectile={projectile} />
+            ))}
+          </Suspense>
+        );
+      })}
     </>
   );
 }

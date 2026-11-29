@@ -163,7 +163,7 @@ export default function AdventurePlayerController() {
               const dz = p.posZ - enemy.posZ;
               const dist = Math.sqrt(dx * dx + dz * dz);
               if (dist < 3.5) {
-                store.damageEnemy(enemy.id, currentMove.damage);
+                store.damageEnemy(enemy.id, currentMove.damage, p.attackType === "heavy");
                 if (isStatueFighter(enemy.fighterId)) useAudio.getState().playStoneHit();
                 store.setHitStopTimer(currentMove.hitStopFrames / 60);
                 if (currentMove.hitStopFrames >= 6) {

@@ -34,6 +34,7 @@ export class EncounterDirector {
   private enemies: EnemyStateMachine[] = [];
   private isPaused: boolean = false;
   private isCompleted: boolean = false;
+  private pendingPlayerDamage: number = 0;
   private saveState: MissionSaveState = { missionId: 'MISSION_1', completed: false };
 
   constructor() {
@@ -56,6 +57,12 @@ export class EncounterDirector {
     return this.saveState;
   }
 
+  public consumePlayerDamage(): number {
+    const damage = this.pendingPlayerDamage;
+    this.pendingPlayerDamage = 0;
+    return damage;
+  }
+
   public pause(): void {
     this.isPaused = true;
   }
@@ -67,6 +74,7 @@ export class EncounterDirector {
   public restart(): void {
     this.isPaused = false;
     this.isCompleted = false;
+    this.pendingPlayerDamage = 0;
     this.saveState = { missionId: 'MISSION_1', completed: false };
     this.startWave('WAVE_1');
   }
@@ -80,7 +88,8 @@ export class EncounterDirector {
       const entity = enemyMachine.getEntity();
       if (!entity.isDead) {
         enemyMachine.update(deltaMs, playerPosition, isPlayerDodging);
-        if (!entity.isDead) {
+        this.pendingPlayerDamage += enemyMachine.consumePlayerDamage();
+        if (!enemyMachine.getEntity().isDead) {
           activeEnemiesCount++;
         }
       }

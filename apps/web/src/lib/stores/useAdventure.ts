@@ -42,6 +42,15 @@ export interface AdventurePlayerState {
 
 export type EnemyAIState = "idle" | "patrol" | "chase" | "telegraph" | "attack" | "retreat" | "stun";
 
+export type AdventureEnemyDamageHandler = (id: string, amount: number, isHeavyAttack: boolean) => boolean;
+
+export interface AdventureProjectileVisual {
+  id: string;
+  posX: number;
+  posY: number;
+  posZ: number;
+}
+
 export interface AdventureEnemy {
   id: string;
   fighterId: string;
@@ -60,6 +69,11 @@ export interface AdventureEnemy {
   patrolTargetX: number;
   patrolTargetZ: number;
   stunTimer: number;
+  bossPhase?: 1 | 2;
+  armor?: number;
+  maxArmor?: number;
+  isArmorBroken?: boolean;
+  projectiles?: AdventureProjectileVisual[];
 }
 
 interface AdventureState {
@@ -79,6 +93,8 @@ interface AdventureState {
   districtCompleted: boolean;
   /** Between scripted encounters: partial restore (checkpoint) */
   checkpointBetweenEncounters: boolean;
+  /** Optional authoritative combat backend. When present, enemy damage is delegated to it. */
+  enemyDamageHandler: AdventureEnemyDamageHandler | null;
 
   setPlayerPos: (x: number, y: number, z: number) => void;
   setPlayerRot: (rotY: number) => void;
@@ -106,7 +122,8 @@ interface AdventureState {
   triggerImpactFlash: (color: string) => void;
 
   spawnEnemies: (enemies: AdventureEnemy[]) => void;
-  damageEnemy: (id: string, amount: number) => void;
+  setEnemyDamageHandler: (handler: AdventureEnemyDamageHandler | null) => void;
+  damageEnemy: (id: string, amount: number, isHeavyAttack?: boolean) => void;
   setEnemyAggro: (id: string, aggro: boolean) => void;
   setEnemyPos: (id: string, x: number, y: number, z: number) => void;
   setEnemyAttacking: (id: string, attacking: boolean) => void;
@@ -173,6 +190,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   encounterIndex: 0,
   districtCompleted: false,
   checkpointBetweenEncounters: true,
+  enemyDamageHandler: null,
 
   setPlayerPos: (x, y, z) =>
     set((s) => ({ player: { ...s.player, posX: x, posY: y, posZ: z } })),
@@ -323,7 +341,12 @@ export const useAdventure = create<AdventureState>((set, get) => ({
 
   spawnEnemies: (enemies) => set({ enemies }),
 
-  damageEnemy: (id, amount) =>
+  setEnemyDamageHandler: (enemyDamageHandler) => set({ enemyDamageHandler }),
+
+  damageEnemy: (id, amount, isHeavyAttack = false) => {
+    const delegated = get().enemyDamageHandler?.(id, amount, isHeavyAttack) ?? false;
+    if (delegated) return;
+
     set((s) => {
       const enemies = s.enemies.map((e) => {
         if (e.id !== id) return e;
@@ -342,7 +365,8 @@ export const useAdventure = create<AdventureState>((set, get) => ({
         enemies,
         enemiesDefeated: newHp <= 0 ? s.enemiesDefeated + 1 : s.enemiesDefeated,
       };
-    }),
+    });
+  },
 
   setEnemyAggro: (id, aggro) =>
     set((s) => ({
@@ -403,6 +427,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       encounterIndex: 0,
       districtCompleted: false,
       checkpointBetweenEncounters: true,
+      enemyDamageHandler: null,
     }),
 
   startDistrictRoam: (districtId, characterId) => {
@@ -420,6 +445,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       encounterIndex: 0,
       districtCompleted: false,
       checkpointBetweenEncounters: true,
+      enemyDamageHandler: null,
     });
   },
 
@@ -456,5 +482,11 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       encounterIndex: 0,
       districtCompleted: false,
       checkpointBetweenEncounters: true,
+      enemyDamageHandler: null,
     }),
 }));
+
+// Development-only E2E bridge. Vite removes this branch from production builds.
+if (typeof window !== "undefined" && import.meta.env.DEV) {
+  (window as any).__kaiJaxAdventureStore = useAdventure;
+}

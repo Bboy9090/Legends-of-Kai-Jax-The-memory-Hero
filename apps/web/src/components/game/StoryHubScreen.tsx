@@ -47,12 +47,12 @@ const DISTRICTS: DistrictInfo[] = [
 ];
 
 export default function StoryHubScreen() {
-  const { setGameState, setActiveStoryMission } = useRunner();
+  const { setGameState } = useRunner();
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictInfo>(DISTRICTS[0]);
 
-  const handleEnterDistrict = (districtId: string) => {
-    setActiveStoryMission('story_act1_m1');
-    setGameState('mission-select');
+  const handleEnterDistrict = (_districtId: string) => {
+    // The district hub feeds the canonical story campaign. Mission selection happens on CampaignMap.
+    setGameState('campaign-map');
   };
 
   return (

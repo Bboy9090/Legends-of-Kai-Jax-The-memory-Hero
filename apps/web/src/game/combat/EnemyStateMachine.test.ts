@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   EnemyStateMachine,
   createMemoryWisp,
+  createRiftDrone,
   EnemyContract,
   Position3D,
 } from './EnemyStateMachine';
@@ -55,6 +56,40 @@ describe('EnemyStateMachine (KJ-007A)', () => {
     meleeAi.update(300, meleePlayer); // DETECTION -> APPROACH
     const state = meleeAi.update(16, meleePlayer); // APPROACH -> TELEGRAPH
     expect(state).toBe('TELEGRAPH');
+  });
+
+  it('queues melee player damage once when a telegraphed attack connects', () => {
+    const meleeAi = new EnemyStateMachine(createMemoryWisp('melee-wisp', { x: 1, y: 0, z: 0 }));
+    meleeAi.update(16, playerPos); // IDLE -> DETECTION
+    meleeAi.update(300, playerPos); // DETECTION -> APPROACH
+    meleeAi.update(16, playerPos); // APPROACH -> TELEGRAPH
+    meleeAi.update(400, playerPos); // TELEGRAPH -> ATTACK + hit
+
+    expect(meleeAi.consumePlayerDamage()).toBe(5);
+    expect(meleeAi.consumePlayerDamage()).toBe(0);
+  });
+
+  it('does not queue melee damage while the player is dodging', () => {
+    const meleeAi = new EnemyStateMachine(createMemoryWisp('dodge-wisp', { x: 1, y: 0, z: 0 }));
+    meleeAi.update(16, playerPos);
+    meleeAi.update(300, playerPos);
+    meleeAi.update(16, playerPos);
+    meleeAi.update(400, playerPos, true);
+
+    expect(meleeAi.consumePlayerDamage()).toBe(0);
+  });
+
+  it('queues Rift Drone projectile damage when the projectile reaches the player', () => {
+    const droneAi = new EnemyStateMachine(createRiftDrone('drone-test', { x: 6, y: 0, z: 0 }));
+    droneAi.update(16, playerPos); // IDLE -> DETECTION
+    droneAi.update(300, playerPos); // DETECTION -> APPROACH
+    droneAi.update(16, playerPos); // APPROACH -> TELEGRAPH
+    droneAi.update(600, playerPos); // TELEGRAPH -> ATTACK + projectile
+
+    for (let i = 0; i < 10; i += 1) droneAi.update(100, playerPos);
+
+    expect(droneAi.consumePlayerDamage()).toBe(8);
+    expect(droneAi.getEntity().activeProjectiles).toHaveLength(0);
   });
 
   it('triggers single-hit damage and stagger', () => {

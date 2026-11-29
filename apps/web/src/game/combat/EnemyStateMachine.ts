@@ -87,6 +87,7 @@ export interface EnemyDamageResult {
  */
 export class EnemyStateMachine {
   private enemy: EnemyContract;
+  private pendingPlayerDamage = 0;
 
   constructor(enemy: EnemyContract) {
     this.enemy = {
@@ -202,6 +203,8 @@ export class EnemyStateMachine {
           this.transitionTo('ATTACK');
           if (this.enemy.type === 'RIFT_DRONE') {
             this.spawnProjectile(playerPosition);
+          } else if (!isPlayerDodging && distToPlayer <= this.enemy.stats.attackRange + 0.25) {
+            this.pendingPlayerDamage += this.enemy.stats.attackPower;
           }
         }
         break;
@@ -241,6 +244,12 @@ export class EnemyStateMachine {
     }
 
     return this.enemy.currentState;
+  }
+
+  public consumePlayerDamage(): number {
+    const damage = this.pendingPlayerDamage;
+    this.pendingPlayerDamage = 0;
+    return damage;
   }
 
   public applySingleHitDamage(damage: number, isHeavyAttack: boolean = false): EnemyDamageResult {
@@ -296,6 +305,7 @@ export class EnemyStateMachine {
 
   public clearProjectilesOnRestart(): void {
     this.enemy.activeProjectiles = [];
+    this.pendingPlayerDamage = 0;
   }
 
   private spawnProjectile(targetPosition: Position3D) {
@@ -343,6 +353,7 @@ export class EnemyStateMachine {
       const distToPlayer = this.calculateDistance(p.position, playerPosition);
       if (distToPlayer < 1.2) {
         if (!isPlayerDodging) {
+          this.pendingPlayerDamage += p.damage;
           p.active = false; // Single hit, expires
         }
       }

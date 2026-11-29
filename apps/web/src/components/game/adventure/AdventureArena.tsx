@@ -285,6 +285,8 @@ function WaveSpawner({ roamSessionId }: { roamSessionId: number }) {
     const delta = Math.min(rawDelta, 0.05);
     const adv = useAdventure.getState();
     if (adv.isPaused) return;
+    // Gold Slice Mission 1 is owned by EncounterDirector, never by the generic endless-wave spawner.
+    if (adv.enemyDamageHandler || adv.missionId === "story_act1_m1") return;
 
     cleanupTimer.current += delta;
     if (cleanupTimer.current > 1) {

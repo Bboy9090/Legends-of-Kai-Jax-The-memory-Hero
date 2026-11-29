@@ -178,25 +178,24 @@ export const ACT_II_STORY_MISSIONS: StoryMission[] = [
     id: 'story_act2_m7',
     actNumber: 2,
     missionNumber: 7,
-    title: 'The First Fusion: Kai-Jax Born',
-    description: 'Kaison and Jaxon reach 100% synergy. The Memory Hero is born.',
+    title: 'Recognition of the Memory Hero',
+    description: 'Kai-Jax steps forward in full personhood as the pressure of the Rift forces every internal voice to choose cooperation without erasure.',
     introCutscene: [
-      { speaker: 'Kaison', text: 'Jaxon, I can\'t hold the Rift alone!', side: 'left', emotion: 'angry' },
-      { speaker: 'Jaxon', text: 'Then don\'t! Grab my hand! Let\'s show them what speed and tactics look like together!', side: 'right', emotion: 'determined' },
-      { speaker: 'Narrator', text: 'Light erupts as two legends become one...', side: 'left' }
+      { speaker: 'Kai', text: 'I can hold the line, but I cannot decide for everyone.', side: 'left', emotion: 'determined' },
+      { speaker: 'Jax', text: 'Then we disagree and move anyway. Nobody gets erased.', side: 'right', emotion: 'determined' },
+      { speaker: 'Kai-Jax', text: 'Recognition is not permission. I choose the next step.', side: 'left', emotion: 'determined' }
     ],
     outroCutscene: [
-      { speaker: 'Kai-Jax', text: 'I remember... everything. The Void ends here.', side: 'left', emotion: 'determined' }
+      { speaker: 'Kai-Jax', text: 'I remember who I am. The Void does not get to name me.', side: 'left', emotion: 'determined' }
     ],
-    objectives: ['Master the Fusion attacks', 'Defeat the Synergy Hunter'],
+    objectives: ['Master Memory Hero techniques', 'Defeat the Identity Hunter'],
     difficulty: 6,
     arena: 'rift_frontier',
-    requiredCharacters: ['kaison', 'jaxon'],
-    unlockableCharacters: ['kai-jax'],
-    storyBeat: 'MIDPOINT: Kai-Jax is born through the first 100% synergy fusion.',
-    rewards: { xp: 800, currency: 600, loot: ['Synergy Core'] },
+    requiredCharacters: ['kai-jax'],
+    storyBeat: 'MIDPOINT: Kai-Jax is recognized as a person and acts without collapsing Kai or Jax into silence.',
+    rewards: { xp: 800, currency: 600, loot: ['Recognition Core'] },
     gameplayType: 'boss',
-    bossId: 'synergy-hunter',
+    bossId: 'identity-hunter',
     enemyWaves: [{ type: 'void-elite', count: 4 }]
   },
   {
@@ -362,7 +361,7 @@ export const ACT_III_STORY_MISSIONS: StoryMission[] = [
       { speaker: 'Kai-Jax', text: 'We did it, Jaxon. We did it, Kaison.', side: 'left', emotion: 'happy' }
     ],
     outroCutscene: [
-      { speaker: 'Narrator', text: 'Legends of Kai-Jax. The saga of the Memory Warrior. End of Book I.', side: 'left' }
+      { speaker: 'Narrator', text: 'Legends of Kai-Jax. The saga of the Memory Hero. End of Book I.', side: 'left' }
     ],
     objectives: ['Witness the restoration'],
     difficulty: 1,
