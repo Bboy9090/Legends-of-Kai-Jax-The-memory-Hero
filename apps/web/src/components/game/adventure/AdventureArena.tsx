@@ -12,6 +12,7 @@ import AdventurePlayerController from "./AdventurePlayerController";
 import AdventureSessionGuard from "./AdventureSessionGuard";
 import AdventureEnemyAI from "./AdventureEnemyAI";
 import Mission1EncounterBridge from "./Mission1EncounterBridge";
+import WorldMeshBackdrop from "../world/WorldMeshBackdrop";
 import * as THREE from "three";
 import { MISSION6_ID } from "../../../lib/mission6";
 import { getQualitySettings } from "../../../lib/threejs/PerformanceOptimizer";
@@ -467,6 +468,7 @@ export default function AdventureArena() {
       <ArenaLighting config={arena} />
       <ArenaGround config={arena} />
       <ArenaEnvironment config={arena} />
+      <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]} />
       <AdventureCharacter />
       <AdventureCamera />
       <AdventureSessionGuard />
