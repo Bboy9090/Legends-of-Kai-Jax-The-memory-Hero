@@ -9,6 +9,7 @@ export interface ArenaConfig {
   id: string;
   displayName: string;
   biome: 'urban' | 'mystic' | 'fire' | 'void' | 'nature' | 'storm' | 'cosmic' | 'tech';
+  worldModelPath?: string;
   lighting: {
     intensity: number;
     color: string;
@@ -24,6 +25,17 @@ export interface ArenaConfig {
   iosPerformanceTier: 'high' | 'medium' | 'low';
   musicMood: string;
 }
+
+export const BIOME_WORLD_MODELS: Record<ArenaConfig['biome'], string> = {
+  urban: '/models/worlds/urban_ashblock.glb',
+  mystic: '/models/worlds/mystic_memory_nexus.glb',
+  fire: '/models/worlds/fire_lava_fortress.glb',
+  void: '/models/worlds/void_rift_citadel.glb',
+  nature: '/models/worlds/nature_elder_temple.glb',
+  storm: '/models/worlds/storm_skyforge_plateau.glb',
+  cosmic: '/models/worlds/cosmic_glitch_station.glb',
+  tech: '/models/worlds/tech_cross_point.glb',
+};
 
 export const ARENA_REGISTRY: Record<string, ArenaConfig> = {
   cross_point_arena: {
@@ -300,10 +312,17 @@ export const ARENA_REGISTRY: Record<string, ArenaConfig> = {
   }
 };
 
+export function getArenaWorldModelPath(config: ArenaConfig): string {
+  return config.worldModelPath ?? BIOME_WORLD_MODELS[config.biome];
+}
+
 export function getArenaConfig(arenaId: string): ArenaConfig {
-  if (ARENA_REGISTRY[arenaId]) {
-    return ARENA_REGISTRY[arenaId];
+  const cfg = ARENA_REGISTRY[arenaId] ?? ARENA_REGISTRY.bronx_streets;
+  if (!ARENA_REGISTRY[arenaId]) {
+    console.warn(`Arena ID "${arenaId}" not found in registry. Falling back to bronx_streets.`);
   }
-  console.warn(`Arena ID "${arenaId}" not found in registry. Falling back to bronx_streets.`);
-  return ARENA_REGISTRY.bronx_streets;
+  return {
+    ...cfg,
+    worldModelPath: getArenaWorldModelPath(cfg),
+  };
 }

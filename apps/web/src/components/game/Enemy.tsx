@@ -5,6 +5,13 @@ import * as THREE from "three";
 import { Points, PointMaterial } from "@react-three/drei";
 import { type Enemy as EnemyType } from "../../lib/gameLogic";
 import { useRunner } from "../../lib/stores/useRunner";
+import GLBCharacterModel from "./models/GLBCharacterModel";
+
+const ENEMY_RIG_MODEL: Record<string, string> = {
+  scuttle: "hyena-scout",
+  stomper: "granite-colossus",
+  goo: "voidonus",
+};
 
 interface EnemyProps {
   enemy: EnemyType;
@@ -173,47 +180,21 @@ export default function Enemy({ enemy }: EnemyProps) {
     }
   };
   
+  const riggedFighterId = ENEMY_RIG_MODEL[enemy.enemyType] ?? "neon-wraith";
+
   return (
     <group ref={meshRef} position={enemy.position}>
-      {/* Beast-kin threat body */}
-      <mesh castShadow receiveShadow>
-        <capsuleGeometry args={[getEnemySize()[0] * 0.4, getEnemySize()[1] * 0.7]} />
-        <meshToonMaterial 
-          color={config.primaryColor}
-          emissive={config.accentColor}
-          emissiveIntensity={aggressiveGlow}
+      {/* Kai-Jax Mastery 24-26 Joint Rigged Villain GLB */}
+      <group scale={Math.max(0.35, getEnemySize()[1] * 0.35)} rotation={[0, Math.PI, 0]}>
+        <GLBCharacterModel
+          fighterId={riggedFighterId}
+          isMoving={true}
+          isRunning={isAggressive}
+          isAttacking={attackCooldown > 1.4}
+          attackType={isAggressive ? "punch" : null}
+          accentColor={config.primaryColor}
         />
-      </mesh>
-      
-      {/* Cartoon-style enemy head */}
-      <mesh position={[0, getEnemySize()[1] * 0.6, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[getEnemySize()[0] * 0.4, 16, 12]} />
-        <meshToonMaterial 
-          color={config.primaryColor}
-          emissive={config.accentColor}
-          emissiveIntensity={aggressiveGlow * 0.8}
-        />
-      </mesh>
-      
-      {/* Large cartoon eyes */}
-      <mesh position={[-0.2, getEnemySize()[1] * 0.7, 0.3]} castShadow receiveShadow>
-        <sphereGeometry args={[0.15, 12, 8]} />
-        <meshToonMaterial color="#FFFFFF" />
-      </mesh>
-      <mesh position={[0.2, getEnemySize()[1] * 0.7, 0.3]} castShadow receiveShadow>
-        <sphereGeometry args={[0.15, 12, 8]} />
-        <meshToonMaterial color="#FFFFFF" />
-      </mesh>
-      
-      {/* Cartoon pupils */}
-      <mesh position={[-0.2, getEnemySize()[1] * 0.7, 0.4]} castShadow receiveShadow>
-        <sphereGeometry args={[0.08, 8, 6]} />
-        <meshToonMaterial color={config.eyeColor} />
-      </mesh>
-      <mesh position={[0.2, getEnemySize()[1] * 0.7, 0.4]} castShadow receiveShadow>
-        <sphereGeometry args={[0.08, 8, 6]} />
-        <meshToonMaterial color={config.eyeColor} />
-      </mesh>
+      </group>
       
       {/* Aggressive glow aura when near player */}
       {isAggressive && (

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { Sparkles } from '@react-three/drei';
+import { WorldMeshBackdrop } from './world/WorldMeshBackdrop';
 
 function makeSignTexture(text: string, foreground: string, background = '#120a0b') {
   const canvas = document.createElement('canvas');
@@ -83,6 +84,7 @@ export default function BattleArena() {
 
   return (
     <group>
+      <WorldMeshBackdrop modelPath="/models/worlds/urban_ashblock.glb" scale={0.55} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[28, 18]} />
         <meshStandardMaterial

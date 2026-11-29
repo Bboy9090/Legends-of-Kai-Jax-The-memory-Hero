@@ -114,23 +114,23 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
 
-  // Silver Chronos — Ice fox time sage
+  // Silver Chronos — Ice fox time sage (26-joint rigged)
   silver: {
-    path: "/models/Meshy_AI_Jax_Kai_icey_fox_0219223329_texture.glb",
+    path: "/models/frost_wolf.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
 
-  // Borax / Boryn — Lion guardian lineage
+  // Borax / Boryn — Lion guardian lineage (24-joint Meshy rigged + merged animations)
   borax: {
-    path: "/models/Borax.glb",
+    path: "/models/Meshy_AI_Animation_Walking_withSkinLIONBORAX.glb",
     scale: 3.8,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   boryn: {
-    path: "/models/BORYN.glb",
+    path: "/models/Meshy_AI_Meshy_Merged_AnimationsMeshy_AI_bipedBORYNaptFatherTIGER.glb",
     scale: 3.8,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -199,13 +199,13 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
   "ashen-tiger": {
-    path: "/models/Meshy_AI_Ashen_Tiger_Warrior_0219222741_texture.glb",
+    path: "/models/Meshy_AI_Meshy_Merged_AnimationsMeshy_AI_bipedBORYNaptFatherTIGER.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "blazing-fox": {
-    path: "/models/Meshy_AI_Blazing_Fox_Warrior_0219223318_texture.glb",
+    path: "/models/Meshy_AI_Meshy_Merged_Animations4KAI.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -223,13 +223,13 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
   sparky: {
-    path: "/models/jaxon_beast.glb",
+    path: "/models/Meshy_AI_Animation_Walking_withSkin.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   sentinel: {
-    path: "/models/Meshy_AI_Jax_Stormfang_the_Arm_0219222010_texture.glb",
+    path: "/models/Meshy_AI_Steelwolf_Exosuit_0219223344_texture.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -265,6 +265,10 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
 
   "rift-warden": {
     path: "/models/spidersnipervillain.glb",
+    animationPaths: {
+      walk: "/models/spidersnipev.glb",
+      run: "/models/spidersnipvvv.glb",
+    },
     scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -277,12 +281,20 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
   },
   "rift-general": {
     path: "/models/bosssss.glb",
+    animationPaths: {
+      walk: "/models/bosssss.glb",
+      run: "/models/bossdonsd.glb",
+    },
     scale: 4.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "rift-general-prime": {
     path: "/models/bossssss.glb",
+    animationPaths: {
+      walk: "/models/bosssss.glb",
+      run: "/models/bossdonsd.glb",
+    },
     scale: 4.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -294,13 +306,13 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
   "synergy-hunter": {
-    path: "/models/KAITEENFOX.glb",
-    scale: 3.8,
+    path: "/models/SABERVILLAIN.glb",
+    scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "voidonus-imperion": {
-    path: "/models/KAINJAXYN.glb",
+    path: "/models/voidonus_beast.glb",
     scale: 5.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -315,12 +327,20 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
   // Legacy boss IDs (keeping for backwards compat)
   malakor: {
     path: "/models/boss.glb",
+    animationPaths: {
+      walk: "/models/bossddon.glb",
+      run: "/models/boss.glb",
+    },
     scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   behemoth: {
     path: "/models/bosssss.glb",
+    animationPaths: {
+      walk: "/models/bosssss.glb",
+      run: "/models/bossdonsd.glb",
+    },
     scale: 5.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -332,6 +352,10 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
 
   "hyena-scout": {
     path: "/models/hyenaratvbill.glb",
+    animationPaths: {
+      walk: "/models/Meshy_AI_Animation_Walking_withSkinviolllhyrenaa.glb",
+      run: "/models/Meshy_AI_Animation_Running_withSkinvillllhynea.glb",
+    },
     scale: 3.2,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],

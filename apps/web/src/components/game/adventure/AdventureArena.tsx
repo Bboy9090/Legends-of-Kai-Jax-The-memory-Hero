@@ -5,7 +5,8 @@ import { ENEMY_TIERS } from "../../../game/tuning/enemyTuning";
 import { buildEncounterEnemies, getDistrictMeta } from "../../../lib/encounters";
 import { useMissions } from "../../../lib/stores/useMissions";
 import { useRunner } from "../../../lib/stores/useRunner";
-import { ARENA_REGISTRY, type ArenaConfig, getArenaConfig } from "../../../assets/arenaRegistry";
+import { ARENA_REGISTRY, type ArenaConfig, getArenaConfig, getArenaWorldModelPath } from "../../../assets/arenaRegistry";
+import { WorldMeshBackdrop } from "../world/WorldMeshBackdrop";
 import AdventureCharacter from "./AdventureCharacter";
 import AdventureCamera from "./AdventureCamera";
 import AdventurePlayerController from "./AdventurePlayerController";
@@ -164,6 +165,7 @@ function ArenaEnvironment({ config }: { config: ArenaConfig }) {
 
   return (
     <group>
+      {!compact && <WorldMeshBackdrop modelPath={getArenaWorldModelPath(config)} />}
       {pillars.map((p, i) => (
         <group key={i} position={[p.x, 0, p.z]}>
           <mesh position={[0, p.h / 2, 0]} castShadow>
