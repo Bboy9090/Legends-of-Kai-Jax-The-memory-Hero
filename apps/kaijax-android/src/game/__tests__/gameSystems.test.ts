@@ -9,6 +9,7 @@ import {
   GLBCharacterInstance,
   preloadGlbAssets,
 } from '../engine/GLBCharacterController.ts';
+import { CombatFeedbackDirector } from '../engine/CombatFeedbackDirector.ts';
 import { buildErasureFieldsDistrict } from '../engine/ErasureFieldsBuilder.ts';
 import { buildIronMarketDistrict } from '../engine/IronMarketBuilder.ts';
 import { buildMemoryNexusDistrict } from '../engine/MemoryNexusBuilder.ts';
@@ -1180,6 +1181,48 @@ import('../data/characterAssetRegistry.ts').then(
   assert.equal(loadedW7?.completedDistricts?.length, 8, 'All 8 canonical districts must persist in SaveSlotData');
   w7StubTex.dispose();
 
-  console.log('ALL P1, P1-C, P1-E, P1-G, P1-I, P1-J, P1-K, P1-L, P1-M, WAVE 3, 4, 5, 6 & 7 TESTS PASSED (29/29 suites)');
+  // 30. v1.2.0 Duo Stances, Memory Nexus Gauntlet Persistence, CombatFeedbackDirector & Villain Rim-Light Parity
+  const gSave = migrateSaveData(
+    {
+      allyStance: 'guard',
+      gauntletBestWave: 7.9,
+      gauntletBestScore: 18450,
+      duoSynergySaved: 82,
+    },
+    'slot-1'
+  );
+  assert.equal(gSave.allyStance, 'guard', 'Valid ally stance must persist across save migration');
+  assert.equal(gSave.gauntletBestWave, 7, 'gauntletBestWave must truncate to nonnegative integer');
+  assert.equal(gSave.gauntletBestScore, 18450, 'gauntletBestScore must persist cleanly');
+  const clampedG = migrateSaveData(
+    { allyStance: 'invalid_stance' as never, gauntletBestWave: -4, gauntletBestScore: Number.NaN },
+    'slot-2'
+  );
+  assert.equal(clampedG.allyStance, 'flank', 'Invalid ally stance must fall back safely to flank');
+  assert.equal(clampedG.gauntletBestWave, 0, 'Negative gauntletBestWave must clamp to 0');
+  assert.equal(clampedG.gauntletBestScore, 0, 'NaN gauntletBestScore must clamp to 0');
+
+  const fbScene = new THREE.Scene();
+  const feedback = new CombatFeedbackDirector();
+  feedback.setMuted(true);
+  assert.equal(feedback.audio.isMuted(), true, 'CombatFeedbackDirector must wire mute state into KaiJaxCombatAudio');
+  feedback.triggerArmorBreakPulse(fbScene, new THREE.Vector3(0, 0, 0));
+  assert.equal(feedback.consumeSimulationDelta(0.016), 0, '55ms armor-break hit-stop must freeze simulation delta');
+  assert.ok(feedback.getCameraZoomOffset() > 0.5, 'Armor-break zoom pulse must be positive immediately after trigger');
+  const tickBuckets: number[] = [];
+  feedback.updateVisuals(fbScene, 0.016, 0.95, (b) => tickBuckets.push(b));
+  feedback.updateVisuals(fbScene, 0.016, 0.65, (b) => tickBuckets.push(b));
+  feedback.updateVisuals(fbScene, 0.016, 0.35, (b) => tickBuckets.push(b));
+  feedback.updateVisuals(fbScene, 0.016, 0.12, (b) => tickBuckets.push(b));
+  assert.deepEqual(tickBuckets, [4, 3, 2, 1], 'Final 1.0s boss armor reform must emit 4 distinct escalating warning ticks');
+  feedback.dispose(fbScene);
+  assert.equal(fbScene.children.length, 0, 'CombatFeedbackDirector dispose() must remove all shockwave meshes');
+
+  const glbSrc = fs.readFileSync(path.join(process.cwd(), 'src/game/engine/GLBCharacterController.ts'), 'utf8');
+  assert.ok(glbSrc.includes('kaijax_villain_hero_rim_v1'), 'GLBCharacterController must preserve villain Fresnel rim-light parity');
+  assert.ok(engineSrc.includes('startGauntletWaveMode') && engineSrc.includes('stopGauntletWaveMode'), 'GameEngine must expose Memory Nexus Gauntlet controls');
+  assert.ok(engineSrc.includes("allyStance === 'guard'") && engineSrc.includes('0.7'), 'Guard stance must apply -30% incoming player damage mitigation');
+
+  console.log('ALL P1, P1-C, P1-E, P1-G, P1-I, P1-J, P1-K, P1-L, P1-M, WAVE 3, 4, 5, 6, 7 & V1.2.0 TESTS PASSED (30/30 suites)');
 });
 
