@@ -301,7 +301,7 @@ export function KaiJaxBeastModel({
 }: Omit<BeastModelProps, 'beast'>) {
   const groupRef = useRef<Group>(null);
   const tailGroupRef = useRef<Group>(null);
-  const glbPath = getModelPath('kai-jax') ?? '/models/stylized-beast.glb';
+  const glbPath = getModelPath('kai-jax') ?? '/models/characters/kaijax_master.glb';
   
   // Try to load GLB - REAL IMPLEMENTATION
   // useGLTF must be called unconditionally
