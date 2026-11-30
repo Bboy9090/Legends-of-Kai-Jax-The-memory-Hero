@@ -279,6 +279,20 @@ export function migrateSaveData(raw: unknown, slotId: string): SaveSlotData {
     gauntletBestScore: finiteNonnegativeInt(obj.gauntletBestScore, 0, 1_000_000_000),
     missionStageIndex: safeStage,
     checkpointPos: safePos,
+    // Mainline district-rescue and Gauntlet contracts above are authoritative.
+    // Normalize the older unguarded mission fields without replacing them.
+    fusionUnlocked: typeof obj.fusionUnlocked === 'boolean' ? obj.fusionUnlocked : base.fusionUnlocked,
+    missionCompleted: typeof obj.missionCompleted === 'boolean' ? obj.missionCompleted : base.missionCompleted,
+    reconstructedSites: finiteNonnegativeInt(obj.reconstructedSites, base.reconstructedSites, 1_000_000_000),
+    memoryFragments: finiteNonnegativeInt(obj.memoryFragments, base.memoryFragments, 1_000_000_000),
+    combatMastery: finiteNonnegativeInt(obj.combatMastery, base.combatMastery, 1_000_000_000),
+    traversalMastery: finiteNonnegativeInt(obj.traversalMastery, base.traversalMastery, 1_000_000_000),
+    unlockedDomains: Array.isArray(obj.unlockedDomains)
+      ? obj.unlockedDomains.filter((id): id is string => typeof id === 'string')
+      : base.unlockedDomains,
+    traversalTier: ['Apex Street', 'Web Evade', 'Chain Reposition', 'Web Swing', 'Memory Step'].includes(
+      String(obj.traversalTier)
+    ) ? obj.traversalTier! : base.traversalTier,
     combatStats: Object.fromEntries(
       Object.entries(base.combatStats).map(([key, fallback]) => [
         key,
