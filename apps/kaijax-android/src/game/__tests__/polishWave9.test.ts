@@ -139,3 +139,32 @@ test('legacy saves sanitize combat telemetry without preserving corrupt counters
   assert.equal(recovered.combatStats.styleScoreBest, 0);
   assert.equal('injectedProperty' in recovered.combatStats, false);
 });
+
+test('legacy saves normalize mission counters, boolean flags and malformed district progress', () => {
+  const corrupt = {
+    ...createNewSave('slot-1'),
+    fusionUnlocked: 'true',
+    missionCompleted: 1,
+    rescuedCivilians: Number.NaN,
+    reconstructedSites: -15,
+    memoryFragments: Number.POSITIVE_INFINITY,
+    combatMastery: -3,
+    traversalMastery: 5.9,
+    duoSynergySaved: -99,
+    unlockedDomains: ['domain-ember', 14, null],
+    completedDistricts: ['Ashblock Heights', {}, 'Sector-7'],
+    traversalTier: 'teleport-everywhere',
+  };
+  const saved = migrateSaveData(corrupt, 'slot-1');
+  assert.equal(saved.fusionUnlocked, false);
+  assert.equal(saved.missionCompleted, false);
+  assert.equal(saved.rescuedCivilians, 0);
+  assert.equal(saved.reconstructedSites, 0);
+  assert.equal(saved.memoryFragments, 0);
+  assert.equal(saved.combatMastery, 0);
+  assert.equal(saved.traversalMastery, 5);
+  assert.equal(saved.duoSynergySaved, 0);
+  assert.deepEqual(saved.unlockedDomains, ['domain-ember']);
+  assert.deepEqual(saved.completedDistricts, ['Ashblock Heights', 'Sector-7']);
+  assert.equal(saved.traversalTier, 'Apex Street');
+});
