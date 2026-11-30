@@ -86,7 +86,7 @@
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/node": "^20.19.30",
+    "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
     "electron": "42.11.18",
     "electron-builder": "^26.18.1",
