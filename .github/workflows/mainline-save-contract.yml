@@ -1,0 +1,46 @@
+name: Kai-Jax Mainline Save Contract
+
+on:
+  push:
+    branches:
+      - fix/mainline-save-qualification-20261130
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'apps/kaijax-android/src/game/save/SaveManager.ts'
+      - 'apps/kaijax-android/src/game/__tests__/polishWave9.test.ts'
+      - '.github/workflows/mainline-save-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated app sources
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/kaijax-android/src
+            apps/kaijax-android/package.json
+            apps/kaijax-android/package-lock.json
+            apps/kaijax-android/tsconfig.json
+            apps/kaijax-android/firebase-applet-config.json
+          sparse-checkout-cone-mode: false
+      - name: Configure compatible Node runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked application dependencies
+        working-directory: apps/kaijax-android
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Typecheck and execute real save migration regressions
+        working-directory: apps/kaijax-android
+        run: |
+          npm run lint
+          npx tsx --test src/game/__tests__/polishWave9.test.ts
