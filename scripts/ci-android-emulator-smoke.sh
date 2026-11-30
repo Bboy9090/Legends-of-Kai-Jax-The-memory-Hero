@@ -21,7 +21,8 @@ fi
 
 # Pin a known API level for an independent install/launch smoke; API 36 compatibility
 # and physical-device performance remain separate release gates.
-yes | sdkmanager --licenses >/dev/null || true
+# Existing hosted-runner SDK licenses should already be accepted; fail visibly otherwise.
+sdkmanager --licenses </dev/null >/dev/null
 sdkmanager --install "$SYSTEM_IMAGE"
 printf 'no\n' | avdmanager create avd --force --name "$AVD" --package "$SYSTEM_IMAGE" --device "pixel_5"
 
