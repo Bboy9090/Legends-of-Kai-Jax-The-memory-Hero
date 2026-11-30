@@ -12,7 +12,7 @@ import { resolve, dirname } from "node:path";
 const root = process.cwd();
 const templatePath = resolve(root, "apps/web/node_modules/@capacitor/cli/dist/util/template.js");
 const cliRequire = createRequire(templatePath);
-const cliInfo = cliRequire("../package.json");
+const cliInfo = cliRequire("../../package.json");
 const tarInfo = cliRequire("tar/package.json");
 const tar = cliRequire("tar");
 if (!/^5\./.test(cliInfo.version) || !/^7\./.test(tarInfo.version)) {
