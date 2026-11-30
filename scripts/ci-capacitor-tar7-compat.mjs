@@ -7,12 +7,16 @@
  */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
 
 const root = process.cwd();
-const templatePath = resolve(root, "apps/web/node_modules/@capacitor/cli/dist/util/template.js");
+// pnpm may hoist the CLI to the workspace root rather than apps/web/node_modules.
+// Resolve the actual installed package via Node, not an assumed symlink path.
+const fromWeb = createRequire(resolve(root, "apps/web/package.json"));
+const cliPackagePath = fromWeb.resolve("@capacitor/cli/package.json");
+const templatePath = resolve(dirname(cliPackagePath), "dist/util/template.js");
 const cliRequire = createRequire(templatePath);
-const cliInfo = JSON.parse(readFileSync(resolve(root, "apps/web/node_modules/@capacitor/cli/package.json"), "utf8"));
+const cliInfo = JSON.parse(readFileSync(cliPackagePath, "utf8"));
 const tarInfo = cliRequire("tar/package.json");
 const tar = cliRequire("tar");
 if (!/^5\./.test(cliInfo.version) || !/^7\./.test(tarInfo.version)) {
