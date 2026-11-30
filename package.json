@@ -110,6 +110,9 @@
     ]
   },
   "pnpm": {
+    "patchedDependencies": {
+      "@capacitor/cli@5.7.8": "patches/@capacitor__cli@5.7.8.patch"
+    },
     "overrides": {
       "rollup@>=4.0.0 <4.59.0": "4.59.0",
       "picomatch@>=4.0.0 <4.0.4": "4.0.4",
