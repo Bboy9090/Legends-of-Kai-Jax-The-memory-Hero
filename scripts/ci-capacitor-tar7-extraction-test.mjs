@@ -3,10 +3,12 @@
 import { createRequire } from "node:module";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, dirname } from "node:path";
 import assert from "node:assert/strict";
 
-const templatePath = resolve("apps/web/node_modules/@capacitor/cli/dist/util/template.js");
+const fromWeb = createRequire(resolve("apps/web/package.json"));
+const cliPackagePath = fromWeb.resolve("@capacitor/cli/package.json");
+const templatePath = resolve(dirname(cliPackagePath), "dist/util/template.js");
 const requireFromCli = createRequire(templatePath);
 const tar = requireFromCli("tar");
 const { extractTemplate } = requireFromCli(templatePath);
