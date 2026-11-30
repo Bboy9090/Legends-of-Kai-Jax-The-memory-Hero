@@ -198,8 +198,9 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
+  // Byte-identical model deduplication: preserve this character identity and source art.
   "ashen-tiger": {
-    path: "/models/Meshy_AI_Ashen_Tiger_Warrior_0219222741_texture.glb",
+    path: "/models/BORYN.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -360,8 +361,9 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
+  // Byte-identical model deduplication: preserve this enemy identity and source art.
   "neon-wraith": {
-    path: "/models/neon-wraiths.glb",
+    path: "/models/darjshadowkaijax.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
