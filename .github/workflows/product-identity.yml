@@ -1,18 +1,35 @@
 name: Product identity source contract
+
 on:
   pull_request:
+
 permissions:
   contents: read
+
 jobs:
   identity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python scripts/verify_product_identity.py
-      - run: python tests/test_product_identity.py -v
+      - name: Checkout exact pull request head without reusable actions
+        env:
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${HEAD_SHA}"
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${HEAD_SHA}"
+          test "$(git rev-parse HEAD)" = "${HEAD_SHA}"
+      - name: Verify Python runtime supports identity validation
+        working-directory: source
+        run: |
+          python3 -c 'import sys; assert sys.version_info >= (3, 11), sys.version'
+      - name: Verify declared product identity
+        working-directory: source
+        run: python3 scripts/verify_product_identity.py
+      - name: Execute negative-path identity contract regressions
+        working-directory: source
+        run: python3 tests/test_product_identity.py -v
