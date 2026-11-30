@@ -139,3 +139,40 @@ test('legacy saves sanitize combat telemetry without preserving corrupt counters
   assert.equal(recovered.combatStats.styleScoreBest, 0);
   assert.equal('injectedProperty' in recovered.combatStats, false);
 });
+
+test('mainline legacy migration rejects corrupt mission fields while preserving district and gauntlet state', () => {
+  const corrupted = {
+    ...createNewSave('slot-1'),
+    fusionUnlocked: 'yes',
+    missionCompleted: 9,
+    reconstructedSites: -5,
+    memoryFragments: Number.POSITIVE_INFINITY,
+    combatMastery: Number.NaN,
+    traversalMastery: 3.7,
+    unlockedDomains: ['domain-ember', null, 17, 'domain-storm'],
+    traversalTier: 'instant-warp',
+    activeDistrictId: 'not-a-district',
+    completedDistricts: ['sector-7', 'not-a-district', 'sector-7'],
+    districtRescues: { 'sector-7': 3, 'not-a-district': 99999 },
+    gauntletBestWave: 7,
+    gauntletBestScore: 3000,
+    duoSynergySaved: 140,
+  };
+  const migrated = migrateSaveData(corrupted, 'slot-1');
+  assert.equal(migrated.fusionUnlocked, false);
+  assert.equal(migrated.missionCompleted, false);
+  assert.equal(migrated.reconstructedSites, 0);
+  assert.equal(migrated.memoryFragments, 0);
+  assert.equal(migrated.combatMastery, 0);
+  assert.equal(migrated.traversalMastery, 3);
+  assert.deepEqual(migrated.unlockedDomains, ['domain-ember', 'domain-storm']);
+  assert.equal(migrated.traversalTier, 'Apex Street');
+  assert.equal(migrated.activeDistrictId, 'ashblock-heights');
+  assert.deepEqual(migrated.completedDistricts, ['sector-7']);
+  assert.equal(migrated.districtRescues?.['sector-7'], 3);
+  assert.equal('not-a-district' in (migrated.districtRescues ?? {}), false);
+  assert.equal(migrated.rescuedCivilians, 3);
+  assert.equal(migrated.gauntletBestWave, 7);
+  assert.equal(migrated.gauntletBestScore, 3000);
+  assert.equal(migrated.duoSynergySaved, 100);
+});
