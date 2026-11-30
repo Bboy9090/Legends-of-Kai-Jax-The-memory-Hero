@@ -7,12 +7,12 @@
  */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 
 const root = process.cwd();
 const templatePath = resolve(root, "apps/web/node_modules/@capacitor/cli/dist/util/template.js");
 const cliRequire = createRequire(templatePath);
-const cliInfo = cliRequire("../../package.json");
+const cliInfo = JSON.parse(readFileSync(resolve(root, "apps/web/node_modules/@capacitor/cli/package.json"), "utf8"));
 const tarInfo = cliRequire("tar/package.json");
 const tar = cliRequire("tar");
 if (!/^5\./.test(cliInfo.version) || !/^7\./.test(tarInfo.version)) {
