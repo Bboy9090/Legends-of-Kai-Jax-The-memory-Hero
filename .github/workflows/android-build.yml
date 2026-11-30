@@ -40,6 +40,7 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --filter ./apps/web... --frozen-lockfile
+          node --test apps/web/scripts/test-capacitor-archive.cjs
           pnpm --dir apps/web run build
           cd apps/web
           npx cap sync android
@@ -77,7 +78,7 @@ jobs:
           printf 'source_sha=%s\nartifact_kind=DEBUG_QA_ONLY\nrelease_signed=false\nstore_approved=false\nphysical_device_qualified=false\n' "$EXPECTED_SHA" > release/QA-QUALIFICATION.txt
 
       - name: Publish PR debug APK as draft QA release
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
