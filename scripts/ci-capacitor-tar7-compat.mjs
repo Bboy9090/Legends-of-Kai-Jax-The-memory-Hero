@@ -18,6 +18,13 @@ const tar = cliRequire("tar");
 if (!/^5\./.test(cliInfo.version) || !/^7\./.test(tarInfo.version)) {
   throw new Error(`Unsupported combination: Capacitor CLI ${cliInfo.version}, tar ${tarInfo.version}`);
 }
+// Require the reviewed patched tar floor, not a vulnerable earlier 7.x release.
+const tarParts = tarInfo.version.split(".").map(Number);
+if (tarParts.length < 3 || tarParts.some((part) => !Number.isInteger(part)) ||
+    tarParts[0] !== 7 || tarParts[1] < 5 ||
+    (tarParts[1] === 5 && tarParts[2] < 24)) {
+  throw new Error(`Unqualified tar version ${tarInfo.version}; minimum reviewed version is 7.5.24`);
+}
 if (typeof tar.extract !== "function") {
   throw new Error("Patched tar does not export extract(); cannot perform safe compatibility probe");
 }

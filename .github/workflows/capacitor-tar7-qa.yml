@@ -34,6 +34,8 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
       - name: Verify safe node-tar and probe narrow Capacitor compatibility
         run: node scripts/ci-capacitor-tar7-compat.mjs
+      - name: Prove real tar archive extraction with the patched Capacitor CLI
+        run: node scripts/ci-capacitor-tar7-extraction-test.mjs
       - name: Compile web bundle and synchronize Android without publishing
         shell: bash
         run: |
