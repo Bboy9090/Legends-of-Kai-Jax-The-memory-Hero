@@ -223,6 +223,23 @@ export function migrateSaveData(raw: unknown, slotId: string): SaveSlotData {
     activeHero: safeHero,
     missionStageIndex: safeStage,
     checkpointPos: safePos,
+    fusionUnlocked: typeof obj.fusionUnlocked === 'boolean' ? obj.fusionUnlocked : base.fusionUnlocked,
+    missionCompleted: typeof obj.missionCompleted === 'boolean' ? obj.missionCompleted : base.missionCompleted,
+    rescuedCivilians: finiteNonnegativeInt(obj.rescuedCivilians, base.rescuedCivilians, 1_000_000_000),
+    reconstructedSites: finiteNonnegativeInt(obj.reconstructedSites, base.reconstructedSites, 1_000_000_000),
+    memoryFragments: finiteNonnegativeInt(obj.memoryFragments, base.memoryFragments, 1_000_000_000),
+    combatMastery: finiteNonnegativeInt(obj.combatMastery, base.combatMastery, 1_000_000_000),
+    traversalMastery: finiteNonnegativeInt(obj.traversalMastery, base.traversalMastery, 1_000_000_000),
+    duoSynergySaved: finiteNonnegativeInt(obj.duoSynergySaved, base.duoSynergySaved ?? 0, 1_000_000_000),
+    unlockedDomains: Array.isArray(obj.unlockedDomains)
+      ? obj.unlockedDomains.filter((id): id is string => typeof id === 'string')
+      : base.unlockedDomains,
+    completedDistricts: Array.isArray(obj.completedDistricts)
+      ? obj.completedDistricts.filter((id): id is string => typeof id === 'string')
+      : [],
+    traversalTier: ['Apex Street', 'Web Evade', 'Chain Reposition', 'Web Swing', 'Memory Step'].includes(
+      String(obj.traversalTier)
+    ) ? obj.traversalTier! : base.traversalTier,
     combatStats: Object.fromEntries(
       Object.entries(base.combatStats).map(([key, fallback]) => [
         key,
