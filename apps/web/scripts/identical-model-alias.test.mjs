@@ -41,9 +41,8 @@ test("distinct character identities use exact-byte identical canonical GLB files
     const canonicalPath = join(modelRoot, pair.canonical);
     assert.equal(statSync(oldPath).size, statSync(canonicalPath).size);
     assert.equal(sha256(oldPath), sha256(canonicalPath), pair.identity + " asset mismatch");
-    const escapedId = pair.identity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp('["\\']?' + escapedId + '["\\']?\\s*:\\s*\\{\\s*path:\\s*["\\']/models/' + pair.canonical.replace(".", "\\.") + '["\\']');
-    assert.match(registry, pattern, pair.identity + " registry must retain the canonical exact-byte model");
+    const declaration = `"${pair.identity}": {\n    path: "/models/${pair.canonical}"`;
+    assert.ok(registry.includes(declaration), pair.identity + " registry must use the canonical identical model");
   }
 });
 
