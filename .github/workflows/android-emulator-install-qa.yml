@@ -1,9 +1,9 @@
-name: Isolated Android Emulator Install and Relaunch QA
+name: Isolated Android Title-to-Menu Runtime QA
 
 on:
   push:
     branches:
-      - qa/android-emulator-install-20261130
+      - qa/android-title-menu-20261201
   workflow_dispatch:
 
 permissions:
@@ -92,6 +92,9 @@ jobs:
           set -euo pipefail
           pnpm --dir apps/web run build
           (cd apps/web && npx cap sync android)
+      - name: Verify UI hierarchy assertion contract with negative controls
+        working-directory: source
+        run: python3 scripts/ci-android-ui-hierarchy.py --self-test
       - name: Verify emulator smoke script syntax
         working-directory: source
         run: bash -n scripts/ci-android-emulator-smoke.sh

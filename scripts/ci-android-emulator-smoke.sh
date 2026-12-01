@@ -5,8 +5,8 @@ set -euo pipefail
 
 EXPECTED_PACKAGE="com.bobbyblanco.legendsofkaijax"
 ACTIVITY="${EXPECTED_PACKAGE}/.MainActivity"
-AVD="kaijax_smoke_api35"
-SYSTEM_IMAGE="system-images;android-35;google_apis;x86_64"
+AVD="kaijax_smoke_aosp_api35"
+SYSTEM_IMAGE="system-images;android-35;default;x86_64"
 
 PREFLIGHT_ONLY="${1:-}"
 if [[ "$PREFLIGHT_ONLY" == "--preflight" ]]; then
@@ -147,10 +147,35 @@ assert_started() {
   printf '%s\n' "$output"
   grep -q 'Status: ok' <<<"$output" || { echo "FAILED: Activity Manager launch failed" >&2; return 1; }
   sleep 20
-  local pid
-  pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" | tr -d '\r')"
-  test -n "$pid" || { echo "FAILED: app process exited after launch" >&2; return 1; }
-  if adb -e logcat -d -v brief | grep -E 'FATAL EXCEPTION|Fatal signal' | grep -F "$EXPECTED_PACKAGE"; then
+  echo "ANDROID_AFTER_LAUNCH_ADB_STATE_BEGIN"
+  timeout 15 adb devices -l || { echo "BLOCKED: ADB enumeration hung after Activity launch" >&2; return 1; }
+  echo "ANDROID_AFTER_LAUNCH_ADB_STATE_END"
+  local pid="" probe_status=0
+  # A 500+ MiB APK may leave the software-rendered CI emulator busy after
+  # Activity startup. Require a real package PID; classify ADB stalls separately.
+  for attempt in 1 2 3; do
+    echo "ANDROID_PID_PROBE attempt=$attempt"
+    if pid="$(timeout 35 adb -e shell pidof "$EXPECTED_PACKAGE")"; then
+      pid="$(printf '%s' "$pid" | tr -d '\r')"
+      if [[ -n "$pid" ]]; then break; fi
+      echo "ANDROID_PID_ABSENT attempt=$attempt" >&2
+    else
+      probe_status=$?
+      echo "BLOCKED: ADB pidof failed or timed out (exit=$probe_status) attempt=$attempt" >&2
+      timeout 10 adb devices -l >&2 || true
+    fi
+    if [[ "$attempt" != 3 ]]; then sleep 3; fi
+  done
+  if [[ -z "$pid" ]]; then
+    echo "FAILED_OR_BLOCKED: app process was not verifiably alive after three real PID probes" >&2
+    return 1
+  fi
+  local crash_log
+  if ! crash_log="$(timeout 45 adb -e logcat -d -v brief)"; then
+    echo "BLOCKED: ADB disconnected or logcat timed out after Activity launch" >&2
+    return 1
+  fi
+  if grep -E 'FATAL EXCEPTION|Fatal signal' <<<"$crash_log" | grep -F "$EXPECTED_PACKAGE"; then
     echo "FAILED: fatal log event associated with package" >&2
     return 1
   fi
@@ -158,6 +183,52 @@ assert_started() {
 }
 
 assert_started FIRST
+
+# Real Android screen transition checks, not mocked React or synthetic DOM.
+# A WebView that fails to expose its text to Android accessibility will fail
+# this gate as unverified rather than being awarded a visual pass.
+capture_hierarchy() {
+  local screen="$1"
+  local remote="/sdcard/kai-jax-$screen.xml"
+  local local_file="$LOGDIR/kai-jax-$screen.xml"
+  local result=0
+  # WebView accessibility may populate after the native Activity launches.
+  # Retry only real Android dumps; never substitute expected text or fixtures.
+  for attempt in 1 2 3 4 5 6; do
+    echo "ANDROID_UI_DUMP_REQUEST screen=$screen attempt=$attempt"
+    if ! timeout 40 adb -e shell uiautomator dump "$remote"; then
+      echo "BLOCKED: UIAutomator timed out or lost ADB on $screen attempt=$attempt" >&2
+      adb devices -l >&2 || true
+      return 67
+    fi
+    if ! timeout 25 adb -e pull "$remote" "$local_file" >/dev/null; then
+      echo "BLOCKED: could not retrieve real Android UI hierarchy for $screen" >&2
+      return 68
+    fi
+    test -s "$local_file" || { echo "BLOCKED: empty Android UI dump ($screen)" >&2; return 69; }
+    if python3 scripts/ci-android-ui-hierarchy.py "$screen" "$local_file"; then
+      echo "ANDROID_UI_ACCESSIBLE_SCREEN_CONFIRMED screen=$screen attempts=$attempt"
+      return 0
+    else
+      result=$?
+    fi
+    if [[ "$result" != 66 ]]; then
+      echo "FAILED: invalid UI hierarchy or unexpected assertion error ($result)" >&2
+      return "$result"
+    fi
+    if [[ "$attempt" != 6 ]]; then sleep 3; fi
+  done
+  echo "BLOCKED: expected $screen controls absent after six real hierarchy dumps" >&2
+  timeout 15 adb -e shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -12 >&2 || true
+  timeout 15 adb -e shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -12 >&2 || true
+  return 66
+}
+capture_hierarchy title
+adb -e shell input keyevent 66
+sleep 8
+capture_hierarchy menu
+echo "ANDROID_TITLE_TO_MENU_REAL_INPUT_PASS"
+
 adb -e shell am force-stop "$EXPECTED_PACKAGE"
 adb -e logcat -c
 assert_started RELAUNCH
