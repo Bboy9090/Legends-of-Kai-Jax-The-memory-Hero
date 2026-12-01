@@ -178,18 +178,37 @@ capture_hierarchy() {
   local screen="$1"
   local remote="/sdcard/kai-jax-$screen.xml"
   local local_file="$LOGDIR/kai-jax-$screen.xml"
-  echo "ANDROID_UI_DUMP_REQUEST screen=$screen"
-  if ! timeout 40 adb -e shell uiautomator dump "$remote"; then
-    echo "BLOCKED: UIAutomator could not dump $screen within 40 seconds or lost ADB connection" >&2
-    adb devices -l >&2 || true
-    return 1
-  fi
-  if ! timeout 25 adb -e pull "$remote" "$local_file" >/dev/null; then
-    echo "BLOCKED: could not retrieve real Android UI hierarchy for $screen" >&2
-    return 1
-  fi
-  test -s "$local_file" || { echo "BLOCKED: empty Android UI dump ($screen)" >&2; return 1; }
-  python3 scripts/ci-android-ui-hierarchy.py "$screen" "$local_file"
+  local result=0
+  # WebView accessibility may populate after the native Activity launches.
+  # Retry only real Android dumps; never substitute expected text or fixtures.
+  for attempt in 1 2 3 4 5 6; do
+    echo "ANDROID_UI_DUMP_REQUEST screen=$screen attempt=$attempt"
+    if ! timeout 40 adb -e shell uiautomator dump "$remote"; then
+      echo "BLOCKED: UIAutomator timed out or lost ADB on $screen attempt=$attempt" >&2
+      adb devices -l >&2 || true
+      return 67
+    fi
+    if ! timeout 25 adb -e pull "$remote" "$local_file" >/dev/null; then
+      echo "BLOCKED: could not retrieve real Android UI hierarchy for $screen" >&2
+      return 68
+    fi
+    test -s "$local_file" || { echo "BLOCKED: empty Android UI dump ($screen)" >&2; return 69; }
+    if python3 scripts/ci-android-ui-hierarchy.py "$screen" "$local_file"; then
+      echo "ANDROID_UI_ACCESSIBLE_SCREEN_CONFIRMED screen=$screen attempts=$attempt"
+      return 0
+    else
+      result=$?
+    fi
+    if [[ "$result" != 66 ]]; then
+      echo "FAILED: invalid UI hierarchy or unexpected assertion error ($result)" >&2
+      return "$result"
+    fi
+    if [[ "$attempt" != 6 ]]; then sleep 3; fi
+  done
+  echo "BLOCKED: expected $screen controls absent after six real hierarchy dumps" >&2
+  timeout 15 adb -e shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -12 >&2 || true
+  timeout 15 adb -e shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -12 >&2 || true
+  return 66
 }
 capture_hierarchy title
 adb -e shell input keyevent 66
