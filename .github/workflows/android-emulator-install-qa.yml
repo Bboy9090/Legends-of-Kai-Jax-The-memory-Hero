@@ -54,6 +54,16 @@ jobs:
             echo "Installing missing official Android emulator SDK package on ephemeral runner"
             sdkmanager --install "emulator"
           fi
+          if [[ -e /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
+            if ! command -v setfacl >/dev/null 2>&1; then
+              echo "BLOCKED: KVM requires user ACL, but setfacl is unavailable" >&2
+              exit 41
+            fi
+            if ! sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm; then
+              echo "BLOCKED: unable to grant runner-only KVM access" >&2
+              exit 41
+            fi
+          fi
           bash scripts/ci-android-emulator-smoke.sh --preflight
       - name: Install frozen dependency graph
         working-directory: source
