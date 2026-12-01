@@ -52,7 +52,26 @@ fi
 # Existing hosted-runner SDK licenses should already be accepted; fail visibly otherwise.
 sdkmanager --licenses </dev/null >/dev/null
 sdkmanager --install "$SYSTEM_IMAGE"
+
+# Android's Java AVD manager and native emulator otherwise sometimes resolve
+# different user homes on ephemeral GitHub runners.
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_SDK_HOME="$HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
 printf 'no\n' | avdmanager create avd --force --name "$AVD" --package "$SYSTEM_IMAGE" --device "pixel_5"
+if [[ ! -s "$ANDROID_AVD_HOME/$AVD.ini" ]]; then
+  echo "BLOCKED: AVD manager did not create $ANDROID_AVD_HOME/$AVD.ini" >&2
+  find "$HOME/.android" -maxdepth 3 -name "*.ini" -print >&2 || true
+  exit 46
+fi
+if ! emulator -list-avds | grep -Fxq "$AVD"; then
+  echo "BLOCKED: created AVD is not discoverable by emulator binary" >&2
+  emulator -list-avds >&2
+  exit 47
+fi
+echo "ANDROID_AVD_DISCOVERY_PASS"
 
 LOGDIR="$(mktemp -d)"
 EMU_PID=""
