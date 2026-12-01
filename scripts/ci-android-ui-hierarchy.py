@@ -11,6 +11,7 @@ from pathlib import Path
 EXPECTED = {
     "title": ("Begin Legends of Kai-Jax", "The Memory Hero"),
     "menu": ("CONTINUE", "TRAINING"),
+    "training": ("TRAINING MODE - IMMORTAL",),
 }
 
 def visible_labels(path):
@@ -36,6 +37,8 @@ def validate(screen, labels):
 def self_test():
     assert not validate("title", ["Begin Legends of Kai-Jax", "The Memory Hero"])
     assert not validate("menu", ["CONTINUE", "TRAINING"])
+    assert not validate("training", ["TRAINING MODE - IMMORTAL"])
+    assert validate("training", ["CONTINUE", "TRAINING"])
     assert validate("title", ["Android System UI"])
     assert validate("menu", ["CONTINUE"])
     try:
@@ -60,7 +63,7 @@ def main():
         self_test()
         return 0
     if len(sys.argv) != 3 or sys.argv[1] not in EXPECTED:
-        print("Usage: ci-android-ui-hierarchy.py {title|menu} dump.xml", file=sys.stderr)
+        print("Usage: ci-android-ui-hierarchy.py {title|menu|training} dump.xml", file=sys.stderr)
         return 64
     screen, filename = sys.argv[1:]
     try:
