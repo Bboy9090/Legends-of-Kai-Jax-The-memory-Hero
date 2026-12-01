@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 EXPECTED = {
-    "title": ("Enter the Raging City", "The Memory Hero"),
+    "title": ("Begin Legends of Kai-Jax", "The Memory Hero"),
     "menu": ("CONTINUE", "TRAINING"),
 }
 
@@ -34,7 +34,7 @@ def validate(screen, labels):
     return missing
 
 def self_test():
-    assert not validate("title", ["Enter the Raging City", "The Memory Hero"])
+    assert not validate("title", ["Begin Legends of Kai-Jax", "The Memory Hero"])
     assert not validate("menu", ["CONTINUE", "TRAINING"])
     assert validate("title", ["Android System UI"])
     assert validate("menu", ["CONTINUE"])
@@ -48,10 +48,10 @@ def self_test():
     import tempfile
     with tempfile.TemporaryDirectory() as folder:
         valid = Path(folder) / "valid.xml"
-        valid.write_text('<hierarchy><node text="Enter the Raging City" content-desc="" /><node text="The Memory Hero"/></hierarchy>')
+        valid.write_text('<hierarchy><node text="Begin Legends of Kai-Jax" content-desc="" /><node text="The Memory Hero"/></hierarchy>')
         assert not validate("title", visible_labels(valid))
         invalid = Path(folder) / "invalid.xml"
-        invalid.write_text('<hierarchy><node text="Enter the Raging City" visible-to-user="false"/></hierarchy>')
+        invalid.write_text('<hierarchy><node text="Begin Legends of Kai-Jax" visible-to-user="false"/></hierarchy>')
         assert validate("title", visible_labels(invalid))
     print("ANDROID_HIERARCHY_ASSERTION_SELF_TEST_PASS")
 
