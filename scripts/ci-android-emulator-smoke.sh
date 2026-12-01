@@ -3,20 +3,48 @@
 # This is not a visual/gameplay certification or a production release operation.
 set -euo pipefail
 
-APK="${1:?Pass exact debug APK path}"
 EXPECTED_PACKAGE="com.bobbyblanco.legendsofkaijax"
 ACTIVITY="${EXPECTED_PACKAGE}/.MainActivity"
 AVD="kaijax_smoke_api35"
 SYSTEM_IMAGE="system-images;android-35;google_apis;x86_64"
 
-test -s "$APK"
-command -v sdkmanager >/dev/null
-command -v avdmanager >/dev/null
-command -v emulator >/dev/null
-command -v adb >/dev/null
-if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
-  echo "BLOCKED: hosted runner lacks accessible /dev/kvm; refusing to simulate emulator qualification" >&2
+PREFLIGHT_ONLY="${1:-}"
+if [[ "$PREFLIGHT_ONLY" == "--preflight" ]]; then
+  APK=""
+else
+  APK="${1:?Pass exact debug APK path}"
+  if [[ ! -s "$APK" ]]; then
+    echo "BLOCKED: APK is missing or empty at $APK" >&2
+    exit 38
+  fi
+fi
+
+# Report ALL missing tools explicitly rather than allowing 'set -e' to exit
+# silently on a command -v check. This is a real environment qualification.
+missing=0
+for tool in sdkmanager avdmanager emulator adb timeout sha256sum; do
+  if command -v "$tool" >/dev/null 2>&1; then
+    printf 'EMULATOR_TOOL_OK %s=%s\\n' "$tool" "$(command -v "$tool")"
+  else
+    printf 'BLOCKED: required Android emulator tool unavailable: %s\\n' "$tool" >&2
+    missing=1
+  fi
+done
+if [[ "$missing" != 0 ]]; then
+  exit 40
+fi
+if [[ ! -e /dev/kvm ]]; then
+  echo "BLOCKED: this hosted runner has no /dev/kvm; cannot qualify hardware-accelerated emulator" >&2
   exit 41
+fi
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo "BLOCKED: /dev/kvm exists but is not readable/writable by this runner user" >&2
+  ls -l /dev/kvm >&2
+  exit 41
+fi
+echo "ANDROID_EMULATOR_PREFLIGHT_PASS"
+if [[ "$PREFLIGHT_ONLY" == "--preflight" ]]; then
+  exit 0
 fi
 
 # Pin a known API level for an independent install/launch smoke; API 36 compatibility
