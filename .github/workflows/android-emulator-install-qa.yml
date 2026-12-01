@@ -46,6 +46,14 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK"
           export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
           bash -n scripts/ci-android-emulator-smoke.sh
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            echo "BLOCKED: SDK manager unavailable; cannot install the official emulator" >&2
+            exit 40
+          fi
+          if ! command -v emulator >/dev/null 2>&1; then
+            echo "Installing missing official Android emulator SDK package on ephemeral runner"
+            sdkmanager --install "emulator"
+          fi
           bash scripts/ci-android-emulator-smoke.sh --preflight
       - name: Install frozen dependency graph
         working-directory: source
