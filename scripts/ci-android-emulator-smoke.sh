@@ -147,10 +147,22 @@ assert_started() {
   printf '%s\n' "$output"
   grep -q 'Status: ok' <<<"$output" || { echo "FAILED: Activity Manager launch failed" >&2; return 1; }
   sleep 20
+  echo "ANDROID_AFTER_LAUNCH_ADB_STATE_BEGIN"
+  timeout 15 adb devices -l || { echo "BLOCKED: ADB enumeration hung after Activity launch" >&2; return 1; }
+  echo "ANDROID_AFTER_LAUNCH_ADB_STATE_END"
   local pid
-  pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" | tr -d '\r')"
+  if ! pid="$(timeout 15 adb -e shell pidof "$EXPECTED_PACKAGE")"; then
+    echo "BLOCKED: ADB disconnected or pidof timed out after Activity launch" >&2
+    return 1
+  fi
+  pid="$(printf '%s' "$pid" | tr -d '\r')"
   test -n "$pid" || { echo "FAILED: app process exited after launch" >&2; return 1; }
-  if adb -e logcat -d -v brief | grep -E 'FATAL EXCEPTION|Fatal signal' | grep -F "$EXPECTED_PACKAGE"; then
+  local crash_log
+  if ! crash_log="$(timeout 20 adb -e logcat -d -v brief)"; then
+    echo "BLOCKED: ADB disconnected or logcat timed out after Activity launch" >&2
+    return 1
+  fi
+  if grep -E 'FATAL EXCEPTION|Fatal signal' <<<"$crash_log" | grep -F "$EXPECTED_PACKAGE"; then
     echo "FAILED: fatal log event associated with package" >&2
     return 1
   fi
@@ -166,8 +178,16 @@ capture_hierarchy() {
   local screen="$1"
   local remote="/sdcard/kai-jax-$screen.xml"
   local local_file="$LOGDIR/kai-jax-$screen.xml"
-  adb -e shell uiautomator dump "$remote"
-  adb -e pull "$remote" "$local_file" >/dev/null
+  echo "ANDROID_UI_DUMP_REQUEST screen=$screen"
+  if ! timeout 40 adb -e shell uiautomator dump "$remote"; then
+    echo "BLOCKED: UIAutomator could not dump $screen within 40 seconds or lost ADB connection" >&2
+    adb devices -l >&2 || true
+    return 1
+  fi
+  if ! timeout 25 adb -e pull "$remote" "$local_file" >/dev/null; then
+    echo "BLOCKED: could not retrieve real Android UI hierarchy for $screen" >&2
+    return 1
+  fi
   test -s "$local_file" || { echo "BLOCKED: empty Android UI dump ($screen)" >&2; return 1; }
   python3 scripts/ci-android-ui-hierarchy.py "$screen" "$local_file"
 }
