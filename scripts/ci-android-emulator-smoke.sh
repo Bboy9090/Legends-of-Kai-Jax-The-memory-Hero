@@ -150,15 +150,28 @@ assert_started() {
   echo "ANDROID_AFTER_LAUNCH_ADB_STATE_BEGIN"
   timeout 15 adb devices -l || { echo "BLOCKED: ADB enumeration hung after Activity launch" >&2; return 1; }
   echo "ANDROID_AFTER_LAUNCH_ADB_STATE_END"
-  local pid
-  if ! pid="$(timeout 15 adb -e shell pidof "$EXPECTED_PACKAGE")"; then
-    echo "BLOCKED: ADB disconnected or pidof timed out after Activity launch" >&2
+  local pid="" probe_status=0
+  # A 500+ MiB APK may leave the software-rendered CI emulator busy after
+  # Activity startup. Require a real package PID; classify ADB stalls separately.
+  for attempt in 1 2 3; do
+    echo "ANDROID_PID_PROBE attempt=$attempt"
+    if pid="$(timeout 35 adb -e shell pidof "$EXPECTED_PACKAGE")"; then
+      pid="$(printf '%s' "$pid" | tr -d '\r')"
+      if [[ -n "$pid" ]]; then break; fi
+      echo "ANDROID_PID_ABSENT attempt=$attempt" >&2
+    else
+      probe_status=$?
+      echo "BLOCKED: ADB pidof failed or timed out (exit=$probe_status) attempt=$attempt" >&2
+      timeout 10 adb devices -l >&2 || true
+    fi
+    if [[ "$attempt" != 3 ]]; then sleep 3; fi
+  done
+  if [[ -z "$pid" ]]; then
+    echo "FAILED_OR_BLOCKED: app process was not verifiably alive after three real PID probes" >&2
     return 1
   fi
-  pid="$(printf '%s' "$pid" | tr -d '\r')"
-  test -n "$pid" || { echo "FAILED: app process exited after launch" >&2; return 1; }
   local crash_log
-  if ! crash_log="$(timeout 20 adb -e logcat -d -v brief)"; then
+  if ! crash_log="$(timeout 45 adb -e logcat -d -v brief)"; then
     echo "BLOCKED: ADB disconnected or logcat timed out after Activity launch" >&2
     return 1
   fi
