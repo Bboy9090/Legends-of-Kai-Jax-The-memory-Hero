@@ -5,8 +5,8 @@ set -euo pipefail
 
 EXPECTED_PACKAGE="com.bobbyblanco.legendsofkaijax"
 ACTIVITY="${EXPECTED_PACKAGE}/.MainActivity"
-AVD="kaijax_smoke_api35"
-SYSTEM_IMAGE="system-images;android-35;google_apis;x86_64"
+AVD="kaijax_smoke_aosp_api35"
+SYSTEM_IMAGE="system-images;android-35;default;x86_64"
 
 PREFLIGHT_ONLY="${1:-}"
 if [[ "$PREFLIGHT_ONLY" == "--preflight" ]]; then
