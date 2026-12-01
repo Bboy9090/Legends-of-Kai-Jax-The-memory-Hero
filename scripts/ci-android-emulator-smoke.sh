@@ -229,6 +229,18 @@ sleep 8
 capture_hierarchy menu
 echo "ANDROID_TITLE_TO_MENU_REAL_INPUT_PASS"
 
+# Main menu starts at CONTINUE (index 0); TRAINING is index 3.
+# Send real Android D-pad events to the active WebView. Check the resulting
+# adventure HUD, not a hardcoded navigation success.
+for key in 1 2 3; do
+  timeout 15 adb -e shell input keyevent 20
+  sleep 1
+done
+timeout 15 adb -e shell input keyevent 66
+sleep 12
+capture_hierarchy training
+echo "ANDROID_MENU_TO_TRAINING_REAL_INPUT_PASS"
+
 adb -e shell am force-stop "$EXPECTED_PACKAGE"
 adb -e logcat -c
 assert_started RELAUNCH
