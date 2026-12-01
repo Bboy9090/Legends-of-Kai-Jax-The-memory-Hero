@@ -158,6 +158,25 @@ assert_started() {
 }
 
 assert_started FIRST
+
+# Real Android screen transition checks, not mocked React or synthetic DOM.
+# A WebView that fails to expose its text to Android accessibility will fail
+# this gate as unverified rather than being awarded a visual pass.
+capture_hierarchy() {
+  local screen="$1"
+  local remote="/sdcard/kai-jax-$screen.xml"
+  local local_file="$LOGDIR/kai-jax-$screen.xml"
+  adb -e shell uiautomator dump "$remote"
+  adb -e pull "$remote" "$local_file" >/dev/null
+  test -s "$local_file" || { echo "BLOCKED: empty Android UI dump ($screen)" >&2; return 1; }
+  python3 scripts/ci-android-ui-hierarchy.py "$screen" "$local_file"
+}
+capture_hierarchy title
+adb -e shell input keyevent 66
+sleep 8
+capture_hierarchy menu
+echo "ANDROID_TITLE_TO_MENU_REAL_INPUT_PASS"
+
 adb -e shell am force-stop "$EXPECTED_PACKAGE"
 adb -e logcat -c
 assert_started RELAUNCH
