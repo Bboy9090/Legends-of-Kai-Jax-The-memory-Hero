@@ -142,15 +142,52 @@ echo "ANDROID_APK_INSTALL_PASS"
 
 assert_started() {
   local run="$1"
-  local output
-  output="$(adb -e shell am start -W -n "$ACTIVITY" 2>&1)"
+  local output=""
+  local launched=""
+  for attempt in 1 2 3; do
+    if output="$(adb -e shell am start -W -n "$ACTIVITY" 2>&1)"; then
+      launched=1
+      break
+    fi
+    printf '%s\n' "$output" >&2
+    if [[ "$output" != *"error: closed"* && "$output" != *"device offline"* ]]; then
+      echo "FAILED: Activity Manager returned a non-transport launch error" >&2
+      return 1
+    fi
+    echo "ADB_TRANSPORT_INTERRUPTED run=$run attempt=$attempt; reconnecting before re-qualifying launch" >&2
+    if [[ "$attempt" == 3 ]]; then
+      echo "BLOCKED: maximum ADB transport reconnect attempts exhausted" >&2
+      return 1
+    fi
+    adb reconnect offline >&2 || true
+    if ! timeout 90 adb -e wait-for-device; then
+      echo "BLOCKED: ADB did not reconnect within 90 seconds" >&2
+      return 1
+    fi
+    if [[ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]]; then
+      echo "BLOCKED: Android did not remain boot-complete after reconnect" >&2
+      return 1
+    fi
+  done
+  if [[ "$launched" != 1 ]]; then
+    echo "FAILED: no verified Activity Manager launch" >&2
+    return 1
+  fi
   printf '%s\n' "$output"
   grep -q 'Status: ok' <<<"$output" || { echo "FAILED: Activity Manager launch failed" >&2; return 1; }
   sleep 20
   local pid
-  pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" | tr -d '\r')"
-  test -n "$pid" || { echo "FAILED: app process exited after launch" >&2; return 1; }
-  if adb -e logcat -d -v brief | grep -E 'FATAL EXCEPTION|Fatal signal' | grep -F "$EXPECTED_PACKAGE"; then
+  if ! pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" 2>/dev/null | tr -d '\r')" || [[ -z "$pid" ]]; then
+    echo "FAILED: app process not verifiably alive after launch" >&2
+    return 1
+  fi
+  local crash_log
+  if ! crash_log="$(adb -e logcat -d -v brief 2>&1)"; then
+    echo "BLOCKED: could not retrieve Android crash evidence" >&2
+    printf '%s\n' "$crash_log" >&2
+    return 1
+  fi
+  if printf '%s\n' "$crash_log" | grep -E 'FATAL EXCEPTION|Fatal signal' | grep -F "$EXPECTED_PACKAGE"; then
     echo "FAILED: fatal log event associated with package" >&2
     return 1
   fi
@@ -165,6 +202,14 @@ adb -e shell screencap -p /sdcard/kaijax-smoke.png
 adb -e pull /sdcard/kaijax-smoke.png "$LOGDIR/kaijax-smoke.png" >/dev/null
 test -s "$LOGDIR/kaijax-smoke.png"
 sha256sum "$LOGDIR/kaijax-smoke.png"
+if [[ -n "${KAIJAX_SCREENSHOT_EVIDENCE_PATH:-}" ]]; then
+  # The screenshot is from a clean disposable emulator, not a user's device.
+  # Copy it out of the auto-deleted scratch directory for CI visual review.
+  mkdir -p "$(dirname "$KAIJAX_SCREENSHOT_EVIDENCE_PATH")"
+  cp "$LOGDIR/kaijax-smoke.png" "$KAIJAX_SCREENSHOT_EVIDENCE_PATH"
+  cmp "$LOGDIR/kaijax-smoke.png" "$KAIJAX_SCREENSHOT_EVIDENCE_PATH"
+  echo "SCREENSHOT_EVIDENCE_PRESERVED=true"
+fi
 echo "SCREENSHOT_CAPTURED_FOR_EPHEMERAL_CI_EVIDENCE=true"
 echo "GAMEPLAY_QUALIFIED=false"
 echo "VISUAL_CORRECTNESS_QUALIFIED=false"
