@@ -165,6 +165,14 @@ adb -e shell screencap -p /sdcard/kaijax-smoke.png
 adb -e pull /sdcard/kaijax-smoke.png "$LOGDIR/kaijax-smoke.png" >/dev/null
 test -s "$LOGDIR/kaijax-smoke.png"
 sha256sum "$LOGDIR/kaijax-smoke.png"
+if [[ -n "${KAIJAX_SCREENSHOT_EVIDENCE_PATH:-}" ]]; then
+  # The screenshot is from a clean disposable emulator, not a user's device.
+  # Copy it out of the auto-deleted scratch directory for CI visual review.
+  mkdir -p "$(dirname "$KAIJAX_SCREENSHOT_EVIDENCE_PATH")"
+  cp "$LOGDIR/kaijax-smoke.png" "$KAIJAX_SCREENSHOT_EVIDENCE_PATH"
+  cmp "$LOGDIR/kaijax-smoke.png" "$KAIJAX_SCREENSHOT_EVIDENCE_PATH"
+  echo "SCREENSHOT_EVIDENCE_PRESERVED=true"
+fi
 echo "SCREENSHOT_CAPTURED_FOR_EPHEMERAL_CI_EVIDENCE=true"
 echo "GAMEPLAY_QUALIFIED=false"
 echo "VISUAL_CORRECTNESS_QUALIFIED=false"
