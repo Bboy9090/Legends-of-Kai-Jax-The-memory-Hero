@@ -151,7 +151,7 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
           cd apps/web
-          pnpm -C apps/web cap:sync:android
+          pnpm cap:sync:android
 
       - name: Build unsigned release AAB
         working-directory: source/apps/web/android
@@ -199,7 +199,7 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
           cd apps/web
-          pnpm -C apps/web cap:sync:ios
+          pnpm cap:sync:ios
 
       - name: Compile iOS Release without signing
         working-directory: source/apps/web/ios/App
@@ -286,7 +286,7 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
           cd apps/web
-          pnpm -C apps/web cap:sync:ios
+          pnpm cap:sync:ios
 
       - name: Archive iphoneos Release without signing
         working-directory: source/apps/web/ios/App
