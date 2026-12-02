@@ -940,7 +940,7 @@ import('../data/characterAssetRegistry.ts').then(
   );
   const androidBuildScript = fs.readFileSync(path.join(process.cwd(), 'build-android-release.sh'), 'utf8');
   assert.ok(
-    androidBuildScript.includes('pnpm -C apps/web cap:sync:android'),
+    androidBuildScript.includes('pnpm cap:sync:android'),
     'Android release build script must run the guarded Capacitor sync before packaging'
   );
 
