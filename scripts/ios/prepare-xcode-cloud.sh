@@ -58,7 +58,7 @@ pnpm install --filter ./apps/web... --frozen-lockfile
 pnpm -C apps/web build
 (
   cd apps/web
-  npx cap sync ios
+  pnpm cap:sync:ios
 )
 
 echo "-- Xcode project visibility"

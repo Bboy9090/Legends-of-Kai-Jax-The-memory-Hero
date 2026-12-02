@@ -86,10 +86,6 @@ export default function AdventurePlayerController() {
 
   useFrame((state, rawDelta) => {
     const store = useAdventure.getState();
-    if (store.isPaused) return;
-
-    const p = store.player;
-    const delta = Math.min(rawDelta, 0.05) * p.timeScale;
     const keys = keysRef.current;
     const prev = prevKeysRef.current;
     const justPressed = (code: string) => pendingKeyEdgesRef.current.has(code) || (keys[code] && !prev[code]);
@@ -97,16 +93,31 @@ export default function AdventurePlayerController() {
     const pad = firstConnectedGamepad();
     const padPressed = (index: number) => !!pad?.buttons[index]?.pressed;
     const padJustPressed = (index: number) => padPressed(index) && !prevPadButtonsRef.current[index];
-    const rawPadX = pad?.axes?.[0] ?? 0;
-    const rawPadY = pad?.axes?.[1] ?? 0;
-    const padX = Math.abs(rawPadX) >= GAMEPAD_DEADZONE ? rawPadX : 0;
-    const padY = Math.abs(rawPadY) >= GAMEPAD_DEADZONE ? rawPadY : 0;
 
     const rememberInputs = () => {
       pendingKeyEdgesRef.current.clear();
       prevKeysRef.current = { ...keys };
       prevPadButtonsRef.current = pad ? pad.buttons.map((button) => button.pressed) : [];
     };
+
+    // Pause controls must remain live while simulation is paused; otherwise
+    // Escape/P/gamepad Start can enter pause but can never resume it.
+    if (justPressed("Escape") || justPressed("KeyP") || padJustPressed(9)) {
+      store.togglePause();
+      rememberInputs();
+      return;
+    }
+    if (store.isPaused) {
+      rememberInputs();
+      return;
+    }
+
+    const p = store.player;
+    const delta = Math.min(rawDelta, 0.05) * p.timeScale;
+    const rawPadX = pad?.axes?.[0] ?? 0;
+    const rawPadY = pad?.axes?.[1] ?? 0;
+    const padX = Math.abs(rawPadX) >= GAMEPAD_DEADZONE ? rawPadX : 0;
+    const padY = Math.abs(rawPadY) >= GAMEPAD_DEADZONE ? rawPadY : 0;
 
     if (p.hitStopTimer > 0) {
       store.setHitStopTimer(Math.max(0, p.hitStopTimer - rawDelta));
@@ -353,7 +364,6 @@ export default function AdventurePlayerController() {
       else store.setComboTimer(newTimer);
     }
 
-    if (justPressed("Escape") || justPressed("KeyP") || padJustPressed(9)) store.togglePause();
     rememberInputs();
   });
 

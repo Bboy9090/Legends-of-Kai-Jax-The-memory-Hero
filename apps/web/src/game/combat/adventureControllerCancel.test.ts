@@ -18,6 +18,7 @@ const initial = useAdventure.getState();
 const touchInitial = useTouchInput.getState();
 const camera = { camera: { getWorldDirection: (v: any) => v.set(0, 0, -1) } };
 const press = (code: string) => { const event = new Event('keydown'); Object.defineProperty(event, 'code', { value: code }); (globalThis.window as any).dispatchEvent(event); };
+const release = (code: string) => { const event = new Event('keyup'); Object.defineProperty(event, 'code', { value: code }); (globalThis.window as any).dispatchEvent(event); };
 
 beforeEach(() => {
   const win = new EventTarget() as any;
@@ -35,6 +36,22 @@ beforeEach(() => {
 afterEach(() => { cleanup?.(); useAdventure.setState(initial, true); useTouchInput.setState(touchInitial, true); });
 
 describe('adventure live controller cancel gates', () => {
+  it('keeps Escape edge handling live while paused so the same controller can resume', () => {
+    expect(useAdventure.getState().isPaused).toBe(false);
+
+    press('Escape');
+    frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(true);
+
+    release('Escape');
+    frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(true);
+
+    press('Escape');
+    frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(false);
+  });
+
   it('denies exhausted light-chain cancel without mutating combat state', () => {
     useAdventure.setState(s => ({ player: { ...s.player, combatState: CombatState.ATTACKING, attackType: 'light1', comboStep: 0, stamina: 0 } }));
     // Establish the controller's attack timer through an initial permitted attack.
