@@ -42,7 +42,7 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm --dir apps/web run build
           cd apps/web
-          pnpm -C apps/web cap:sync:android
+          pnpm cap:sync:android
 
       - name: Build debug APK
         working-directory: source/apps/web/android
