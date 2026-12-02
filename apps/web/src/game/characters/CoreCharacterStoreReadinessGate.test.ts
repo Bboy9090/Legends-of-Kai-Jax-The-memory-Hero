@@ -7,11 +7,12 @@ const workflow = readFileSync(
 );
 
 describe('mobile store core-character authority gate', () => {
-  it('runs the fail-closed character asset validator before store packaging', () => {
+  it('evaluates the fail-closed character asset validator before store packaging', () => {
     expect(workflow).toContain('core-character-release-authority:');
     expect(workflow).toContain('node apps/web/scripts/validate-core-character-assets.mjs');
-    expect(workflow).toContain('blocked-pending-approved-canonical-glbs');
-    expect(workflow).toContain('if [ "${{ github.event_name }}" = "pull_request" ]; then');
+    expect(workflow).toContain('release_authorized:');
+    expect(workflow).toContain('CORE_CHARACTER_RELEASE_AUTHORITY=BLOCKED');
+    expect(workflow).toContain('GITHUB_EVENT_NAME');
   });
 
   it('blocks all store-facing packaging/runtime jobs behind character authority', () => {
@@ -23,14 +24,14 @@ describe('mobile store core-character authority gate', () => {
     ]) {
       const index = workflow.indexOf(job);
       expect(index).toBeGreaterThan(-1);
-      const block = workflow.slice(index, index + 320);
+      const block = workflow.slice(index, index + 220);
       expect(block).toContain('needs: core-character-release-authority');
-      expect(block).toContain("if: ${{ github.event_name != 'pull_request' }}");
+      expect(block).toContain("if: needs.core-character-release-authority.outputs.release_authorized == 'true'");
     }
   });
 
-  it('keeps non-PR release execution fail-closed when authority validation fails', () => {
-    expect(workflow).toContain('exit "${STATUS}"');
-    expect(workflow).toContain('CORE_CHARACTER_RELEASE_AUTHORITY=blocked');
+  it('allows PR review while release/manual qualification remains fail-closed', () => {
+    expect(workflow).toContain('Pull-request qualification remains mergeable');
+    expect(workflow).toContain('Release/manual store qualification is blocked');
   });
 });
