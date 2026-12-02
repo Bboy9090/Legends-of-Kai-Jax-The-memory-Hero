@@ -198,6 +198,9 @@ assert_started FIRST
 adb -e shell am force-stop "$EXPECTED_PACKAGE"
 adb -e logcat -c
 assert_started RELAUNCH
+if [[ "${KAIJAX_INPUT_LIFECYCLE_QA:-0}" == 1 ]]; then
+  bash scripts/ci-android-input-lifecycle.sh
+fi
 adb -e shell screencap -p /sdcard/kaijax-smoke.png
 adb -e pull /sdcard/kaijax-smoke.png "$LOGDIR/kaijax-smoke.png" >/dev/null
 test -s "$LOGDIR/kaijax-smoke.png"
