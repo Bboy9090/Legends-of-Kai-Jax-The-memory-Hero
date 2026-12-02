@@ -15,7 +15,9 @@
     "lint": "eslint . --ext ts,tsx",
     "lint:strict": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "clean": "rm -rf dist .turbo node_modules",
-    "cap:sync": "cap sync",
+    "cap:sync": "node scripts/ensure-capacitor-tar7-compat.mjs && cap sync",
+    "cap:sync:android": "node scripts/ensure-capacitor-tar7-compat.mjs && cap sync android",
+    "cap:sync:ios": "node scripts/ensure-capacitor-tar7-compat.mjs && cap sync ios",
     "cap:open": "cap open ios",
     "verify:prod": "bash ../../.github/scripts/verify-production-readiness.sh"
   },
