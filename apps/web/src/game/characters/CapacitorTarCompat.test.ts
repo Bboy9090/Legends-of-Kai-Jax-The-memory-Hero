@@ -15,8 +15,8 @@ describe('Capacitor tar 7 sync compatibility', () => {
   });
 
   it('routes executable Android store paths through the guarded sync command', () => {
-    expect(androidWorkflow).toContain('pnpm -C apps/web cap:sync:android');
-    expect(storeWorkflow).toContain('pnpm -C apps/web cap:sync:android');
+    expect(androidWorkflow).toContain('pnpm cap:sync:android');
+    expect(storeWorkflow).toContain('pnpm cap:sync:android');
     expect(androidWorkflow).not.toContain('npx cap sync android');
   });
 });
