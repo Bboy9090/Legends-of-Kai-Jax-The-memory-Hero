@@ -20,7 +20,7 @@ echo ""
 
 # Step 2: Sync to Capacitor iOS
 echo "Step 2: Syncing to Capacitor iOS..."
-pnpm -C apps/web cap:sync:ios
+pnpm cap:sync:ios
 echo "✓ Capacitor iOS sync complete"
 echo ""
 
