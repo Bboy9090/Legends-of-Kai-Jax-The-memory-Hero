@@ -1,18 +1,29 @@
 name: Product identity source contract
+
 on:
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: product-identity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   identity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/verify_product_identity.py
-      - run: python tests/test_product_identity.py -v
+      - name: Verify public product identity contract
+        run: python scripts/verify_product_identity.py
+      - name: Run product identity regression tests
+        run: python tests/test_product_identity.py -v
