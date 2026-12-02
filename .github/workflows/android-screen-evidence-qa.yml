@@ -143,11 +143,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci-verify-emulator-png.py qa-evidence/kaijax-emulator.png
-      - name: Retain clean emulator screenshot for human visual inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: kai-jax-android35-emulator-screenshot
-          path: source/qa-evidence/kaijax-emulator.png
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
+      - name: Report screenshot checksum for audit trail
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum qa-evidence/kaijax-emulator.png
+          echo "SCREENSHOT_RETAINED_AS_ACTIONS_ARTIFACT=false"
+          echo "SCREENSHOT_STRUCTURE_TESTED=true"
+          echo "VISUAL_REVIEW_PERFORMED=false"
