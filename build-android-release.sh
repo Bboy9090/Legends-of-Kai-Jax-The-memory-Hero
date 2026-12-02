@@ -20,7 +20,7 @@ echo ""
 
 # Step 2: Sync to Capacitor
 echo "Step 2: Syncing to Capacitor Android..."
-npx cap sync android
+pnpm -C apps/web cap:sync:android
 echo "✓ Capacitor sync complete"
 echo ""
 
