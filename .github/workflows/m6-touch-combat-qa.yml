@@ -1,0 +1,57 @@
+name: Isolated Mission 6 Touch Combat Damage QA
+
+on:
+  push:
+    branches:
+      - qa/m6-touch-combat-20261202
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mission6-browser-touch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Exact-head source checkout without reusable actions
+        shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${COMMIT_SHA}"
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+
+      - name: Verify package manager and dependencies
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --filter ./apps/web... --frozen-lockfile
+
+      - name: Install real Chromium and its Linux system dependencies
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm -C apps/web exec playwright install --with-deps chromium
+
+      - name: Qualify real STRIKE touch damage with near and far targets
+        working-directory: source
+        shell: bash
+        env:
+          CI: "true"
+        run: |
+          set -euo pipefail
+          pnpm -C apps/web exec playwright test --config=playwright.m6-dev.config.ts e2e/mission6-touch-combat.devtest.ts --workers=1
+          echo "BROWSER_EMULATED_TOUCH_COMBAT_DAMAGE_PASS"
+          echo "PHYSICAL_DEVICE_TESTED=false"
+          echo "NATIVE_ANDROID_TOUCH_COMBAT_DAMAGE_QUALIFIED=false"
+          echo "FULL_MISSION_PLAYTHROUGH_QUALIFIED=false"
+          echo "RELEASE_READY=false"
