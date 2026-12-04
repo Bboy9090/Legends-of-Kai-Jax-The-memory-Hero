@@ -164,22 +164,20 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci-verify-emulator-png.py qa-evidence/kaijax-emulator.png
-      - name: Preserve original native Android screenshot evidence
+      - name: Disclose screenshot retention limitation in hosted runner
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaijax-native-frontend-identity-evidence
-          path: |
-            source/qa-evidence/kaijax-native-frontend.png
-            source/qa-evidence/kaijax-emulator.png
-          if-no-files-found: warn
-          retention-days: 7
+        shell: bash
+        run: |
+          echo "NATIVE_SCREENSHOT_CAPTURED_TO_RUNNER_ONLY=true"
+          echo "SCREENSHOT_RETAINED_AS_DOWNLOADABLE_ARTIFACT=false"
+          echo "NATIVE_VISUAL_REVIEW_PERFORMED=false"
       - name: Report screenshot checksum for audit trail
         working-directory: source
         shell: bash
         run: |
           set -euo pipefail
           sha256sum qa-evidence/kaijax-emulator.png
-          echo "SCREENSHOT_RETAINED_AS_ACTIONS_ARTIFACT=true"\n          echo "NATIVE_FRONTEND_IDENTITY_REQUIRED=true"
+          echo "SCREENSHOT_RETAINED_AS_ACTIONS_ARTIFACT=false"
+          echo "NATIVE_FRONTEND_IDENTITY_REQUIRED=true"
           echo "SCREENSHOT_STRUCTURE_TESTED=true"
           echo "VISUAL_REVIEW_PERFORMED=false"
