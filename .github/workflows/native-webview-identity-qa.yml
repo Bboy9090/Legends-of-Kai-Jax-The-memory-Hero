@@ -1,0 +1,185 @@
+name: Kai-Jax Exact Native Android WebView Identity Qualification
+
+on:
+  push:
+    branches:
+      - fix/native-service-worker-isolation-20261203
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Checkout exact commit without reusable actions
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git checkout --detach "${COMMIT_SHA}"
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+      - name: Java 21 preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "${JAVA_HOME_21_X64}/bin/java"
+          echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "$GITHUB_ENV"
+          echo "${JAVA_HOME_21_X64}/bin" >> "$GITHUB_PATH"
+      - name: Early emulator toolchain and KVM preflight before costly APK build
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "$SDK" ]]; then
+            echo "BLOCKED: Android SDK directory missing at $SDK" >&2
+            exit 40
+          fi
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
+          bash -n scripts/ci-android-emulator-smoke.sh
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            echo "BLOCKED: SDK manager unavailable; cannot install the official emulator" >&2
+            exit 40
+          fi
+          if ! command -v emulator >/dev/null 2>&1; then
+            echo "Installing missing official Android emulator SDK package on ephemeral runner"
+            sdkmanager --install "emulator"
+          fi
+          if [[ -e /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
+            if ! command -v setfacl >/dev/null 2>&1; then
+              echo "BLOCKED: KVM requires user ACL, but setfacl is unavailable" >&2
+              exit 41
+            fi
+            if ! sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm; then
+              echo "BLOCKED: unable to grant runner-only KVM access" >&2
+              exit 41
+            fi
+          fi
+          bash scripts/ci-android-emulator-smoke.sh --preflight
+      - name: Prove PNG verifier accepts valid and rejects corrupted evidence
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test-ci-verify-emulator-png.py
+      - name: Test input-lifecycle contract with positive and negative fixtures
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/test-ci-android-input-lifecycle.sh
+      - name: Install frozen dependency graph
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --filter ./apps/web... --frozen-lockfile
+      - name: Verify safe node-tar and probe narrow Capacitor compatibility
+        working-directory: source
+        run: node scripts/ci-capacitor-tar7-compat.mjs
+      - name: Prove real tar archive extraction with the patched Capacitor CLI
+        working-directory: source
+        run: node scripts/ci-capacitor-tar7-extraction-test.mjs
+      - name: Qualify nested GLB prune logic on isolated real files
+        working-directory: source
+        run: node --test apps/web/scripts/prune-release-models.test.mjs
+      - name: Prove canonical and alias models are byte-identical
+        working-directory: source
+        run: node --test apps/web/scripts/identical-model-alias.test.mjs
+      - name: Compile web bundle and synchronize Android without publishing
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --dir apps/web run build
+          (cd apps/web && npx cap sync android)
+      - name: Verify emulator smoke script syntax
+        working-directory: source
+        run: bash -n scripts/ci-android-emulator-smoke.sh
+      - name: Build debug-only Android artifact and record evidence
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/web/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          stat -c 'apk_size_bytes=%s' app/build/outputs/apk/debug/app-debug.apk
+          echo "source_sha=${GITHUB_SHA}"
+          echo "artifact_kind=DEBUG_QA_ONLY"
+          echo "release_signed=false"
+          echo "published=false"
+          echo "physical_device_qualified=false"
+      - name: Install isolated Python WebView DevTools qualifier on ephemeral runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/kai-cdp-env"
+          "$RUNNER_TEMP/kai-cdp-env/bin/python" -m pip install --quiet --disable-pip-version-check websocket-client
+          "$RUNNER_TEMP/kai-cdp-env/bin/python" -c "import websocket; print('CDP_WEBSOCKET_TEST_DEPENDENCY_PASS')"
+          echo "$RUNNER_TEMP/kai-cdp-env/bin" >> "$GITHUB_PATH"
+      - name: Validate service-worker network-first behavior before native boot
+        working-directory: source
+        shell: bash
+        run: node --test apps/web/scripts/service-worker-network-first.test.mjs
+      - name: Install debug APK and relaunch on real Android emulator
+        working-directory: source
+        shell: bash
+        env:
+          KAIJAX_SCREENSHOT_EVIDENCE_PATH: ${{ github.workspace }}/source/qa-evidence/kaijax-emulator.png
+          KAIJAX_IDENTITY_SCREENSHOT_PATH: ${{ github.workspace }}/source/qa-evidence/kaijax-native-frontend.png
+          KAIJAX_NATIVE_IDENTITY_QA: "1"
+          KAIJAX_INPUT_LIFECYCLE_QA: "0"
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "$SDK" ]]; then
+            echo "BLOCKED: Android SDK missing at $SDK" >&2
+            exit 40
+          fi
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
+          echo "ANDROID_SDK_DISCOVERED=$SDK"
+          bash scripts/ci-android-emulator-smoke.sh "apps/web/android/app/build/outputs/apk/debug/app-debug.apk"
+      - name: Verify exact emulator screenshot integrity
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci-verify-emulator-png.py qa-evidence/kaijax-emulator.png
+      - name: Preserve original native Android screenshot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaijax-native-frontend-identity-evidence
+          path: |
+            source/qa-evidence/kaijax-native-frontend.png
+            source/qa-evidence/kaijax-emulator.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Report screenshot checksum for audit trail
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum qa-evidence/kaijax-emulator.png
+          echo "SCREENSHOT_RETAINED_AS_ACTIONS_ARTIFACT=true"\n          echo "NATIVE_FRONTEND_IDENTITY_REQUIRED=true"
+          echo "SCREENSHOT_STRUCTURE_TESTED=true"
+          echo "VISUAL_REVIEW_PERFORMED=false"
