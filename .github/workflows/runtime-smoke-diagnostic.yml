@@ -34,7 +34,7 @@ jobs:
           git clone --filter=blob:none --no-checkout "https://github.com/${REPOSITORY}.git" source
           cd source
           git sparse-checkout init --cone
-          git sparse-checkout set apps/web packages
+          git sparse-checkout set apps/web packages patches
           git checkout --detach "${COMMIT_SHA}"
           git show "${COMMIT_SHA}:package.json" > package.json
           git show "${COMMIT_SHA}:pnpm-lock.yaml" > pnpm-lock.yaml

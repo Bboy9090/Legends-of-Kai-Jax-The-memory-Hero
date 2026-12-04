@@ -146,6 +146,9 @@
       "@tootallnate/once@<2.0.1": "2.0.1",
       "undici@<6.29.1": "6.29.1",
       "@babel/core@<7.29.6": "7.29.16"
+    },
+    "patchedDependencies": {
+      "@capacitor/cli@5.7.8": "patches/@capacitor__cli@5.7.8.patch"
     }
   }
 }
