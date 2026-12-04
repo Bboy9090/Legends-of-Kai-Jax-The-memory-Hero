@@ -218,7 +218,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sha256sum qa-evidence/kaijax-emulator.png
+          sha256sum qa-evidence/kaijax-emulator.png qa-evidence/kaijax-native-frontend.png
+          test ! -e qa-evidence/kaijax-emulator-upgrade.png || sha256sum qa-evidence/kaijax-emulator-upgrade.png
           echo "SCREENSHOT_RETAINED_AS_ACTIONS_ARTIFACT=false"
           echo "NATIVE_FRONTEND_IDENTITY_REQUIRED=true"
           echo "SCREENSHOT_STRUCTURE_TESTED=true"
