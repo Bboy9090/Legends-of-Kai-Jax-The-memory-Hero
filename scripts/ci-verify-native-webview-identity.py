@@ -67,7 +67,9 @@ def main():
                         continue
                     ws = websocket.create_connection(
                         target["webSocketDebuggerUrl"], timeout=8,
-                        origin="http://127.0.0.1:9333",
+                        # Chromium/WebView DevTools rejects non-allowlisted Origin headers
+                        # with HTTP 403 (run 47422430358); send none, as CDP clients do.
+                        suppress_origin=True,
                     )
                     try:
                         expr = """(async () => ({
