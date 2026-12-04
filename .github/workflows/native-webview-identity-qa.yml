@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/native-service-worker-isolation-20261203
+      - fix/kaijax-lane-20261204-exact-head-identity
   workflow_dispatch:
 
 permissions:
@@ -102,7 +103,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm --dir apps/web run build
+          KAIJAX_SOURCE_SHA="${GITHUB_SHA}" pnpm --dir apps/web run build
+          grep -F "<meta name=\"kai-jax-source-sha\" content=\"${GITHUB_SHA}\">" apps/web/dist/index.html
           (cd apps/web && npx cap sync android)
       - name: Verify emulator smoke script syntax
         working-directory: source
@@ -123,6 +125,14 @@ jobs:
           echo "release_signed=false"
           echo "published=false"
           echo "physical_device_qualified=false"
+      - name: Test packaged-web identity verifier with positive and negative fixtures
+        working-directory: source
+        run: python3 scripts/test-ci-verify-apk-web-identity.py
+      - name: Prove the APK packages THIS head's frontend (source SHA marker + entry script hash)
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 scripts/ci-verify-apk-web-identity.py apps/web/android/app/build/outputs/apk/debug/app-debug.apk apps/web/dist "${GITHUB_SHA}"
       - name: Install isolated Python WebView DevTools qualifier on ephemeral runner
         shell: bash
         run: |
@@ -143,6 +153,7 @@ jobs:
           KAIJAX_IDENTITY_SCREENSHOT_PATH: ${{ github.workspace }}/source/qa-evidence/kaijax-native-frontend.png
           KAIJAX_NATIVE_IDENTITY_QA: "1"
           KAIJAX_INPUT_LIFECYCLE_QA: "0"
+          KAIJAX_EXPECTED_SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -164,6 +175,37 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci-verify-emulator-png.py qa-evidence/kaijax-emulator.png
+      - name: Build stale-shell APK from pre-isolation base (c52e4523) for upgrade test
+        working-directory: source
+        shell: bash
+        env:
+          STALE_SHA: c52e452386c1b996837c7e5d388ec1958b29437b
+        run: |
+          set -euo pipefail
+          git cat-file -e "${STALE_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "$STALE_SHA"
+          STALE_FULL="$(git rev-parse --verify "${STALE_SHA}^{commit}")"
+          test "$STALE_FULL" = "$STALE_SHA"
+          git worktree add --detach ../stale "$STALE_FULL"
+          cd ../stale
+          pnpm install --filter ./apps/web... --frozen-lockfile
+          node scripts/ci-capacitor-tar7-compat.mjs
+          pnpm --dir apps/web run build
+          (cd apps/web && npx cap sync android)
+          cd apps/web/android && chmod +x gradlew && ./gradlew assembleDebug
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          echo "stale_source_sha=$STALE_FULL"
+      - name: Upgrade install over stale shell and re-prove exact-head WebView identity
+        working-directory: source
+        shell: bash
+        env:
+          KAIJAX_NATIVE_IDENTITY_QA: "1"
+          KAIJAX_INPUT_LIFECYCLE_QA: "0"
+          KAIJAX_EXPECTED_SOURCE_SHA: ${{ github.sha }}
+          KAIJAX_STALE_APK: ${{ github.workspace }}/stale/apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+          KAIJAX_SCREENSHOT_EVIDENCE_PATH: ${{ github.workspace }}/source/qa-evidence/kaijax-emulator-upgrade.png
+        run: |
+          set -euo pipefail
+          bash scripts/ci-android-emulator-smoke.sh "apps/web/android/app/build/outputs/apk/debug/app-debug.apk"
       - name: Disclose screenshot retention limitation in hosted runner
         if: always()
         shell: bash
