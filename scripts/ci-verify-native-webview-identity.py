@@ -5,6 +5,7 @@ This runs only against an isolated, fresh hosted emulator and a debuggable
 Capacitor APK. It uses DevTools Runtime.evaluate, NOT a guessed screenshot,
 mock HTML or a local browser. Any absent debugger or mismatch fails closed.
 """
+import hashlib
 import json
 import os
 import re
@@ -33,6 +34,13 @@ def main():
     if not match:
         raise RuntimeError("Exact bundle index has no hashed script URL")
     expected_script = match.group()
+    # Exact-head identity: the WebView must serve the frontend built from this
+    # commit (meta stamped by vite.config.ts) and the byte-identical entry script.
+    expected_sha = os.environ.get("KAIJAX_EXPECTED_SOURCE_SHA", "").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_sha):
+        raise RuntimeError("KAIJAX_EXPECTED_SOURCE_SHA must be the full 40-hex head SHA")
+    script_file = Path(sys.argv[1]).parent / expected_script.lstrip("/")
+    expected_script_sha256 = hashlib.sha256(script_file.read_bytes()).hexdigest()
     pid = adb("shell", "pidof", PACKAGE).split()[0]
     if not pid.isdigit():
         raise RuntimeError("No confirmed native game process PID")
@@ -64,6 +72,14 @@ def main():
                     try:
                         expr = """(async () => ({
                           marker: document.querySelector('meta[name="kai-jax-source-lane"]')?.content ?? null,
+                          sourceSha: document.querySelector('meta[name="kai-jax-source-sha"]')?.content ?? null,
+                          scriptSha256: await (async () => {
+                            const src = document.querySelector('script[type="module"][src]')?.getAttribute('src');
+                            if (!src || !crypto?.subtle) return null;
+                            const buf = await (await fetch(src, { cache: 'no-store' })).arrayBuffer();
+                            return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))]
+                              .map((b) => b.toString(16).padStart(2, '0')).join('');
+                          })(),
                           title: document.title,
                           script: document.querySelector('script[type="module"][src]')?.getAttribute('src') ?? null,
                           runnerLoaded: typeof window.runnerStore?.getState === 'function',
@@ -97,6 +113,14 @@ def main():
                             raise RuntimeError("FRONTEND_SCRIPT_MISMATCH: native loaded "
                                                + repr(data.get("script"))
                                                + "; exact APK expected " + expected_script)
+                        if data.get("sourceSha") != expected_sha:
+                            raise RuntimeError("FRONTEND_SOURCE_SHA_MISMATCH: native sourceSha="
+                                               + repr(data.get("sourceSha"))
+                                               + "; expected " + expected_sha)
+                        if data.get("scriptSha256") != expected_script_sha256:
+                            raise RuntimeError("FRONTEND_SCRIPT_HASH_MISMATCH: native "
+                                               + repr(data.get("scriptSha256"))
+                                               + "; exact build " + expected_script_sha256)
                         if not data.get("runnerLoaded"):
                             last_problem = "Candidate DOM exists but runnerStore not hydrated"
                             continue
@@ -107,6 +131,9 @@ def main():
                             raise RuntimeError("Unexpected native local origin: " + repr(data.get("origin")))
                         print("NATIVE_ANDROID_FRONTEND_MARKER_PASS=" + EXPECTED_MARKER)
                         print("NATIVE_ANDROID_SCRIPT_MATCH_PASS=" + expected_script)
+                        print("NATIVE_ANDROID_SOURCE_SHA_PASS=" + expected_sha)
+                        print("NATIVE_ANDROID_SCRIPT_SHA256_PASS=" + expected_script_sha256)
+                        print("NATIVE_ANDROID_INSTALL_MODE=" + os.environ.get("KAIJAX_INSTALL_MODE", "clean"))
                         print("NATIVE_ANDROID_RUNNER_BOOTSTRAP_PASS")
                         print("NATIVE_ANDROID_SHELL_SERVICE_WORKERS=0")
                         print("NATIVE_FRONTEND_IDENTITY_QUALIFIED=true")

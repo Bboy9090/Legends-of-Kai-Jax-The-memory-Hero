@@ -136,7 +136,22 @@ if adb -e shell pm path "$EXPECTED_PACKAGE" | grep -q '^package:'; then
   echo "INVALID: target package was unexpectedly preinstalled" >&2
   exit 43
 fi
+# Upgrade-from-stale-shell mode: prime the emulator with an older APK so its
+# WebView boots, registers any service worker and caches its frontend, then
+# install the candidate over it. The identity check must still see THIS head.
+if [[ -n "${KAIJAX_STALE_APK:-}" ]]; then
+  test -s "$KAIJAX_STALE_APK"
+  adb -e install -t "$KAIJAX_STALE_APK"
+  adb -e shell am start -W -n "$ACTIVITY"
+  sleep "${KAIJAX_STALE_SETTLE_SECONDS:-25}"
+  adb -e shell am force-stop "$EXPECTED_PACKAGE"
+  echo "ANDROID_STALE_SHELL_PRIMED=$KAIJAX_STALE_APK"
+  export KAIJAX_INSTALL_MODE=upgrade
+else
+  export KAIJAX_INSTALL_MODE=clean
+fi
 adb -e install -r -t "$APK"
+echo "ANDROID_INSTALL_MODE=$KAIJAX_INSTALL_MODE"
 adb -e shell pm path "$EXPECTED_PACKAGE" | grep -q '^package:'
 echo "ANDROID_APK_INSTALL_PASS"
 
