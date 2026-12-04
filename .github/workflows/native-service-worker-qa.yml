@@ -1,0 +1,61 @@
+name: Kai-Jax Browser Shell / Native SW Isolation Qualification
+
+on:
+  push:
+    branches:
+      - fix/native-service-worker-isolation-20261203
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  service-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact reviewed candidate without third-party actions
+        env:
+          REPO: ${{ github.repository }}
+          EXPECTED_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout "https://github.com/${REPO}.git" source
+          cd source
+          git checkout --detach "${EXPECTED_SHA}"
+          test "$(git rev-parse HEAD)" = "${EXPECTED_SHA}"
+      - name: Execute exact-service-worker network/cache negative cases
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test apps/web/scripts/service-worker-network-first.test.mjs
+          echo KAI_SW_NETWORK_FIRST_UNIT_PASS
+      - name: Install frozen dependency graph
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --filter ./apps/web... --frozen-lockfile
+      - name: Compile real web frontend for native Capacitor source
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm --dir apps/web run build
+          test -s apps/web/dist/index.html
+          test -s apps/web/dist/sw.js
+          echo KAI_WEB_BUNDLE_COMPILED_PASS
+      - name: Explicit release scope
+        shell: bash
+        run: |
+          echo SW_NETWORK_AND_OFFLINE_UNIT_QUALIFIED=true
+          echo WEB_COMPILE_QUALIFIED=true
+          echo EXISTING_NATIVE_WEBVIEW_CACHE_MIGRATION_QUALIFIED=false
+          echo NATIVE_RENDERED_FRONTEND_IDENTITY_QUALIFIED=false
+          echo NATIVE_TOUCH_GAMEPLAY_QUALIFIED=false
+          echo MERGED=false
+          echo PUBLISHED=false
