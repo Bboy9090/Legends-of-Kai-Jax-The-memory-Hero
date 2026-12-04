@@ -198,6 +198,17 @@ assert_started FIRST
 adb -e shell am force-stop "$EXPECTED_PACKAGE"
 adb -e logcat -c
 assert_started RELAUNCH
+if [[ "${KAIJAX_NATIVE_IDENTITY_QA:-0}" == 1 ]]; then
+  # This queries the actual Android WebView DOM through DevTools. A running
+  # process, plausible screenshot or matched package name is NOT sufficient.
+  python3 scripts/ci-verify-native-webview-identity.py apps/web/dist/index.html
+  if [[ -n "${KAIJAX_IDENTITY_SCREENSHOT_PATH:-}" ]]; then
+    mkdir -p "$(dirname "$KAIJAX_IDENTITY_SCREENSHOT_PATH")"
+    adb -e exec-out screencap -p > "$KAIJAX_IDENTITY_SCREENSHOT_PATH"
+    python3 scripts/ci-verify-emulator-png.py "$KAIJAX_IDENTITY_SCREENSHOT_PATH"
+    echo "NATIVE_IDENTITY_SCREENSHOT_CAPTURE_PASS"
+  fi
+fi
 if [[ "${KAIJAX_INPUT_LIFECYCLE_QA:-0}" == 1 ]]; then
   bash scripts/ci-android-input-lifecycle.sh
 fi
