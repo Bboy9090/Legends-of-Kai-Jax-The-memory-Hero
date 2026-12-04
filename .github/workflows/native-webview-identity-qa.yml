@@ -205,6 +205,12 @@ jobs:
           KAIJAX_SCREENSHOT_EVIDENCE_PATH: ${{ github.workspace }}/source/qa-evidence/kaijax-emulator-upgrade.png
         run: |
           set -euo pipefail
+          # The /dev/kvm ACL granted in preflight does not survive the first
+          # emulator session (run 47423755081: exit 41), so re-grant it the same way.
+          if [[ -e /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
+            sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          sha256sum "$KAIJAX_STALE_APK"
           bash scripts/ci-android-emulator-smoke.sh "apps/web/android/app/build/outputs/apk/debug/app-debug.apk"
       - name: Disclose screenshot retention limitation in hosted runner
         if: always()
