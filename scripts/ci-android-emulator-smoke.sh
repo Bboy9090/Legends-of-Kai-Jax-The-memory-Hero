@@ -139,18 +139,40 @@ fi
 # Upgrade-from-stale-shell mode: prime the emulator with an older APK so its
 # WebView boots, registers any service worker and caches its frontend, then
 # install the candidate over it. The identity check must still see THIS head.
+# Run an adb command; on a dropped transport ("error: closed" / "device offline",
+# seen in run 47424954944 right after the stale-shell launch) reconnect and retry,
+# at most 3 attempts, then fail closed. Non-transport errors fail immediately.
+adb_transport_retry() {
+  local out="" attempt
+  for attempt in 1 2 3; do
+    if out="$(adb -e "$@" 2>&1)"; then
+      printf '%s\n' "$out"
+      return 0
+    fi
+    printf '%s\n' "$out" >&2
+    if [[ "$out" != *"error: closed"* && "$out" != *"device offline"* && "$out" != *"no devices/emulators"* ]]; then
+      return 1
+    fi
+    echo "ADB_TRANSPORT_INTERRUPTED cmd=$1 attempt=$attempt" >&2
+    [[ "$attempt" == 3 ]] && { echo "BLOCKED: ADB transport reconnect attempts exhausted" >&2; return 1; }
+    adb reconnect offline >&2 || true
+    timeout 90 adb -e wait-for-device || { echo "BLOCKED: ADB did not reconnect within 90 seconds" >&2; return 1; }
+    [[ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] || { echo "BLOCKED: not boot-complete after reconnect" >&2; return 1; }
+  done
+}
+
 if [[ -n "${KAIJAX_STALE_APK:-}" ]]; then
   test -s "$KAIJAX_STALE_APK"
-  adb -e install -t "$KAIJAX_STALE_APK"
-  adb -e shell am start -W -n "$ACTIVITY"
+  adb_transport_retry install -t "$KAIJAX_STALE_APK"
+  adb_transport_retry shell am start -W -n "$ACTIVITY" | grep -q 'Status: ok'
   sleep "${KAIJAX_STALE_SETTLE_SECONDS:-25}"
-  adb -e shell am force-stop "$EXPECTED_PACKAGE"
+  adb_transport_retry shell am force-stop "$EXPECTED_PACKAGE"
   echo "ANDROID_STALE_SHELL_PRIMED=$KAIJAX_STALE_APK"
   export KAIJAX_INSTALL_MODE=upgrade
 else
   export KAIJAX_INSTALL_MODE=clean
 fi
-adb -e install -r -t "$APK"
+adb_transport_retry install -r -t "$APK"
 echo "ANDROID_INSTALL_MODE=$KAIJAX_INSTALL_MODE"
 adb -e shell pm path "$EXPECTED_PACKAGE" | grep -q '^package:'
 echo "ANDROID_APK_INSTALL_PASS"
