@@ -193,6 +193,8 @@ jobs:
           (cd apps/web && npx cap sync android)
           cd apps/web/android && chmod +x gradlew && ./gradlew assembleDebug
           sha256sum app/build/outputs/apk/debug/app-debug.apk
+          # Free the Gradle daemon's memory before the second emulator session.
+          ./gradlew --stop
           echo "stale_source_sha=$STALE_FULL"
       - name: Upgrade install over stale shell and re-prove exact-head WebView identity
         working-directory: source

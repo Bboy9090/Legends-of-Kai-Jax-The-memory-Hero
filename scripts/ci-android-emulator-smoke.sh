@@ -88,12 +88,18 @@ cleanup() {
     adb -e emu kill >/dev/null 2>&1 || true
     kill "$EMU_PID" >/dev/null 2>&1 || true
   fi
+  adb kill-server >/dev/null 2>&1 || true
   rm -rf "$LOGDIR"
 }
 trap cleanup EXIT
 
 # Capture the selected rendering mode and boot diagnostics; keep failure
 # evidence in Actions logs even if the ephemeral workspace is destroyed.
+# A second emulator session in the same job (upgrade-from-stale) previously
+# inherited the first session's adb server and went "offline" (run 47426470616).
+# Start every session on a fresh adb server.
+adb kill-server >/dev/null 2>&1 || true
+adb start-server >/dev/null
 emulator -avd "$AVD" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -memory 2048 -partition-size 6144 >"$LOGDIR/emulator.log" 2>&1 &
 EMU_PID=$!
 echo "EMULATOR_PROCESS_PID=$EMU_PID"
@@ -213,9 +219,25 @@ assert_started() {
   printf '%s\n' "$output"
   grep -q 'Status: ok' <<<"$output" || { echo "FAILED: Activity Manager launch failed" >&2; return 1; }
   sleep 20
-  local pid
-  if ! pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" 2>/dev/null | tr -d '\r')" || [[ -z "$pid" ]]; then
-    echo "FAILED: app process not verifiably alive after launch" >&2
+  local pid="" pid_out=""
+  if pid_out="$(adb_transport_retry shell pidof "$EXPECTED_PACKAGE" 2>/dev/null)"; then
+    pid="$(tr -d '\r\n' <<<"$pid_out")"
+  fi
+  if [[ -z "$pid" ]]; then
+    if [[ "$(adb -e get-state 2>/dev/null | tr -d '\r')" != device ]]; then
+      echo "BLOCKED: ADB transport lost after launch run=$run; app liveness UNKNOWN (no app verdict)" >&2
+      adb devices -l >&2 || true
+      return 1
+    fi
+    echo "FAILED: app process exited after launch run=$run (transport healthy)" >&2
+    echo "ANDROID_CRASH_BUFFER_BEGIN" >&2
+    adb -e logcat -b crash -d -v brief >&2 || true
+    echo "ANDROID_CRASH_BUFFER_END" >&2
+    echo "ANDROID_APP_LOG_TAIL_BEGIN" >&2
+    adb -e logcat -d -v brief 2>/dev/null \
+      | grep -E "$EXPECTED_PACKAGE|AndroidRuntime|chromium|cr_|Capacitor|ActivityManager: (Process|Killing|Start proc)|lowmemorykiller" \
+      | tail -120 >&2 || true
+    echo "ANDROID_APP_LOG_TAIL_END" >&2
     return 1
   fi
   local crash_log
