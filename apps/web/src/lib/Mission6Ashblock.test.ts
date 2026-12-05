@@ -55,7 +55,7 @@ describe("M6-A/B Shadows of the Ashblock playable encounter contract", () => {
     for (const id of ["rift-drone", "hyena-scout"]) {
       const model = getModelConfig(id);
       expect(model?.path.endsWith(".glb")).toBe(true);
-      expect(existsSync(join(process.cwd(), "public", "models", model!.path.split("/").pop()!))).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", model!.path.replace(/^\/+/, "")))).toBe(true);
     }
     expect(ENEMY_TIERS.minion1.aggroRange).toBeGreaterThan(8);
     expect(ENEMY_TIERS.minion2.telegraphDuration).toBeGreaterThan(0);

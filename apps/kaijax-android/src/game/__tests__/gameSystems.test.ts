@@ -940,8 +940,8 @@ import('../data/characterAssetRegistry.ts').then(
   );
   const androidBuildScript = fs.readFileSync(path.join(process.cwd(), 'build-android-release.sh'), 'utf8');
   assert.ok(
-    androidBuildScript.includes('npx cap sync android'),
-    'Android release build script must sync web assets into android/app/src/main/assets/public during packaging'
+    androidBuildScript.includes('pnpm cap:sync:android'),
+    'Android release build script must run the guarded Capacitor sync before packaging'
   );
 
   // 24. P1-M Gameplay Feel, Pendulum Web Swing, Multi-Touch Isolation & Visual Fidelity Certification Suite

@@ -134,11 +134,12 @@ function nodeNames(gltf) {
 // char1 / Hips) rather than the literal "root". Recognizing these reports the
 // rig honestly instead of a false negative; models with no readable skeleton
 // still fail because none of these names are present.
-const ROOT_ALIASES = ["root", "armature", "char1", "hips", "mixamorig:hips", "bip01"];
+const ROOT_ALIASES = ["root", "pelvis", "armature", "char1", "hips", "mixamorig:hips", "bip01"];
+const SPINE_ALIASES = ["spine", "spine_01", "spine1"];
 
 function findAnchor(names, target) {
   const candidates =
-    target === "root" ? ROOT_ALIASES : [target];
+    target === "root" ? ROOT_ALIASES : target === "spine" ? SPINE_ALIASES : [target];
   for (const cand of candidates) {
     // Exact match
     if (names.has(cand)) return true;

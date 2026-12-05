@@ -27,6 +27,12 @@ jobs:
           git checkout --detach "${COMMIT_SHA}"
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
 
+      - name: Verify exact-head product identity and negative controls
+        working-directory: source
+        run: |
+          python3 scripts/verify_product_identity.py
+          python3 tests/test_product_identity.py -v
+
       - name: Activate pnpm
         working-directory: source
         run: |
