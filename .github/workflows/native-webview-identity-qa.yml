@@ -214,6 +214,13 @@ jobs:
           fi
           sha256sum "$KAIJAX_STALE_APK"
           bash scripts/ci-android-emulator-smoke.sh "apps/web/android/app/build/outputs/apk/debug/app-debug.apk"
+      - name: Disclose screenshot retention limitation in hosted runner
+        if: always()
+        shell: bash
+        run: |
+          echo "NATIVE_SCREENSHOT_CAPTURED_TO_RUNNER_ONLY=true"
+          echo "SCREENSHOT_RETAINED_AS_DOWNLOADABLE_ARTIFACT=false"
+          echo "NATIVE_VISUAL_REVIEW_PERFORMED=false"
       - name: Report screenshot checksum for audit trail
         working-directory: source
         shell: bash
