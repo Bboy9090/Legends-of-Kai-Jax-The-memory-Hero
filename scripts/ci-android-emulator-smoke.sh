@@ -88,12 +88,18 @@ cleanup() {
     adb -e emu kill >/dev/null 2>&1 || true
     kill "$EMU_PID" >/dev/null 2>&1 || true
   fi
+  adb kill-server >/dev/null 2>&1 || true
   rm -rf "$LOGDIR"
 }
 trap cleanup EXIT
 
 # Capture the selected rendering mode and boot diagnostics; keep failure
 # evidence in Actions logs even if the ephemeral workspace is destroyed.
+# A second emulator session in the same job (upgrade-from-stale) previously
+# inherited the first session's adb server and went "offline" (run 47426470616).
+# Start every session on a fresh adb server.
+adb kill-server >/dev/null 2>&1 || true
+adb start-server >/dev/null
 emulator -avd "$AVD" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -memory 2048 -partition-size 6144 >"$LOGDIR/emulator.log" 2>&1 &
 EMU_PID=$!
 echo "EMULATOR_PROCESS_PID=$EMU_PID"
@@ -136,7 +142,44 @@ if adb -e shell pm path "$EXPECTED_PACKAGE" | grep -q '^package:'; then
   echo "INVALID: target package was unexpectedly preinstalled" >&2
   exit 43
 fi
-adb -e install -r -t "$APK"
+# Upgrade-from-stale-shell mode: prime the emulator with an older APK so its
+# WebView boots, registers any service worker and caches its frontend, then
+# install the candidate over it. The identity check must still see THIS head.
+# Run an adb command; on a dropped transport ("error: closed" / "device offline",
+# seen in run 47424954944 right after the stale-shell launch) reconnect and retry,
+# at most 3 attempts, then fail closed. Non-transport errors fail immediately.
+adb_transport_retry() {
+  local out="" attempt
+  for attempt in 1 2 3; do
+    if out="$(adb -e "$@" 2>&1)"; then
+      printf '%s\n' "$out"
+      return 0
+    fi
+    printf '%s\n' "$out" >&2
+    if [[ "$out" != *"error: closed"* && "$out" != *"device offline"* && "$out" != *"no devices/emulators"* ]]; then
+      return 1
+    fi
+    echo "ADB_TRANSPORT_INTERRUPTED cmd=$1 attempt=$attempt" >&2
+    [[ "$attempt" == 3 ]] && { echo "BLOCKED: ADB transport reconnect attempts exhausted" >&2; return 1; }
+    adb reconnect offline >&2 || true
+    timeout 90 adb -e wait-for-device || { echo "BLOCKED: ADB did not reconnect within 90 seconds" >&2; return 1; }
+    [[ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] || { echo "BLOCKED: not boot-complete after reconnect" >&2; return 1; }
+  done
+}
+
+if [[ -n "${KAIJAX_STALE_APK:-}" ]]; then
+  test -s "$KAIJAX_STALE_APK"
+  adb_transport_retry install -t "$KAIJAX_STALE_APK"
+  adb_transport_retry shell am start -W -n "$ACTIVITY" | grep -q 'Status: ok'
+  sleep "${KAIJAX_STALE_SETTLE_SECONDS:-25}"
+  adb_transport_retry shell am force-stop "$EXPECTED_PACKAGE"
+  echo "ANDROID_STALE_SHELL_PRIMED=$KAIJAX_STALE_APK"
+  export KAIJAX_INSTALL_MODE=upgrade
+else
+  export KAIJAX_INSTALL_MODE=clean
+fi
+adb_transport_retry install -r -t "$APK"
+echo "ANDROID_INSTALL_MODE=$KAIJAX_INSTALL_MODE"
 adb -e shell pm path "$EXPECTED_PACKAGE" | grep -q '^package:'
 echo "ANDROID_APK_INSTALL_PASS"
 
@@ -176,9 +219,25 @@ assert_started() {
   printf '%s\n' "$output"
   grep -q 'Status: ok' <<<"$output" || { echo "FAILED: Activity Manager launch failed" >&2; return 1; }
   sleep 20
-  local pid
-  if ! pid="$(adb -e shell pidof "$EXPECTED_PACKAGE" 2>/dev/null | tr -d '\r')" || [[ -z "$pid" ]]; then
-    echo "FAILED: app process not verifiably alive after launch" >&2
+  local pid="" pid_out=""
+  if pid_out="$(adb_transport_retry shell pidof "$EXPECTED_PACKAGE" 2>/dev/null)"; then
+    pid="$(tr -d '\r\n' <<<"$pid_out")"
+  fi
+  if [[ -z "$pid" ]]; then
+    if [[ "$(adb -e get-state 2>/dev/null | tr -d '\r')" != device ]]; then
+      echo "BLOCKED: ADB transport lost after launch run=$run; app liveness UNKNOWN (no app verdict)" >&2
+      adb devices -l >&2 || true
+      return 1
+    fi
+    echo "FAILED: app process exited after launch run=$run (transport healthy)" >&2
+    echo "ANDROID_CRASH_BUFFER_BEGIN" >&2
+    adb -e logcat -b crash -d -v brief >&2 || true
+    echo "ANDROID_CRASH_BUFFER_END" >&2
+    echo "ANDROID_APP_LOG_TAIL_BEGIN" >&2
+    adb -e logcat -d -v brief 2>/dev/null \
+      | grep -E "$EXPECTED_PACKAGE|AndroidRuntime|chromium|cr_|Capacitor|ActivityManager: (Process|Killing|Start proc)|lowmemorykiller" \
+      | tail -120 >&2 || true
+    echo "ANDROID_APP_LOG_TAIL_END" >&2
     return 1
   fi
   local crash_log
