@@ -1,3 +1,4 @@
+import { CombatState } from "../../../game/combat/stateEnums";
 import { useRef, Suspense } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useAdventure } from "../../../lib/stores/useAdventure";
@@ -7,8 +8,8 @@ import * as THREE from "three";
 import { getQualitySettings } from "../../../lib/threejs/PerformanceOptimizer";
 
 interface Props {
-  fighterId: string;
-  accentColor: string;
+  fighterId?: string;
+  accentColor?: string;
 }
 
 /**
@@ -51,7 +52,10 @@ function PlayerLocator({ accentColor }: { accentColor: string }) {
  * AdventureCharacter bridges useAdventure state into the battle-proven model
  * renderer while keeping the player visually locatable in Mission mode.
  */
-export default function AdventureCharacter({ fighterId, accentColor }: Props) {
+export default function AdventureCharacter({
+  fighterId = "kai-jax",
+  accentColor = "#00f0ff",
+}: Props) {
   const groupRef = useRef<THREE.Group>(null);
 
   const isAttacking = useAdventure((s) => s.player.isAttacking);
@@ -61,6 +65,7 @@ export default function AdventureCharacter({ fighterId, accentColor }: Props) {
   const attackType = useAdventure((s) => s.player.attackType);
   const invulnTimer = useAdventure((s) => s.player.invulnTimer);
   const posY = useAdventure((s) => s.player.posY);
+  const combatState = useAdventure((s) => s.player.combatState);
   const velocityX = useAdventure((s) => s.player.velocityX);
   const velocityZ = useAdventure((s) => s.player.velocityZ);
 
@@ -99,6 +104,15 @@ export default function AdventureCharacter({ fighterId, accentColor }: Props) {
           attackType={attackType}
           isInvulnerable={invulnTimer > 0}
           hitAnim={hitStunTimer > 0 ? 1 : 0}
+          locomotionState={
+            combatState === CombatState.DODGING
+              ? "dodge"
+              : combatState === CombatState.HITSTUN || hitStunTimer > 0
+              ? "hitstun"
+              : posY > 0.3
+              ? "airborne"
+              : "neutral"
+          }
         />
       </Suspense>
 
