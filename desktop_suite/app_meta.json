@@ -1,0 +1,24 @@
+{
+  "title": "Legends of Kai-Jax: The Memory Hero",
+  "slug": "legends-of-kai-jax",
+  "exe_name": "LegendsOfKaiJax",
+  "version": "2.0.0",
+  "width": 1380,
+  "height": 860,
+  "theme": {
+    "bg": "#0B1018",
+    "surface": "#111925",
+    "surface2": "#172131",
+    "primary": "#D4AF69",
+    "accent": "#7C3AED",
+    "secondary": "#38BDF8",
+    "text": "#F1F5F9",
+    "muted": "#A9B8CC"
+  },
+  "extra_datas": [
+    {
+      "src": "apps/kaijax-android/dist",
+      "dst": "real_app"
+    }
+  ]
+}

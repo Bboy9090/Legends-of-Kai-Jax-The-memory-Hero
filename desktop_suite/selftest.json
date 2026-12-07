@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "app": "Legends of Kai-Jax: The Memory Hero",
+  "slug": "legends-of-kai-jax",
+  "os": "windows",
+  "html_bytes": 2021,
+  "icon_bundled": true,
+  "splash_bundled": true,
+  "health": {
+    "app": "Legends of Kai-Jax: The Memory Hero",
+    "edition": "Next-Gen 8-District 3D Action RPG (p1p + MacBook PR #415 Strict Contract)",
+    "mode": "canonical-game-only",
+    "ok": true,
+    "real_bundle": true,
+    "spa_dir": "C:\\Users\\hareb\\Desktop\\Bobbys-Apps\\Legends-of-Kai-Jax-The-memory-Hero\\apps\\kaijax-android\\dist"
+  }
+}
