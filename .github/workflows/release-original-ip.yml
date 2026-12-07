@@ -32,13 +32,12 @@ jobs:
           git clone --filter=blob:none --no-checkout "https://github.com/${REPOSITORY}.git" source
           cd source
           git sparse-checkout init --cone
-          git sparse-checkout set apps/web packages patches
+          git sparse-checkout set apps/web packages
           git checkout --detach "${COMMIT_SHA}"
           git show "${COMMIT_SHA}:package.json" > package.json
           git show "${COMMIT_SHA}:pnpm-lock.yaml" > pnpm-lock.yaml
           git show "${COMMIT_SHA}:pnpm-workspace.yaml" > pnpm-workspace.yaml
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
-          test -f patches/@capacitor__cli@5.7.8.patch
 
       - name: Install web graph
         working-directory: source

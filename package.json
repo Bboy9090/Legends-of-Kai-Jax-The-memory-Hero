@@ -110,9 +110,6 @@
     ]
   },
   "pnpm": {
-    "patchedDependencies": {
-      "@capacitor/cli@5.7.8": "patches/@capacitor__cli@5.7.8.patch"
-    },
     "overrides": {
       "rollup@>=4.0.0 <4.59.0": "4.59.0",
       "picomatch@>=4.0.0 <4.0.4": "4.0.4",
@@ -148,7 +145,8 @@
       "tmp@<0.2.6": "0.2.7",
       "@tootallnate/once@<2.0.1": "2.0.1",
       "undici@<6.29.1": "6.29.1",
-      "@babel/core@<7.29.6": "7.29.16"
+      "@babel/core@<7.29.6": "7.29.16",
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
     }
   }
 }

@@ -15,383 +15,352 @@ export interface GLBModelConfig {
 /**
  * CURRENT CHARACTER AUTHORITY
  * Kai, Jax and Kai-Jax are distinct presentation identities. Kai-Jax is one
- * physical body with the Kai / Jax / Kai-Jax identity domains. Legacy tail
- * count and old fusion-system comments are intentionally not authoritative;
- * visual/gameplay assets must follow the current project canon lock.
+ * physical body with the Kai / Jax / Kai-Jax identity domains. All primary
+ * heroes, lineage guardians, Duo-Combo villains, and extended fighters resolve
+ * to the rigged Duo-Combo master assets (characters/*_master.glb and enemies/*_master.glb).
  */
 
 /**
- * ⚡ LEGENDS OF KAI-JAX: CANONICAL MODEL REGISTRY ⚡
+ * LEGENDS OF KAI-JAX: CANONICAL MODEL REGISTRY
  *
- * SINGLE SOURCE OF TRUTH for all GLB character and boss models.
- * All models are Meshy.ai generated originals, owned by the project.
- *
- * Scale notes:
- *   - Heroes: 3.5 (standard)
- *   - Bosses: 4.0–5.0 (imposing)
- *   - The GLBModelInner component auto-normalizes to TARGET_HEIGHT
+ * SINGLE SOURCE OF TRUTH for all GLB character, villain, and boss models.
  */
 export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
 
   // ============================================================
-  // CORE HEROES — Meshy.ai originals with animations
+  // CORE DUO-COMBO HEROES — Rigged Master Assets (19 Combat Clips, Morphs, Sockets)
   // ============================================================
 
   "kai-jax": {
-    // Primary protagonist: The Memory Hero (Animated version)
-    path: "/models/Meshy_AI_Animation_Walking_withSkin9TAILSKAIJAX.glb",
-    animationPaths: {
-      run: "/models/Meshy_AI_Animation_Running_withSkin9TAILSKAIJAX.glb",
-      kick: [
-        "/models/Meshy_AI_Animation_Lunge_Spin_Kick_withSkin9TAILSKAIJAX.glb",
-        "/models/Meshy_AI_Animation_Step_in_High_Kick_withSkin9TAILSKAIJAX.glb",
-      ],
-    },
+    path: "/models/characters/kaijax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   kai_jax: {
-    path: "/models/Meshy_AI_Animation_Walking_withSkin9TAILSKAIJAX.glb",
-    animationPaths: {
-      run: "/models/Meshy_AI_Animation_Running_withSkin9TAILSKAIJAX.glb",
-      kick: [
-        "/models/Meshy_AI_Animation_Lunge_Spin_Kick_withSkin9TAILSKAIJAX.glb",
-        "/models/Meshy_AI_Animation_Step_in_High_Kick_withSkin9TAILSKAIJAX.glb",
-      ],
-    },
+    path: "/models/characters/kaijax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   kaijax: {
-    path: "/models/Meshy_AI_Animation_Walking_withSkin9TAILSKAIJAX.glb",
-    animationPaths: {
-      run: "/models/Meshy_AI_Animation_Running_withSkin9TAILSKAIJAX.glb",
-      kick: [
-        "/models/Meshy_AI_Animation_Lunge_Spin_Kick_withSkin9TAILSKAIJAX.glb",
-        "/models/Meshy_AI_Animation_Step_in_High_Kick_withSkin9TAILSKAIJAX.glb",
-      ],
-    },
+    path: "/models/characters/kaijax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
 
-  // Jaxon Swift — shadow-velocity blitzer
+  kai: {
+    path: "/models/characters/kai_master.glb",
+    scale: 3.5,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+
+  jax: {
+    path: "/models/characters/jax_master.glb",
+    scale: 3.5,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+
+  // Borax / Boryn — Lion guardian lineage masters
+  borax: {
+    path: "/models/characters/borax_master.glb",
+    scale: 3.8,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  boryn: {
+    path: "/models/characters/boryn_master.glb",
+    scale: 3.8,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+
+  // Distinct family identities (kept separate from Kai and Jax asset authority)
   jaxon: {
     path: "/models/Meshy_AI_Jaxon_Velocity_Animations.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  jax: {
-    path: "/models/Meshy_AI_Jaxon_Velocity_Animations.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // Kaison Ember — Spider tactical blade
   kaison: {
-    path: "/models/Meshy_AI_Animation_Walking_onlySPiDERKAIJAX9TIALS.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  kai: {
-    path: "/models/Meshy_AI_Character_outputSPiDERKAIJAX9TIALS.glb",
-    animationPaths: {
-      walk: "/models/Meshy_AI_Animation_Walking_withSkinSPiDERKAIJAX9TIALS.glb",
-      run: "/models/Meshy_AI_Animation_Running_onlySPiDERKAIJAX9TIALS.glb",
-      // Do not attach the 9-tail Kai-Jax kick donors here. Their 24 joint
-      // names match, but their bind/rest transforms do not match Spider-Kai's
-      // skeleton. Kai uses the articulated procedural kick until a compatible
-      // Spider-Kai kick donor is authored.
-    },
+    path: "/models/Meshy_AI_Animation_Walking_withSkinSPiDERKAIJAX9TIALS.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
 
-  // Silver Chronos — Ice fox time sage
-  silver: {
-    path: "/models/Meshy_AI_Jax_Kai_icey_fox_0219223329_texture.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
+  // ============================================================
+  // DUO-COMBO VILLAINS & BOSSES — Master Rigged Enemies (35–37 Joints, 6 Sockets, 5 Morphs, 19 Clips)
+  // ============================================================
 
-  // Borax / Boryn — Lion guardian lineage
-  borax: {
-    path: "/models/Borax.glb",
-    scale: 3.8,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  boryn: {
-    path: "/models/BORYN.glb",
-    scale: 3.8,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // Lunara — Celestial moon warrior
-  lunara: {
-    path: "/models/lunara_solis_beast.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // Korg — Stone Warden tank
-  korg: {
-    path: "/models/granite_colossus.glb",
-    scale: 4.2,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // Puff — Void Wisp wildcard
-  puff: {
-    path: "/models/shadow_panther.glb",
-    scale: 3.2,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // Borgos — Iron Tyrant
-  borgos: {
-    path: "/models/Meshy_AI_Steelwolf_Exosuit_0219223344_texture.glb",
+  fang_enforcer: {
+    path: "/models/enemies/fang_enforcer_master.glb",
     scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-
-  // Volter — Lightning Beast
-  volter: {
-    path: "/models/Meshy_AI_Voltage_Fang_0219222028_texture.glb",
-    scale: 3.5,
+  blood_broker: {
+    path: "/models/enemies/blood_broker_master.glb",
+    scale: 4.0,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  syndicate_brawler: {
+    path: "/models/enemies/syndicate_brawler_master.glb",
+    scale: 3.6,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  syndicate_stalker: {
+    path: "/models/enemies/syndicate_stalker_master.glb",
+    scale: 3.6,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  syndicate_marksman: {
+    path: "/models/enemies/syndicate_marksman_master.glb",
+    scale: 3.6,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  architect_scout: {
+    path: "/models/enemies/architect_scout_master.glb",
+    scale: 3.6,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  neon_prince: {
+    path: "/models/enemies/neon_prince_master.glb",
+    scale: 3.9,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  undercrown_sentinel: {
+    path: "/models/enemies/undercrown_sentinel_master.glb",
+    scale: 4.3,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  borax_zenith: {
+    path: "/models/enemies/borax_zenith_master.glb",
+    scale: 4.4,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  erasure_choir: {
+    path: "/models/enemies/erasure_choir_master.glb",
+    scale: 4.2,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  hollow_architect: {
+    path: "/models/enemies/hollow_architect_master.glb",
+    scale: 4.8,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
 
   // ============================================================
-  // EXTENDED ROSTER
+  // EXTENDED ROSTER & ALLIES — Mapped to Duo-Combo Masters
   // ============================================================
 
+  silver: {
+    path: "/models/enemies/neon_prince_master.glb",
+    scale: 3.5,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  lunara: {
+    path: "/models/characters/boryn_master.glb",
+    scale: 3.5,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  korg: {
+    path: "/models/enemies/undercrown_sentinel_master.glb",
+    scale: 4.2,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  puff: {
+    path: "/models/enemies/erasure_choir_master.glb",
+    scale: 3.2,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  borgos: {
+    path: "/models/enemies/borax_zenith_master.glb",
+    scale: 4.0,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
+  volter: {
+    path: "/models/characters/jax_master.glb",
+    scale: 3.5,
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+  },
   kaxon: {
-    path: "/models/Meshy_AI_Character_outputLIONBORAX.glb",
+    path: "/models/characters/borax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "voltage-fang": {
-    path: "/models/Meshy_AI_Voltage_Fang_0219222028_texture.glb",
+    path: "/models/enemies/fang_enforcer_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   steelwolf: {
-    path: "/models/Meshy_AI_Steelwolf_Exosuit_0219223344_texture.glb",
+    path: "/models/enemies/undercrown_sentinel_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "ashen-tiger": {
-    path: "/models/Meshy_AI_Ashen_Tiger_Warrior_0219222741_texture.glb",
+    path: "/models/characters/boryn_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "blazing-fox": {
-    path: "/models/Meshy_AI_Blazing_Fox_Warrior_0219223318_texture.glb",
+    path: "/models/characters/kai_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  "sabertooth": {
-    path: "/models/Meshy_AI_Kai_sabertooth_fox_sp_0219223337_texture.glb",
+  sabertooth: {
+    path: "/models/enemies/fang_enforcer_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   velocity: {
-    path: "/models/Meshy_AI_KaiJax_Velocity_Run.glb",
+    path: "/models/characters/jax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   sparky: {
-    path: "/models/jaxon_beast.glb",
+    path: "/models/characters/jax_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   sentinel: {
-    path: "/models/Meshy_AI_Jax_Stormfang_the_Arm_0219222010_texture.glb",
+    path: "/models/enemies/undercrown_sentinel_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   solaro: {
-    path: "/models/phoenix_warrior.glb",
+    path: "/models/characters/boryn_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   blaze: {
-    path: "/models/emberwolf_warlord.glb",
+    path: "/models/characters/kai_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   abyss: {
-    path: "/models/voidonus_beast.glb",
+    path: "/models/enemies/hollow_architect_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   apex: {
-    path: "/models/SABERVILLAIN.glb",
+    path: "/models/enemies/fang_enforcer_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
 
   // ============================================================
-  // BOSSES
+  // CAMPAIGN BOSSES & ENEMIES — Mapped to Duo-Combo Villain Masters
   // ============================================================
 
   "rift-warden": {
-    path: "/models/spidersnipervillain.glb",
+    path: "/models/enemies/architect_scout_master.glb",
     scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "void-stalker": {
-    path: "/models/darjshadowkaijax.glb",
+    path: "/models/enemies/syndicate_stalker_master.glb",
     scale: 3.8,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "rift-general": {
-    path: "/models/bosssss.glb",
+    path: "/models/enemies/blood_broker_master.glb",
     scale: 4.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "rift-general-prime": {
-    path: "/models/bossssss.glb",
+    path: "/models/enemies/borax_zenith_master.glb",
     scale: 4.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "well-defiler": {
-    path: "/models/spidersdrone.glb",
+    path: "/models/enemies/erasure_choir_master.glb",
     scale: 4.2,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "synergy-hunter": {
-    path: "/models/KAITEENFOX.glb",
+    path: "/models/enemies/syndicate_marksman_master.glb",
     scale: 3.8,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "voidonus-imperion": {
-    path: "/models/KAINJAXYN.glb",
+    path: "/models/enemies/hollow_architect_master.glb",
     scale: 5.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   voidonus: {
-    path: "/models/voidonus_beast.glb",
+    path: "/models/enemies/hollow_architect_master.glb",
     scale: 4.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-
-  // Legacy boss IDs (keeping for backwards compat)
   malakor: {
-    path: "/models/boss.glb",
+    path: "/models/enemies/blood_broker_master.glb",
     scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   behemoth: {
-    path: "/models/bosssss.glb",
+    path: "/models/enemies/undercrown_sentinel_master.glb",
     scale: 5.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-
-  // ============================================================
-  // ENEMIES
-  // ============================================================
-
   "hyena-scout": {
-    path: "/models/hyenaratvbill.glb",
+    path: "/models/enemies/syndicate_brawler_master.glb",
     scale: 3.2,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "rift-drone": {
-    path: "/models/drone.glb",
+    path: "/models/enemies/architect_scout_master.glb",
     scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "marble-gladiator": {
-    path: "/models/marble_gladiator.glb",
-    scale: 4.2,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "granite-colossus": {
-    path: "/models/granite_colossus.glb",
-    scale: 4.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "sandstone-sentinel": {
-    path: "/models/sandstone_sentinel.glb",
-    scale: 3.9,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
   "neon-wraith": {
-    path: "/models/neon-wraiths.glb",
+    path: "/models/enemies/neon_prince_master.glb",
     scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-
-  // ============================================================
-  // QUATERNIUS MONSTER PACK — Elemental Beasts
-  // ============================================================
-
-  "earth-turtle": {
-    path: "/models/earth_turtle.glb",
-    scale: 4.0,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "frost-wolf": {
-    path: "/models/frost_wolf.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "jade-serpent": {
-    path: "/models/jade_serpent.glb",
-    scale: 4.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "thunder-lion": {
-    path: "/models/thunder_lion.glb",
-    scale: 4.0,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
