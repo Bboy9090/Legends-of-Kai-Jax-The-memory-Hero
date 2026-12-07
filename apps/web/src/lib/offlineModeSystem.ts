@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 /**
  * Offline Mode System
  * Handles offline gameplay, asset caching, and online sync
@@ -74,6 +76,39 @@ const MAX_CACHE_SIZE = 100 * 1024 * 1024;
 export async function registerServiceWorker(): Promise<boolean> {
   if (!('serviceWorker' in navigator)) {
     console.warn('Service Worker not supported');
+    return false;
+  }
+
+  // Capacitor packages assets on-device: a persistent SW at https://localhost
+  // can hijack the next APK's index.html with a previous frontend's shell.
+  // Retire only this app's known shell cache/worker. Never clear localStorage,
+  // indexedDB, save profiles, models, or another app's cache namespaces.
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      let retired = 0;
+      for (const registration of registrations) {
+        if (new URL(registration.scope).origin !== window.location.origin) continue;
+        const scripts = [registration.active, registration.waiting, registration.installing];
+        const ownsScript = scripts.some(worker => {
+          if (!worker) return false;
+          const url = new URL(worker.scriptURL);
+          return url.origin === window.location.origin && url.pathname === '/sw.js';
+        });
+        if (ownsScript) {
+          if (await registration.unregister()) retired++;
+        }
+      }
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names
+          .filter(name => /^kai-jax-shell-v\d+$/.test(name))
+          .map(name => caches.delete(name)));
+      }
+      console.info('[Kai-Jax] Native bundled assets; shell SW not registered. Retired:', retired);
+    } catch (error) {
+      console.error('[Kai-Jax] Native shell SW cleanup failed:', error);
+    }
     return false;
   }
 
