@@ -174,19 +174,29 @@ export default function SettingsMenu() {
           <p className="text-[10px] text-white/20 uppercase tracking-[0.4em] mb-4">
             Legend of Kai-Jax Engine v2.0.0
           </p>
-          <div className="flex items-center justify-center gap-6">
-            <button 
-              onClick={() => window.open('/privacy.html', '_blank')}
-              className="text-[10px] text-white/40 hover:text-white transition-colors uppercase tracking-widest"
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-white/60 hover:text-white transition-colors uppercase tracking-widest"
             >
               Privacy Policy
-            </button>
-            <button 
-              onClick={() => window.open('/terms.html', '_blank')}
-              className="text-[10px] text-white/40 hover:text-white transition-colors uppercase tracking-widest"
+            </a>
+            <a
+              href="/terms.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-white/60 hover:text-white transition-colors uppercase tracking-widest"
             >
               Terms of Service
-            </button>
+            </a>
+            <a
+              href="mailto:support@bluephoenixstudios.com"
+              className="text-[11px] text-white/60 hover:text-white transition-colors uppercase tracking-widest"
+            >
+              support@bluephoenixstudios.com
+            </a>
           </div>
         </div>
       </div>
