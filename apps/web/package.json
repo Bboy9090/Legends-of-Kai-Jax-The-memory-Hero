@@ -55,7 +55,7 @@
     "tailwind-merge": "^3.7.1",
     "three": "^0.187.0",
     "three-stdlib": "^2.36.1",
-    "zustand": "^4.5.2"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^5.7.8",

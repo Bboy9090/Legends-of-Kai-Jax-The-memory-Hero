@@ -95,7 +95,7 @@
     "usb": "^2.19.2",
     "vite": "^6.4.4",
     "vite-plugin-glsl": "^1.6.4",
-    "zustand": "^5.0.9"
+    "zustand": "^5.1.0"
   },
   "browserslist": {
     "production": [
