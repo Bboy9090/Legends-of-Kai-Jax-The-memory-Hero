@@ -81,7 +81,7 @@
     "cors": "^2.8.6",
     "electron-updater": "^6.8.11",
     "express": "^5.3.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
