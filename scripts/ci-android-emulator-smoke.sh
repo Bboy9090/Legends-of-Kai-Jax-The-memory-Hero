@@ -83,6 +83,14 @@ cleanup() {
     tail -120 "$LOGDIR/emulator.log" >&2 || true
     echo "EMULATOR_LOG_LAST_120_LINES_END" >&2
     adb devices -l >&2 || true
+    # Distinguish "emulator process died" from "adb lost a live emulator".
+    if [[ -n "$EMU_PID" ]] && kill -0 "$EMU_PID" 2>/dev/null; then
+      echo "EMULATOR_PROCESS_ALIVE_AT_FAILURE=true pid=$EMU_PID" >&2
+    else
+      wait "$EMU_PID" 2>/dev/null; echo "EMULATOR_PROCESS_ALIVE_AT_FAILURE=false exit=$?" >&2
+    fi
+    free -m >&2 || true
+    sudo -n dmesg 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -5 >&2 || true
   fi
   if [[ -n "$EMU_PID" ]]; then
     adb -e emu kill >/dev/null 2>&1 || true
