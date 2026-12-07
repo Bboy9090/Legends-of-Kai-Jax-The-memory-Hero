@@ -82,10 +82,10 @@ test("duo combat: counter, strike, element, tag and finisher in the real Mission
 
   // Element switch (real Digit3) and tag (real T).
   await page.keyboard.press("Digit3");
-  await expect(hud(page)).toHaveAttribute("data-element", "lightning", { timeout: 5000 });
+  await expect(hud(page)).toHaveAttribute("data-element", "kar-voth", { timeout: 5000 });
   await page.keyboard.press("t");
   await expect(hud(page)).toHaveAttribute("data-partner", "jax", { timeout: 5000 });
-  console.log("DUO_ELEMENT_TAG_PASS element=lightning partner=jax");
+  console.log("DUO_ELEMENT_TAG_PASS element=kar-voth partner=jax");
 
   // NEGATIVE finisher: meter not full -> nothing fires.
   const meterBefore = Number(await hud(page).getAttribute("data-meter"));

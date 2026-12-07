@@ -55,7 +55,7 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
         />
       </div>
 
-      <div className="mt-2 flex gap-1" aria-label="Elemental force">
+      <div className="mt-2 grid grid-cols-2 gap-1" aria-label="Elemental force">
         {ELEMENTAL_FORCES.map((id, i) => {
           const active = id === element;
           const profile = ELEMENT_PROFILES[id];
@@ -63,7 +63,7 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
             <span
               key={id}
               data-testid={`duo-element-${id}`}
-              className="flex-1 rounded px-1 py-0.5 text-center text-[9px] font-bold uppercase"
+              className="rounded px-1 py-0.5 text-center text-[9px] font-bold uppercase whitespace-nowrap overflow-hidden text-ellipsis"
               style={{
                 color: active ? "#0b0b0b" : profile.color,
                 background: active ? profile.color : "rgba(0,0,0,0.35)",

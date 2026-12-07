@@ -22,7 +22,7 @@ describe("duo runtime against the real adventure store", () => {
   beforeEach(() => {
     useAdventure.getState().reset();
     useDuoCombat.getState().reset("jax"); // jax: x1 damage, keeps numbers readable
-    useDuoCombat.setState({ element: "ice" }); // ice: x1 damage
+    useDuoCombat.setState({ element: "thryxen" }); // thryxen: x1 damage
   });
 
   it("an attack damages only enemies in range and builds the combo + meter", () => {
@@ -46,17 +46,17 @@ describe("duo runtime against the real adventure store", () => {
   it("each element applies its own side effect", () => {
     useAdventure.getState().spawnEnemies([enemy("a", 2), enemy("b", 4.5)]);
 
-    useDuoCombat.setState({ element: "ice" });
+    useDuoCombat.setState({ element: "thryxen" });
     applyDuoAttackHits(10, "light1", 3);
     expect(get("a").stunTimer).toBeGreaterThan(0.3);
 
-    useDuoCombat.setState({ element: "wind" });
+    useDuoCombat.setState({ element: "myrrkai" });
     applyDuoAttackHits(10, "light1", 3);
     expect(get("a").posX).toBeGreaterThan(2);
 
     useAdventure.getState().reset();
     useAdventure.getState().spawnEnemies([enemy("a", 2), enemy("b", 4.5)]);
-    useDuoCombat.setState({ element: "lightning", comboCount: 0, sequence: [] });
+    useDuoCombat.setState({ element: "kar-voth", comboCount: 0, sequence: [] });
     const out = applyDuoAttackHits(10, "light1", 3);
     expect(out.hitIds).toEqual(["a"]);
     expect(out.chain?.id).toBe("b");

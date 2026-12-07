@@ -45,7 +45,7 @@ describe("duo combat: combo strings", () => {
 
   it("completes Triple Strike on the third light hit, then resets the sequence", () => {
     let s = initialDuoState("jax"); // jax: no damage multiplier, cleaner numbers
-    s = { ...s, element: "ice" }; // ice: x1 damage
+    s = { ...s, element: "thryxen" }; // thryxen: x1 damage
     s = registerAttackHit(s, "L", 1).state;
     s = registerAttackHit(s, "L", 1).state;
     const third = registerAttackHit(s, "L", 1);
@@ -85,27 +85,27 @@ describe("duo combat: combo strings", () => {
 
 describe("duo combat: elemental forces", () => {
   it("has exactly four forces and applies each profile", () => {
-    expect(ELEMENTAL_FORCES).toEqual(["fire", "ice", "lightning", "wind"]);
+    expect(ELEMENTAL_FORCES).toEqual(["pyraxis", "thryxen", "kar-voth", "myrrkai"]);
     const kai = initialDuoState("kai");
-    expect(registerAttackHit({ ...kai, element: "fire" }, "H", 1).damageMultiplier).toBeCloseTo(1.15 * 1.25);
-    expect(registerAttackHit({ ...kai, element: "ice" }, "H", 1).element.stunBonusSec).toBeGreaterThan(0);
-    expect(registerAttackHit({ ...kai, element: "lightning" }, "H", 1).element.chainFraction).toBeGreaterThan(0);
-    expect(registerAttackHit({ ...kai, element: "wind" }, "H", 1).element.knockback).toBeGreaterThan(0);
+    expect(registerAttackHit({ ...kai, element: "pyraxis" }, "H", 1).damageMultiplier).toBeCloseTo(1.15 * 1.25);
+    expect(registerAttackHit({ ...kai, element: "thryxen" }, "H", 1).element.stunBonusSec).toBeGreaterThan(0);
+    expect(registerAttackHit({ ...kai, element: "kar-voth" }, "H", 1).element.chainFraction).toBeGreaterThan(0);
+    expect(registerAttackHit({ ...kai, element: "myrrkai" }, "H", 1).element.knockback).toBeGreaterThan(0);
   });
 
   it("cycles live, respects the cooldown, and rejects a no-op or unknown target", () => {
     const s = initialDuoState();
     const first = switchElement(s);
     expect(first.switched).toBe(true);
-    expect(first.state.element).toBe("ice");
+    expect(first.state.element).toBe("thryxen");
 
-    const blocked = switchElement(first.state, "wind");
+    const blocked = switchElement(first.state, "myrrkai");
     expect(blocked.switched).toBe(false);
-    expect(blocked.state.element).toBe("ice");
+    expect(blocked.state.element).toBe("thryxen");
 
     const ready = tickDuo(first.state, DUO_TUNING.elementCooldownSec);
-    expect(switchElement(ready, "wind").state.element).toBe("wind");
-    expect(switchElement(ready, "ice").switched).toBe(false);
+    expect(switchElement(ready, "myrrkai").state.element).toBe("myrrkai");
+    expect(switchElement(ready, "thryxen").switched).toBe(false);
     expect(switchElement(ready, "plasma" as never).switched).toBe(false);
   });
 });
@@ -165,7 +165,7 @@ describe("duo combat: tag team and finisher", () => {
     expect(swapped.state.partner).toBe("jax");
     expect(tagSwap(swapped.state).swapped).toBe(false);
 
-    const s = { ...swapped.state, element: "ice" as const };
+    const s = { ...swapped.state, element: "thryxen" as const };
     const assisted = registerAttackHit(s, "L", 1);
     expect(assisted.damageMultiplier).toBeCloseTo(DUO_TUNING.tagAssistDamageBonus);
     expect(assisted.state.tagAssistTimer).toBe(0);

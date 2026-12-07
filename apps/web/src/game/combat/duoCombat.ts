@@ -6,31 +6,31 @@
  *    recognised from the light/heavy/skill sequence;
  *  - overhead counters: a counter window at the end of an enemy wind-up
  *    (the existing `telegraph` AI state), shown as a cue above the enemy;
- *  - four elemental forces with live switching;
+ *  - four elemental forces (Pyraxis, Thryxen, Kar-Voth, Myrr'Kai) with live switching;
  *  - the Kai/Jax tag-team: a shared Duo Meter, partner swaps and a fusion
  *    finisher when the meter is full.
  *
  * Canon note: Kai (the warrior) and Jax (the scholar) are the brothers who fuse
- * into Kai-Jax; partner traits follow that split. The four element names reuse
- * element terms already present in this repository (Fire, Ice/Frostheart,
- * Lightning, Wind). They are gameplay tuning, NOT new canon, and need owner
- * sign-off before being used in story/lore text.
+ * into Kai-Jax; partner traits follow that split. The four forces use the
+ * owner-confirmed canon names (see AshblockHeightsScript.ts echoes): Pyraxis
+ * (offensive heat), Thryxen (temporal-cryo lock), Kar-Voth (arc/chain impact),
+ * Myrr'Kai (spatial flow). Colours follow the canon portrait palette.
  *
  * Nothing here touches stores, timers or rendering. Runtime code executes the
  * returned verdicts.
  */
 
 export type DuoPartner = "kai" | "jax";
-export type ElementalForce = "fire" | "ice" | "lightning" | "wind";
+export type ElementalForce = "pyraxis" | "thryxen" | "kar-voth" | "myrrkai";
 /** L = light chain (light1-3), H = heavy, S = skill. */
 export type AttackToken = "L" | "H" | "S";
 export type CounterVerdict = "success" | "early" | "no-target";
 
 export const ELEMENTAL_FORCES: readonly ElementalForce[] = Object.freeze([
-  "fire",
-  "ice",
-  "lightning",
-  "wind",
+  "pyraxis",
+  "thryxen",
+  "kar-voth",
+  "myrrkai",
 ]);
 
 export interface ElementProfile {
@@ -49,20 +49,24 @@ export interface ElementProfile {
 }
 
 export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> = Object.freeze({
-  fire: Object.freeze({
-    id: "fire", label: "Fire", color: "#ff6a2b",
+  // Pyraxis: offensive heat (damage).
+  pyraxis: Object.freeze({
+    id: "pyraxis", label: "Pyraxis", color: "#ff8a3d",
     damageMultiplier: 1.25, stunBonusSec: 0, knockback: 0, chainFraction: 0, chainRange: 0,
   }),
-  ice: Object.freeze({
-    id: "ice", label: "Ice", color: "#7fd8ff",
+  // Thryxen: temporal-cryo lock (longer stun).
+  thryxen: Object.freeze({
+    id: "thryxen", label: "Thryxen", color: "#3dd6ff",
     damageMultiplier: 1, stunBonusSec: 0.45, knockback: 0, chainFraction: 0, chainRange: 0,
   }),
-  lightning: Object.freeze({
-    id: "lightning", label: "Lightning", color: "#ffe14d",
+  // Kar-Voth: arc/chain impact to a nearby enemy.
+  "kar-voth": Object.freeze({
+    id: "kar-voth", label: "Kar-Voth", color: "#d44a4a",
     damageMultiplier: 1, stunBonusSec: 0, knockback: 0, chainFraction: 0.4, chainRange: 3.5,
   }),
-  wind: Object.freeze({
-    id: "wind", label: "Wind", color: "#9dffb0",
+  // Myrr'Kai: spatial flow (knockback).
+  myrrkai: Object.freeze({
+    id: "myrrkai", label: "Myrr'Kai", color: "#b76dff",
     damageMultiplier: 0.95, stunBonusSec: 0, knockback: 1.8, chainFraction: 0, chainRange: 0,
   }),
 });
@@ -148,7 +152,7 @@ export interface DuoCombatState {
 export function initialDuoState(partner: DuoPartner = "kai"): DuoCombatState {
   return {
     partner,
-    element: "fire",
+    element: "pyraxis",
     comboCount: 0,
     comboTimer: 0,
     sequence: [],
