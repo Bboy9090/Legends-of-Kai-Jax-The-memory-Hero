@@ -1,0 +1,160 @@
+/**
+ * Applies duo-combat verdicts (see duoCombat.ts) to the live adventure store.
+ *
+ * Kept outside React so the exact runtime path the controller uses can be
+ * tested against the real stores without a renderer.
+ */
+import { useAdventure, type AdventureEnemy } from "../../lib/stores/useAdventure";
+import { useDuoCombat } from "../../lib/stores/useDuoCombat";
+import { ENEMY_TIERS } from "../tuning/enemyTuning";
+import {
+  DUO_TUNING,
+  ELEMENT_PROFILES,
+  attackTokenFor,
+  type CounterAttemptResult,
+  type CounterCandidate,
+} from "./duoCombat";
+
+const ARENA_BOUNDARY = 32;
+
+function distanceXZ(ax: number, az: number, bx: number, bz: number): number {
+  return Math.hypot(ax - bx, az - bz);
+}
+
+function liveEnemy(id: string): AdventureEnemy | undefined {
+  return useAdventure.getState().enemies.find((e) => e.id === id && !e.isDead);
+}
+
+export interface DuoAttackOutcome {
+  hitIds: string[];
+  damageById: Record<string, number>;
+  chain: { id: string; damage: number } | null;
+  comboString: string | null;
+}
+
+/**
+ * Resolve one attack's active frame: every live enemy within `range` is hit
+ * once, with combo/element/partner damage scaling and the element side effect.
+ */
+export function applyDuoAttackHits(
+  baseDamage: number,
+  attackType: string | null,
+  range: number,
+): DuoAttackOutcome {
+  const adv = useAdventure.getState();
+  const p = adv.player;
+  const targets = adv.enemies
+    .filter((e) => !e.isDead && distanceXZ(p.posX, p.posZ, e.posX, e.posZ) <= range)
+    .sort((a, b) => distanceXZ(p.posX, p.posZ, a.posX, a.posZ) - distanceXZ(p.posX, p.posZ, b.posX, b.posZ));
+  if (targets.length === 0) return { hitIds: [], damageById: {}, chain: null, comboString: null };
+
+  const token = attackTokenFor(attackType) ?? "L";
+  const verdict = useDuoCombat.getState().attackHit(token, targets.length);
+  const element = verdict.element;
+  const damage = Math.max(1, Math.round(Math.max(0, baseDamage) * verdict.damageMultiplier));
+  const damageById: Record<string, number> = {};
+
+  for (const target of targets) {
+    adv.damageEnemy(target.id, damage);
+    damageById[target.id] = damage;
+    const after = liveEnemy(target.id);
+    if (!after) continue;
+    if (element.stunBonusSec > 0) {
+      adv.setEnemyStun(after.id, Math.max(after.stunTimer, 0.3 + element.stunBonusSec));
+    }
+    if (element.knockback > 0) {
+      const d = distanceXZ(p.posX, p.posZ, after.posX, after.posZ) || 1;
+      const nx = (after.posX - p.posX) / d;
+      const nz = (after.posZ - p.posZ) / d;
+      const clamp = (v: number) => Math.max(-ARENA_BOUNDARY, Math.min(ARENA_BOUNDARY, v));
+      adv.setEnemyPos(after.id, clamp(after.posX + nx * element.knockback), after.posY, clamp(after.posZ + nz * element.knockback));
+    }
+  }
+
+  let chain: DuoAttackOutcome["chain"] = null;
+  if (element.chainFraction > 0) {
+    const primary = targets[0];
+    const hit = new Set(targets.map((t) => t.id));
+    const next = useAdventure.getState().enemies
+      .filter((e) => !e.isDead && !hit.has(e.id) && distanceXZ(primary.posX, primary.posZ, e.posX, e.posZ) <= element.chainRange)
+      .sort((a, b) => distanceXZ(primary.posX, primary.posZ, a.posX, a.posZ) - distanceXZ(primary.posX, primary.posZ, b.posX, b.posZ))[0];
+    if (next) {
+      const chainDamage = Math.max(1, Math.round(damage * element.chainFraction));
+      useAdventure.getState().damageEnemy(next.id, chainDamage);
+      chain = { id: next.id, damage: chainDamage };
+    }
+  }
+
+  return {
+    hitIds: targets.map((t) => t.id),
+    damageById,
+    chain,
+    comboString: verdict.comboString?.name ?? null,
+  };
+}
+
+export function counterCandidates(): CounterCandidate[] {
+  const adv = useAdventure.getState();
+  const p = adv.player;
+  return adv.enemies
+    .filter((e) => !e.isDead && e.aiState === "telegraph")
+    .map((e) => ({
+      id: e.id,
+      distance: distanceXZ(p.posX, p.posZ, e.posX, e.posZ),
+      telegraphTimer: e.telegraphTimer,
+      telegraphDuration: (ENEMY_TIERS[e.tier] ?? ENEMY_TIERS.minion1).telegraphDuration,
+    }));
+}
+
+/**
+ * Counter press. On success the enemy's wind-up is cancelled before it can
+ * damage the player, the enemy takes counter damage and is stunned, and the
+ * player gets brief invulnerability. On a whiff nothing happens to enemies.
+ */
+export function executeCounter(): CounterAttemptResult {
+  const result = useDuoCombat.getState().counter(counterCandidates());
+  if (result.verdict !== "success" || !result.targetId) return result;
+
+  const adv = useAdventure.getState();
+  const target = liveEnemy(result.targetId);
+  if (!target) return result;
+
+  adv.setEnemyTelegraph(target.id, 0);
+  adv.setEnemyAttacking(target.id, false);
+  adv.setEnemyAIState(target.id, "chase");
+  adv.damageEnemy(target.id, DUO_TUNING.counterDamage, true);
+  if (liveEnemy(target.id)) adv.setEnemyStun(target.id, DUO_TUNING.counterStunSec);
+
+  const p = useAdventure.getState().player;
+  adv.setPlayerRot(Math.atan2(target.posX - p.posX, target.posZ - p.posZ));
+  adv.setInvulnTimer(Math.max(p.invulnTimer, DUO_TUNING.counterInvulnSec));
+  adv.setHitStopTimer(6 / 60);
+  adv.triggerScreenShake(0.5);
+  adv.triggerImpactFlash(ELEMENT_PROFILES[useDuoCombat.getState().element].color);
+  return result;
+}
+
+/** Kai-Jax fusion finisher: needs a full Duo Meter; hits every enemy in range. */
+export function executeFinisher(): { fired: boolean; hitIds: string[] } {
+  if (!useDuoCombat.getState().finisher()) return { fired: false, hitIds: [] };
+  const adv = useAdventure.getState();
+  const p = adv.player;
+  const ids = adv.enemies
+    .filter((e) => !e.isDead && distanceXZ(p.posX, p.posZ, e.posX, e.posZ) <= DUO_TUNING.finisherRange)
+    .map((e) => e.id);
+  for (const id of ids) {
+    adv.damageEnemy(id, DUO_TUNING.finisherDamage, true);
+    if (liveEnemy(id)) {
+      adv.setEnemyTelegraph(id, 0);
+      adv.setEnemyAttacking(id, false);
+      adv.setEnemyAIState(id, "chase");
+      adv.setEnemyStun(id, 1.2);
+    }
+  }
+  adv.setInvulnTimer(Math.max(p.invulnTimer, DUO_TUNING.finisherInvulnSec));
+  adv.setHitStopTimer(10 / 60);
+  adv.triggerScreenShake(1.4);
+  adv.triggerTimeScale(0.3, 0.25);
+  adv.triggerImpactFlash("#ffd36b");
+  return { fired: true, hitIds: ids };
+}

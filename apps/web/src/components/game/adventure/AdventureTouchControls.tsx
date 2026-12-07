@@ -134,7 +134,7 @@ function TouchButton({
   haptic = "light",
   style,
 }: {
-  action: "attack" | "heavy" | "skill" | "dodge";
+  action: "attack" | "heavy" | "skill" | "dodge" | "counter" | "tag" | "element" | "finisher";
   label: string;
   size?: number;
   color: string;
@@ -313,6 +313,40 @@ export default function AdventureTouchControls() {
           haptic="medium"
           color="radial-gradient(circle at 35% 30%, rgba(85,183,255,.45), rgba(15,43,72,.92))"
           style={{ position: "absolute", right: 100, bottom: 92 }}
+        />
+      </div>
+
+      {/* Duo combat row: counter, tag, element cycle, finisher. */}
+      <div
+        className="absolute flex items-end gap-2"
+        style={{ right: safeRight, bottom: "calc(11rem + env(safe-area-inset-bottom))" }}
+      >
+        <TouchButton
+          action="finisher"
+          label="FUSION"
+          size={44}
+          haptic="heavy"
+          color="radial-gradient(circle at 35% 30%, rgba(253,224,107,.55), rgba(92,60,8,.94))"
+        />
+        <TouchButton
+          action="element"
+          label="ELEM"
+          size={44}
+          color="radial-gradient(circle at 35% 30%, rgba(157,255,176,.45), rgba(16,64,40,.92))"
+        />
+        <TouchButton
+          action="tag"
+          label="TAG"
+          size={44}
+          haptic="medium"
+          color="radial-gradient(circle at 35% 30%, rgba(125,211,252,.5), rgba(12,46,74,.92))"
+        />
+        <TouchButton
+          action="counter"
+          label="COUNTER"
+          size={58}
+          haptic="medium"
+          color="radial-gradient(circle at 35% 30%, rgba(95,243,255,.55), rgba(10,58,70,.94))"
         />
       </div>
 

@@ -11,7 +11,10 @@
     "src/game/combat/targeting.ts",
     "src/game/world/zones/AshblockHeights/AshblockHeightsScript.ts",
     "src/player/PlayerController.ts",
-    "src/components/game/cinematic/cinematicFlow.ts"
+    "src/components/game/cinematic/cinematicFlow.ts",
+    "src/game/combat/duoCombat.ts",
+    "src/game/combat/duoRuntime.ts",
+    "src/lib/stores/useDuoCombat.ts"
   ],
   "exclude": [
     "src/components/ui/**",
