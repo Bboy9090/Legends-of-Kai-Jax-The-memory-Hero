@@ -11,6 +11,7 @@ import MoveListOverlay from "../MoveListOverlay";
 import { useState, useEffect } from "react";
 import { isTouchDevice } from "../../../lib/touchUtils";
 import { MISSION6_ID, isMemoryInRange, findRecoverableMemory } from "../../../lib/mission6";
+import DuoCombatHUD from "./DuoCombatHUD";
 
 function HealthBar({
   current,
@@ -105,7 +106,7 @@ function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; e
       {/* Attack telegraph warning — enemy is winding up */}
       {isTelegraphing && (
         <div className="text-[11px] font-black uppercase tracking-widest text-amber-300 animate-pulse">
-          ⚡ Incoming — dodge!
+          ⚡ Incoming — dodge! <span className="text-cyan-200">or counter</span>
         </div>
       )}
       <div
@@ -497,6 +498,7 @@ export default function AdventureHUD() {
       <ComboDisplay step={player.comboStep} state={player.combatState} />
       <CombatStateLabel state={player.combatState} />
       <AutoTargetIndicator targetId={player.autoTargetId} enemies={enemies} />
+      <DuoCombatHUD showKeys={!touchCapable} />
 
       {!touchCapable && (
         <div className="absolute bottom-4 left-0 right-0 text-center">
@@ -510,6 +512,14 @@ export default function AdventureHUD() {
             <span>L skill</span>
             <span className="text-slate-600">|</span>
             <span>Space dodge</span>
+            <span className="text-slate-600">|</span>
+            <span>F counter</span>
+            <span className="text-slate-600">|</span>
+            <span>T tag</span>
+            <span className="text-slate-600">|</span>
+            <span>1-4 / G element</span>
+            <span className="text-slate-600">|</span>
+            <span>R finisher</span>
             <span className="text-slate-600">|</span>
             <span>Esc pause</span>
           </div>

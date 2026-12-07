@@ -13,6 +13,9 @@ import * as THREE from "three";
 import { MOVEMENT_TUNING } from "../../../game/tuning/movementTuning";
 import { moveTowards } from "../../../game/movement/movementMath";
 import { MISSION6_ID, MISSION6_RESCUE_GAMEPAD_BUTTON, findRecoverableMemory, isGamepadRescueEdge } from "../../../lib/mission6";
+import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
+import { ELEMENTAL_FORCES } from "../../../game/combat/duoCombat";
+import { applyDuoAttackHits, executeCounter, executeFinisher } from "../../../game/combat/duoRuntime";
 
 const adv = MOVEMENT_TUNING.adventure;
 const WALK_SPEED = adv.walkSpeed;
@@ -23,6 +26,13 @@ const MOVE_DECEL = adv.moveDecel;
 const MISSION_BOUNDARY = 32;
 const PLAYER_HIT_RANGE = COMBAT_RANGES.mission.playerMelee;
 const GAMEPAD_DEADZONE = 0.18;
+/** Duo combat bindings. Gamepad: LB counter (Mission 6 memory rescue keeps priority
+ *  when a memory is in reach), LT tag, RT finisher, View/Back cycles the element. */
+const PAD_COUNTER = 4;
+const PAD_TAG = 6;
+const PAD_FINISHER = 7;
+const PAD_ELEMENT = 8;
+const TAG_INVULN_SEC = 0.25;
 
 const _camDir = new THREE.Vector3();
 const _camRight = new THREE.Vector3();
@@ -46,6 +56,12 @@ export default function AdventurePlayerController() {
   const dodgeDirRef = useRef({ x: 0, z: 0 });
   const attackHitRef = useRef(false);
   const velSmoothRef = useRef({ x: 0, z: 0 });
+  const prevHealthRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    useDuoCombat.getState().reset();
+    return () => useDuoCombat.getState().reset();
+  }, []);
 
   useEffect(() => {
     const keys = keysRef.current;
@@ -127,6 +143,12 @@ export default function AdventurePlayerController() {
 
     if (p.screenShake > 0) store.triggerScreenShake(Math.max(0, p.screenShake - delta * 8));
 
+    const duo = useDuoCombat.getState();
+    duo.tick(delta);
+    // Taking damage breaks the current combo string (the Duo Meter is kept).
+    if (prevHealthRef.current !== null && p.health < prevHealthRef.current) duo.playerHit();
+    prevHealthRef.current = p.health;
+
     const touch = useTouchInput.getState();
     const touchAttacks = touch.consumeAttacks();
 
@@ -207,6 +229,40 @@ export default function AdventurePlayerController() {
       worldZ = _moveDir.z;
     }
 
+    // Elemental force: 1-4 select directly, G / View button / touch cycles. Live, even mid-attack.
+    const directElement = ELEMENTAL_FORCES.findIndex((_, i) => justPressed(`Digit${i + 1}`));
+    if (directElement >= 0) duo.switchElement(ELEMENTAL_FORCES[directElement]);
+    else if (justPressed("KeyG") || padJustPressed(PAD_ELEMENT) || touchAttacks.includes("element")) duo.switchElement();
+
+    // Kai/Jax tag: swap the active brother (short invulnerability on tag-in).
+    if ((justPressed("KeyT") || padJustPressed(PAD_TAG) || touchAttacks.includes("tag")) && duo.tag()) {
+      store.setInvulnTimer(Math.max(p.invulnTimer, TAG_INVULN_SEC));
+    }
+
+    // Overhead counter: answers an enemy wind-up; may cancel the player's own attack.
+    if (justPressed("KeyF") || padJustPressed(PAD_COUNTER) || touchAttacks.includes("counter")) {
+      const counter = executeCounter();
+      if (counter.verdict === "success") {
+        if (p.combatState === CombatState.ATTACKING) store.clearAttack();
+        attackTimerRef.current = 0;
+        attackHitRef.current = false;
+        velSmoothRef.current = { x: 0, z: 0 };
+        store.setPlayerVelocity(0, 0);
+        rememberInputs();
+        return;
+      }
+    }
+
+    // Kai-Jax fusion finisher: full Duo Meter, from neutral.
+    if (p.combatState === CombatState.FREE &&
+        (justPressed("KeyR") || padJustPressed(PAD_FINISHER) || touchAttacks.includes("finisher")) &&
+        executeFinisher().fired) {
+      velSmoothRef.current = { x: 0, z: 0 };
+      store.setPlayerVelocity(0, 0);
+      rememberInputs();
+      return;
+    }
+
     if (p.combatState === CombatState.ATTACKING) {
       attackTimerRef.current = Math.max(0, attackTimerRef.current - delta);
       if (attackTimerRef.current <= 0) {
@@ -220,22 +276,19 @@ export default function AdventurePlayerController() {
           const elapsed = timing.totalTime - attackTimerRef.current;
           if (elapsed >= timing.startupTime && elapsed < timing.startupTime + timing.activeTime) {
             attackHitRef.current = true;
-            enemies.forEach((enemy) => {
-              if (enemy.isDead) return;
-              const dx = p.posX - enemy.posX;
-              const dz = p.posZ - enemy.posZ;
-              const dist = Math.sqrt(dx * dx + dz * dz);
-              if (dist <= PLAYER_HIT_RANGE) {
-                store.damageEnemy(enemy.id, currentMove.damage);
-                if (isStatueFighter(enemy.fighterId)) useAudio.getState().playStoneHit();
-                store.setHitStopTimer(currentMove.hitStopFrames / 60);
-                if (currentMove.hitStopFrames >= 6) {
-                  store.triggerScreenShake(currentMove.hitStopFrames * 0.12);
-                  store.triggerTimeScale(0.3, 0.08);
-                  store.triggerImpactFlash("#ffffff");
-                }
+            // Combo-string, element and partner scaling are applied here (duoRuntime).
+            const outcome = applyDuoAttackHits(currentMove.damage, p.attackType, PLAYER_HIT_RANGE);
+            if (outcome.hitIds.length > 0) {
+              for (const enemy of enemies) {
+                if (outcome.hitIds.includes(enemy.id) && isStatueFighter(enemy.fighterId)) useAudio.getState().playStoneHit();
               }
-            });
+              store.setHitStopTimer(currentMove.hitStopFrames / 60);
+              if (currentMove.hitStopFrames >= 6 || outcome.comboString) {
+                store.triggerScreenShake(Math.max(currentMove.hitStopFrames, 6) * 0.12);
+                store.triggerTimeScale(0.3, 0.08);
+                store.triggerImpactFlash("#ffffff");
+              }
+            }
           }
         }
       }

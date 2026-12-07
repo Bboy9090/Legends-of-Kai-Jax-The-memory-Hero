@@ -25,6 +25,8 @@ import {
   type AnimState,
 } from "../../../lib/animationUtils";
 import * as THREE from "three";
+import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
+import { isCounterWindowOpen } from "../../../game/combat/duoCombat";
 
 interface EnemyMeshProps {
   enemy: AdventureEnemy;
@@ -74,6 +76,40 @@ const ENEMY_TARGET_HEIGHTS: Record<string, number> = {
   boss1: 4.0,
   boss2: 5.0,
 };
+
+/**
+ * Overhead counter cue: amber while an enemy winds up, then a larger bright
+ * cue (white core, element-coloured shell) during the counter window.
+ */
+function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
+  const partner = useDuoCombat((s) => s.partner);
+  const meshRef = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    if (meshRef.current) meshRef.current.rotation.y = state.clock.elapsedTime * 4;
+  });
+  if (enemy.aiState !== "telegraph" || enemy.isDead) return null;
+  const cfg = ENEMY_TIERS[enemy.tier] || ENEMY_TIERS.minion1;
+  const open = isCounterWindowOpen(
+    { telegraphTimer: enemy.telegraphTimer, telegraphDuration: cfg.telegraphDuration },
+    partner,
+  );
+  const height = (ENEMY_TARGET_HEIGHTS[enemy.tier] ?? 2.4) + 0.7;
+  const size = open ? 0.42 : 0.26;
+  return (
+    <group position={[enemy.posX, height, enemy.posZ]} userData={{ counterCue: open ? "open" : "warning" }}>
+      <mesh ref={meshRef}>
+        <octahedronGeometry args={[size, 0]} />
+        <meshBasicMaterial color={open ? "#5ff3ff" : "#ffb020"} transparent opacity={open ? 0.95 : 0.75} depthTest={false} />
+      </mesh>
+      {open && (
+        <mesh>
+          <octahedronGeometry args={[size * 0.45, 0]} />
+          <meshBasicMaterial color="#ffffff" depthTest={false} />
+        </mesh>
+      )}
+    </group>
+  );
+}
 
 function EnemyMesh({ enemy }: EnemyMeshProps) {
   const config = getModelConfig(enemy.fighterId);
@@ -421,6 +457,7 @@ export default function AdventureEnemyAI() {
         <Suspense key={enemy.id} fallback={null}>
           <EnemyMesh enemy={enemy} />
           <TelegraphRing enemy={enemy} />
+          <CounterCue enemy={enemy} />
         </Suspense>
       ))}
     </>
