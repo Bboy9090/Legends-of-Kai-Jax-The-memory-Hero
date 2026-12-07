@@ -106,7 +106,7 @@ function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; e
       {/* Attack telegraph warning — enemy is winding up */}
       {isTelegraphing && (
         <div className="text-[11px] font-black uppercase tracking-widest text-amber-300 animate-pulse">
-          ⚡ Incoming — dodge or counter!
+          ⚡ Incoming — dodge! <span className="text-cyan-200">or counter</span>
         </div>
       )}
       <div
