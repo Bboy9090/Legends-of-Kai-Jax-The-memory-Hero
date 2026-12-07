@@ -35,10 +35,15 @@ test('Training performs a live session pause/resume cycle and keeps training aut
   await expect(page.getByRole('heading', { name: /^PAUSED$/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Resume$/i })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Resume$/i }).evaluate((element) => {
-    (element as HTMLButtonElement).click();
-  });
-  await page.waitForFunction(() => (window as any).useAdventure?.getState?.().isPaused === false);
+  // Resume through the real keyboard input path instead of evaluating the
+  // button inside the page. Software WebGL can monopolize Chromium's main
+  // thread long enough for locator.evaluate() to hit the global test timeout
+  // even when the pause UI and adventure store are healthy.
+  await page.keyboard.press('Escape');
+  await expect.poll(
+    async () => page.evaluate(() => (window as any).useAdventure?.getState?.().isPaused),
+    { timeout: 10_000, intervals: [250, 500, 1_000] },
+  ).toBe(false);
   await expect(page.getByRole('heading', { name: /^PAUSED$/i })).toBeHidden();
 
   const state = await page.evaluate(() => ({

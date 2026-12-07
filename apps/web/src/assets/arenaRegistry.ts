@@ -5,10 +5,25 @@
  * Defines visual styles, lighting, and performance tiers for iOS.
  */
 
+import { getAssetPath } from '../lib/assetPath';
+
+export type BiomeId = 'urban' | 'mystic' | 'fire' | 'void' | 'nature' | 'storm' | 'cosmic' | 'tech';
+
+export const BIOME_WORLD_MODELS: Record<BiomeId, string> = {
+  urban: '/models/worlds/urban_ashblock.glb',
+  mystic: '/models/worlds/mystic_memory_nexus.glb',
+  fire: '/models/worlds/fire_lava_fortress.glb',
+  void: '/models/worlds/void_rift_citadel.glb',
+  nature: '/models/worlds/nature_elder_temple.glb',
+  storm: '/models/worlds/storm_skyforge_plateau.glb',
+  cosmic: '/models/worlds/cosmic_glitch_station.glb',
+  tech: '/models/worlds/tech_cross_point.glb',
+};
+
 export interface ArenaConfig {
   id: string;
   displayName: string;
-  biome: 'urban' | 'mystic' | 'fire' | 'void' | 'nature' | 'storm' | 'cosmic' | 'tech';
+  biome: BiomeId;
   lighting: {
     intensity: number;
     color: string;
@@ -306,4 +321,12 @@ export function getArenaConfig(arenaId: string): ArenaConfig {
   }
   console.warn(`Arena ID "${arenaId}" not found in registry. Falling back to bronx_streets.`);
   return ARENA_REGISTRY.bronx_streets;
+}
+
+export function getArenaWorldModelPath(arenaIdOrBiome: string): string {
+  if (arenaIdOrBiome in BIOME_WORLD_MODELS) {
+    return getAssetPath(BIOME_WORLD_MODELS[arenaIdOrBiome as BiomeId]);
+  }
+  const config = getArenaConfig(arenaIdOrBiome);
+  return getAssetPath(BIOME_WORLD_MODELS[config.biome]);
 }

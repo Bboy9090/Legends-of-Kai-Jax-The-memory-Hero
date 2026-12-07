@@ -44,106 +44,33 @@ temp/
 .cache/
 .turbo/
 
-# Mobile development
-android-sdk/ -e 
-# Environment files
+# Mobile development & generated Capacitor native wrappers
+android-sdk/
+apps/kaijax-android/android/
+
+# Environment and credential files
+.env
+.env.*
 *.env
 *.env.*
--e 
-# Environment files
-*.env
-*.env.*
-frontend/node_modules/.cache/default-development/5.pack
--e 
-# Environment files
-*.env
-*.env.*
-frontend/node_modules/.cache/default-development/3.pack
-frontend/node_modules/.cache/default-development/1.pack
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e 
-# Environment and credential files
-.env
-.env.*
-*.env
+.env*
 credentials.json
 *.pem
 *.key
 .credentials
 .vercel
-.env*
 
 # Desktop packaging & local build artifacts (hygiene guard)
 .venv-desktop/
 dist_windows/
+dist_macos/
+dist_linux/
 desktop_suite/.pyi_work/
 desktop_suite/.pyi_spec/
+desktop_suite/.build_macos/
+desktop_suite/.spec_macos/
+desktop_suite/.build_linux/
+desktop_suite/.spec_linux/
 __pycache__/
 *.pyc
 *.pyo

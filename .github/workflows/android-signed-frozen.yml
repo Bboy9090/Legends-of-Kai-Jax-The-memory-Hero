@@ -52,7 +52,7 @@ jobs:
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
           cd apps/web
-          npx cap sync android
+          pnpm cap:sync:android
 
       - name: Materialize temporary keystore
         working-directory: source/apps/web/android

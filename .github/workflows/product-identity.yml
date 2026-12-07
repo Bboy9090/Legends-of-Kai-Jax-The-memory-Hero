@@ -1,18 +1,47 @@
 name: Product identity source contract
+
 on:
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: product-identity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   identity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python scripts/verify_product_identity.py
-      - run: python tests/test_product_identity.py -v
+      # No external actions: this repository's Actions policy blocks them, which
+      # made every run end in startup_failure with zero jobs. Same pattern as the
+      # other workflows here: plain git checkout of the exact commit and the
+      # runner's own Python 3.
+      - name: Checkout exact commit without reusable actions
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q source
+          cd source
+          git remote add origin "https://github.com/${REPOSITORY}.git"
+          # Fetch the exact SHA (works for same-repo and fork pull requests).
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "${COMMIT_SHA}"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+      - name: Python 3.12+ preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c 'import sys; assert sys.version_info >= (3, 12), sys.version; print(sys.version)'
+      - name: Verify public product identity contract
+        working-directory: source
+        run: python3 scripts/verify_product_identity.py
+      - name: Run product identity regression tests
+        working-directory: source
+        run: python3 tests/test_product_identity.py -v

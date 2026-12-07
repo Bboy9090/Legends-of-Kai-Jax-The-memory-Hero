@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { Sparkles } from '@react-three/drei';
+import WorldMeshBackdrop from './world/WorldMeshBackdrop';
 
 function makeSignTexture(text: string, foreground: string, background = '#120a0b') {
   const canvas = document.createElement('canvas');
@@ -184,6 +185,7 @@ export default function BattleArena() {
         </mesh>
       ))}
 
+      <WorldMeshBackdrop biome="urban" arenaId="bronx_streets" scale={0.72} position={[0, -0.02, -4]} />
       <Sparkles count={58} scale={[28, 12, 20]} size={1.4} speed={0.12} color="#b781ff" opacity={0.16} />
       <pointLight position={[0, 5, 3]} intensity={1.1} color="#f1c67c" distance={18} />
       <pointLight position={[0, 7, -9]} intensity={1.35} color="#9d4edd" distance={24} />
