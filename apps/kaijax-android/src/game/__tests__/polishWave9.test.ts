@@ -139,3 +139,50 @@ test('legacy saves sanitize combat telemetry without preserving corrupt counters
   assert.equal(recovered.combatStats.styleScoreBest, 0);
   assert.equal('injectedProperty' in recovered.combatStats, false);
 });
+
+
+test('malformed legacy fields normalize without discarding canonical progression', () => {
+  const saved = migrateSaveData({
+    ...createNewSave('slot-1'), fusionUnlocked: 'true', missionCompleted: 1,
+    rescuedCivilians: -5, reconstructedSites: -15, memoryFragments: Number.POSITIVE_INFINITY,
+    combatMastery: -3, traversalMastery: 5.9, duoSynergySaved: 999,
+    unlockedDomains: ['domain-ember', 14, null],
+    completedDistricts: ['ashblock-heights', 'ashblock-heights', {}, 'fake-district', 'sector-7'],
+    traversalTier: 'teleport-everywhere', allyStance: 'guard', gauntletBestWave: 7,
+    gauntletBestScore: 18450, memoryWeaveUpgrades: ['upgrade-a'],
+    districtRescues: {'ashblock-heights': 2, 'sector-7': 3}, activeDistrictId: 'sector-7',
+  }, 'slot-1');
+  assert.equal(saved.fusionUnlocked, false);
+  assert.equal(saved.missionCompleted, false);
+  assert.equal(saved.rescuedCivilians, 5);
+  assert.equal(saved.reconstructedSites, 0);
+  assert.equal(saved.memoryFragments, 0);
+  assert.equal(saved.combatMastery, 0);
+  assert.equal(saved.traversalMastery, 5);
+  assert.equal(saved.duoSynergySaved, 100);
+  assert.deepEqual(saved.unlockedDomains, ['domain-ember']);
+  assert.deepEqual(saved.completedDistricts, ['ashblock-heights', 'sector-7']);
+  assert.equal(saved.traversalTier, 'Apex Street');
+  assert.equal(saved.allyStance, 'guard');
+  assert.equal(saved.gauntletBestWave, 7);
+  assert.equal(saved.gauntletBestScore, 18450);
+  assert.deepEqual(saved.memoryWeaveUpgrades, ['upgrade-a']);
+  assert.deepEqual(saved.districtRescues, {'ashblock-heights': 2, 'sector-7': 3});
+  assert.equal(saved.activeDistrictId, 'sector-7');
+});
+
+test('valid campaign values and the existing synergy starting balance survive migration', () => {
+  const original = createNewSave('slot-2');
+  assert.equal(original.duoSynergySaved, 25);
+  const saved = migrateSaveData({...original, fusionUnlocked: true, missionCompleted: true,
+    traversalTier: 'Web Swing', reconstructedSites: 3, memoryFragments: 4,
+    combatMastery: 5, traversalMastery: 6, duoSynergySaved: 42}, 'slot-2');
+  assert.equal(saved.fusionUnlocked, true);
+  assert.equal(saved.missionCompleted, true);
+  assert.equal(saved.traversalTier, 'Web Swing');
+  assert.equal(saved.reconstructedSites, 3);
+  assert.equal(saved.memoryFragments, 4);
+  assert.equal(saved.combatMastery, 5);
+  assert.equal(saved.traversalMastery, 6);
+  assert.equal(saved.duoSynergySaved, 42);
+});
