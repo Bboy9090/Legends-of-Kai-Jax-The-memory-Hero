@@ -157,7 +157,7 @@ fi
 # seen in run 47424954944 right after the stale-shell launch) reconnect and retry,
 # at most 3 attempts, then fail closed. Non-transport errors fail immediately.
 adb_transport_retry() {
-  local out="" attempt
+  local out="" attempt booted="" boot_attempt
   for attempt in 1 2 3; do
     if out="$(adb -e "$@" 2>&1)"; then
       printf '%s\n' "$out"
@@ -169,9 +169,23 @@ adb_transport_retry() {
     fi
     echo "ADB_TRANSPORT_INTERRUPTED cmd=$1 attempt=$attempt" >&2
     [[ "$attempt" == 3 ]] && { echo "BLOCKED: ADB transport reconnect attempts exhausted" >&2; return 1; }
+    if ! kill -0 "$EMU_PID" 2>/dev/null; then
+      echo "FAILED: emulator process exited before ADB reconnect" >&2
+      return 1
+    fi
     adb reconnect offline >&2 || true
-    timeout 90 adb -e wait-for-device || { echo "BLOCKED: ADB did not reconnect within 90 seconds" >&2; return 1; }
-    [[ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] || { echo "BLOCKED: not boot-complete after reconnect" >&2; return 1; }
+    adb connect 127.0.0.1:5555 >&2 || true
+    timeout 60 adb -e wait-for-device || { echo "BLOCKED: ADB did not reconnect within 60 seconds" >&2; return 1; }
+    booted=""
+    for boot_attempt in $(seq 1 30); do
+      if [[ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
+        booted=1
+        break
+      fi
+      kill -0 "$EMU_PID" 2>/dev/null || { echo "FAILED: emulator process exited during boot poll" >&2; return 1; }
+      sleep 2
+    done
+    [[ "$booted" == 1 ]] || { echo "BLOCKED: not boot-complete within 60 seconds after reconnect" >&2; return 1; }
   done
 }
 
