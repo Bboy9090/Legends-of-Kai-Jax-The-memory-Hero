@@ -8,9 +8,8 @@ import { isTouchDevice, hapticFeedback } from "../../../lib/touchUtils";
  * Missions). This is the ONLY UI that writes into `useTouchInput` -
  * AdventurePlayerController already reads joystickX/Y, isJoystickActive,
  * and consumeAttacks() every frame; this component just drives those
- * existing setters. No new combat mechanics - every action here maps to
- * an input AdventurePlayerController already handles from the keyboard
- * (WASD movement, J attack, K heavy, L skill, Space dodge, Esc pause).
+ * Combat actions are consumed by AdventurePlayerController:
+ * strike/heavy/uppercut/skill, dodge, counter, tag, element, pizza, and Duo finisher.
  */
 
 const JOYSTICK_RADIUS = 44;
@@ -134,7 +133,7 @@ function TouchButton({
   haptic = "light",
   style,
 }: {
-  action: "attack" | "heavy" | "skill" | "dodge" | "counter" | "tag" | "element" | "finisher";
+  action: "attack" | "heavy" | "skill" | "dodge" | "uppercut" | "counter" | "tag" | "element" | "pizza" | "finisher";
   label: string;
   size?: number;
   color: string;
@@ -314,9 +313,17 @@ export default function AdventureTouchControls() {
           color="radial-gradient(circle at 35% 30%, rgba(85,183,255,.45), rgba(15,43,72,.92))"
           style={{ position: "absolute", right: 100, bottom: 92 }}
         />
+        <TouchButton
+          action="uppercut"
+          label="UP"
+          size={42}
+          haptic="medium"
+          color="radial-gradient(circle at 35% 30%, rgba(255,184,77,.55), rgba(88,43,12,.94))"
+          style={{ position: "absolute", right: 106, bottom: 44 }}
+        />
       </div>
 
-      {/* Duo combat row: counter, tag, element cycle, finisher. */}
+      {/* Duo combat row: finisher, pizza, element cycle, tag, counter. */}
       <div
         className="absolute flex items-end gap-2"
         style={{ right: safeRight, bottom: "calc(11rem + env(safe-area-inset-bottom))" }}
@@ -327,6 +334,12 @@ export default function AdventureTouchControls() {
           size={44}
           haptic="heavy"
           color="radial-gradient(circle at 35% 30%, rgba(253,224,107,.55), rgba(92,60,8,.94))"
+        />
+        <TouchButton
+          action="pizza"
+          label="PIZZA"
+          size={42}
+          color="radial-gradient(circle at 35% 30%, rgba(255,168,76,.5), rgba(94,48,14,.92))"
         />
         <TouchButton
           action="element"

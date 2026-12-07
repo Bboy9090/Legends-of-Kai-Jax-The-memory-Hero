@@ -1,28 +1,23 @@
 /**
- * Duo combat layer for adventure mode (Master Suite batch 1).
+ * Unified duo combat layer for adventure mode (Master Suite + Local Kai/Jax integration).
  *
  * Pure, deterministic rules for:
  *  - combo strings: a hit counter with a decay timer, plus named strings
- *    recognised from the light/heavy/skill sequence;
+ *    recognised from the light/heavy/uppercut/skill sequence;
  *  - overhead counters: a counter window at the end of an enemy wind-up
- *    (the existing `telegraph` AI state), shown as a cue above the enemy;
+ *    (the `telegraph` AI state), shown as a cue above the enemy;
  *  - four elemental forces (Pyraxis, Thryxen, Kar-Voth, Myrr'Kai) with live switching;
- *  - the Kai/Jax tag-team: a shared Duo Meter, partner swaps and a fusion
- *    finisher when the meter is full.
- *
- * Canon note: Kai (the warrior) and Jax (the scholar) are the brothers who fuse
- * into Kai-Jax; partner traits follow that split. The four forces use the
- * owner-confirmed canon names (see AshblockHeightsScript.ts echoes): Pyraxis
- * (offensive heat), Thryxen (temporal-cryo lock), Kar-Voth (arc/chain impact),
- * Myrr'Kai (spatial flow). Colours follow the canon portrait palette.
+ *  - the Kai/Jax tag-team: a shared Duo Meter, partner swaps, identity resolution,
+ *    forward-arc checks, and a fusion finisher when the meter is full.
  *
  * Nothing here touches stores, timers or rendering. Runtime code executes the
  * returned verdicts.
  */
 
 export type DuoPartner = "kai" | "jax";
+export type DuoHeroId = DuoPartner;
 export type ElementalForce = "pyraxis" | "thryxen" | "kar-voth" | "myrrkai";
-/** L = light chain (light1-3), H = heavy, S = skill. */
+/** L = light chain (light1-3), H = heavy/uppercut/ultimate, S = skill/special. */
 export type AttackToken = "L" | "H" | "S";
 export type CounterVerdict = "success" | "early" | "no-target";
 
@@ -36,6 +31,7 @@ export const ELEMENTAL_FORCES: readonly ElementalForce[] = Object.freeze([
 export interface ElementProfile {
   id: ElementalForce;
   label: string;
+  title: string;
   color: string;
   /** Multiplies hit damage. */
   damageMultiplier: number;
@@ -46,30 +42,79 @@ export interface ElementProfile {
   /** Fraction of the hit's damage that arcs to one other nearby enemy. */
   chainFraction: number;
   chainRange: number;
+  /** Multiplies Duo Meter gain while active. */
+  duoMeterMultiplier: number;
+  /** Bonus seconds added to manual parry windows. */
+  parryWindowBonusSeconds: number;
+  /** Fraction of dealt damage restored to player health on hit. */
+  healOnHitFraction: number;
 }
 
 export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> = Object.freeze({
-  // Pyraxis: offensive heat (damage).
+  // Pyraxis: offensive heat & sacrifice (damage + heal-on-hit).
   pyraxis: Object.freeze({
-    id: "pyraxis", label: "Pyraxis", color: "#ff8a3d",
-    damageMultiplier: 1.25, stunBonusSec: 0, knockback: 0, chainFraction: 0, chainRange: 0,
+    id: "pyraxis",
+    label: "Pyraxis",
+    title: "SACRIFICE",
+    color: "#ff8a3d",
+    damageMultiplier: 1.25,
+    stunBonusSec: 0,
+    knockback: 0,
+    chainFraction: 0,
+    chainRange: 0,
+    duoMeterMultiplier: 1,
+    parryWindowBonusSeconds: 0,
+    healOnHitFraction: 0.08,
   }),
-  // Thryxen: temporal-cryo lock (longer stun).
+  // Thryxen: temporal-cryo lock (longer stun + wider parry bonus).
   thryxen: Object.freeze({
-    id: "thryxen", label: "Thryxen", color: "#3dd6ff",
-    damageMultiplier: 1, stunBonusSec: 0.45, knockback: 0, chainFraction: 0, chainRange: 0,
+    id: "thryxen",
+    label: "Thryxen",
+    title: "LAW",
+    color: "#3dd6ff",
+    damageMultiplier: 1,
+    stunBonusSec: 0.45,
+    knockback: 0,
+    chainFraction: 0,
+    chainRange: 0,
+    duoMeterMultiplier: 1,
+    parryWindowBonusSeconds: 0.1,
+    healOnHitFraction: 0,
   }),
   // Kar-Voth: arc/chain impact to a nearby enemy.
   "kar-voth": Object.freeze({
-    id: "kar-voth", label: "Kar-Voth", color: "#d44a4a",
-    damageMultiplier: 1, stunBonusSec: 0, knockback: 0, chainFraction: 0.4, chainRange: 3.5,
+    id: "kar-voth",
+    label: "Kar-Voth",
+    title: "HUNGER",
+    color: "#d44a4a",
+    damageMultiplier: 1,
+    stunBonusSec: 0,
+    knockback: 0,
+    chainFraction: 0.4,
+    chainRange: 3.5,
+    duoMeterMultiplier: 0.9,
+    parryWindowBonusSeconds: 0,
+    healOnHitFraction: 0,
   }),
-  // Myrr'Kai: spatial flow (knockback).
+  // Myrr'Kai: spatial flow & memory (knockback + higher meter gain).
   myrrkai: Object.freeze({
-    id: "myrrkai", label: "Myrr'Kai", color: "#b76dff",
-    damageMultiplier: 0.95, stunBonusSec: 0, knockback: 1.8, chainFraction: 0, chainRange: 0,
+    id: "myrrkai",
+    label: "Myrr'Kai",
+    title: "MEMORY",
+    color: "#b76dff",
+    damageMultiplier: 0.95,
+    stunBonusSec: 0,
+    knockback: 1.8,
+    chainFraction: 0,
+    chainRange: 0,
+    duoMeterMultiplier: 1.35,
+    parryWindowBonusSeconds: 0,
+    healOnHitFraction: 0,
   }),
 });
+
+/** Compatibility alias for HUD, aura, and local duo store callers. */
+export const ELEMENTAL_COMBAT_PROFILES = ELEMENT_PROFILES;
 
 export interface PartnerProfile {
   id: DuoPartner;
@@ -131,6 +176,12 @@ export const DUO_TUNING = Object.freeze({
   feedbackSec: 1.1,
 });
 
+export const DUO_METER_MAX = DUO_TUNING.meterMax;
+export const DUO_FINISHER_COST = DUO_TUNING.meterMax;
+export const DUO_METER_PER_CONFIRMED_HIT = 8;
+export const DUO_METER_PER_COUNTER = DUO_TUNING.meterPerCounter;
+export const DUO_METER_PER_PIZZA = 35;
+
 export interface DuoCombatState {
   partner: DuoPartner;
   element: ElementalForce;
@@ -172,6 +223,59 @@ export function initialDuoState(partner: DuoPartner = "kai"): DuoCombatState {
 function clampMeter(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(DUO_TUNING.meterMax, value));
+}
+
+export function addDuoMeter(current: number, amount: number): number {
+  const safeCurrent = clampMeter(current);
+  if (!Number.isFinite(amount) || amount <= 0) return safeCurrent;
+  return clampMeter(safeCurrent + amount);
+}
+
+export interface DuoPairResolution {
+  enabled: boolean;
+  leadHero: string;
+  partnerHero: DuoHeroId;
+}
+
+export function resolveDuoPair(characterId: string): DuoPairResolution {
+  const normalized = characterId.trim().toLowerCase();
+  if (normalized === "jax") return { enabled: true, leadHero: "jax", partnerHero: "kai" };
+  if (normalized === "kai" || normalized === "kai-jax" || normalized === "kaijax" || normalized === "kai_jax") {
+    return { enabled: true, leadHero: "kai", partnerHero: "jax" };
+  }
+  return { enabled: false, leadHero: characterId, partnerHero: "jax" };
+}
+
+export function nextElementalForce(current: ElementalForce): ElementalForce {
+  const index = ELEMENTAL_FORCES.indexOf(current);
+  return ELEMENTAL_FORCES[(index + 1 + ELEMENTAL_FORCES.length) % ELEMENTAL_FORCES.length];
+}
+
+export interface CombatActorPosition {
+  posX: number;
+  posZ: number;
+  rotY: number;
+}
+
+export interface CombatTargetPosition {
+  posX: number;
+  posZ: number;
+}
+
+export function isTargetInFrontArc(
+  actor: CombatActorPosition,
+  target: CombatTargetPosition,
+  maxDistance: number,
+  minimumFacingDot = 0.25,
+): boolean {
+  const dx = target.posX - actor.posX;
+  const dz = target.posZ - actor.posZ;
+  const distance = Math.hypot(dx, dz);
+  if (!Number.isFinite(distance) || distance <= 0.001 || distance > maxDistance) return false;
+  const facingX = Math.sin(actor.rotY);
+  const facingZ = Math.cos(actor.rotY);
+  const dot = (dx / distance) * facingX + (dz / distance) * facingZ;
+  return dot >= minimumFacingDot;
 }
 
 function down(value: number, dt: number): number {
@@ -217,7 +321,7 @@ export function matchComboString(sequence: readonly AttackToken[]): ComboStringD
 export function attackTokenFor(attackType: string | null | undefined): AttackToken | null {
   if (!attackType) return null;
   if (attackType.startsWith("light") || attackType === "punch" || attackType === "kick") return "L";
-  if (attackType === "heavy" || attackType === "ultimate") return "H";
+  if (attackType === "heavy" || attackType === "uppercut" || attackType === "ultimate") return "H";
   if (attackType === "skill" || attackType === "special") return "S";
   return null;
 }
@@ -257,7 +361,8 @@ export function registerAttackHit(
 
   const meterGain =
     (DUO_TUNING.meterPerHit * hits + (comboString ? DUO_TUNING.meterPerString : 0)) *
-    partner.meterGainMultiplier;
+    partner.meterGainMultiplier *
+    element.duoMeterMultiplier;
 
   return {
     state: {
@@ -288,7 +393,7 @@ export function switchElement(
   target?: ElementalForce,
 ): { state: DuoCombatState; switched: boolean } {
   if (state.elementCooldown > 0) return { state, switched: false };
-  const next = target ?? ELEMENTAL_FORCES[(ELEMENTAL_FORCES.indexOf(state.element) + 1) % ELEMENTAL_FORCES.length];
+  const next = target ?? nextElementalForce(state.element);
   if (!ELEMENTAL_FORCES.includes(next) || next === state.element) return { state, switched: false };
   return {
     state: { ...state, element: next, elementCooldown: DUO_TUNING.elementCooldownSec },

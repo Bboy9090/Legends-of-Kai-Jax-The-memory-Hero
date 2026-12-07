@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  DUO_METER_MAX,
   DUO_TUNING,
+  ELEMENTAL_COMBAT_PROFILES,
   ELEMENTAL_FORCES,
+  addDuoMeter,
   attackTokenFor,
   attemptCounter,
   comboDamageMultiplier,
   initialDuoState,
   isCounterWindowOpen,
   isFinisherReady,
+  isTargetInFrontArc,
   matchComboString,
+  nextElementalForce,
   registerAttackHit,
   registerPlayerHit,
+  resolveDuoPair,
   switchElement,
   tagSwap,
   tickDuo,
@@ -22,6 +28,7 @@ describe("duo combat: combo strings", () => {
     expect(attackTokenFor("light1")).toBe("L");
     expect(attackTokenFor("light3")).toBe("L");
     expect(attackTokenFor("heavy")).toBe("H");
+    expect(attackTokenFor("uppercut")).toBe("H");
     expect(attackTokenFor("skill")).toBe("S");
     expect(attackTokenFor(null)).toBeNull();
     expect(attackTokenFor("taunt")).toBeNull();
@@ -197,5 +204,53 @@ describe("duo combat: tag team and finisher", () => {
     expect(r.state.meter).toBe(0);
     expect(r.state.finishersFired).toBe(1);
     expect(r.state.lastString).toBe("Kai-Jax Fusion Finisher");
+  });
+});
+
+describe("duo combat: pair identity, element cycling, and arc checks", () => {
+  it("resolves the merged Kai/Jax identity to two separate master-rig leads", () => {
+    expect(resolveDuoPair("kai-jax")).toEqual({ enabled: true, leadHero: "kai", partnerHero: "jax" });
+    expect(resolveDuoPair("jax")).toEqual({ enabled: true, leadHero: "jax", partnerHero: "kai" });
+    expect(resolveDuoPair("kai")).toEqual({ enabled: true, leadHero: "kai", partnerHero: "jax" });
+  });
+
+  it("does not silently convert unrelated roster identities into the duo", () => {
+    expect(resolveDuoPair("kaison")).toEqual({ enabled: false, leadHero: "kaison", partnerHero: "jax" });
+  });
+
+  it("clamps Duo Meter and rejects non-finite or negative awards", () => {
+    expect(addDuoMeter(92, 18)).toBe(DUO_METER_MAX);
+    expect(addDuoMeter(10, -20)).toBe(10);
+    expect(addDuoMeter(10, Number.NaN)).toBe(10);
+    expect(addDuoMeter(Number.NaN, 8)).toBe(8);
+  });
+
+  it("cycles all four canonical elemental forces in order", () => {
+    expect(nextElementalForce("pyraxis")).toBe("thryxen");
+    expect(nextElementalForce("thryxen")).toBe("kar-voth");
+    expect(nextElementalForce("kar-voth")).toBe("myrrkai");
+    expect(nextElementalForce("myrrkai")).toBe("pyraxis");
+  });
+
+  it("keeps each elemental modifier distinct and bounded", () => {
+    expect(ELEMENTAL_COMBAT_PROFILES.pyraxis.damageMultiplier).toBeGreaterThan(1);
+    expect(ELEMENTAL_COMBAT_PROFILES.pyraxis.healOnHitFraction).toBeGreaterThan(0);
+    expect(ELEMENTAL_COMBAT_PROFILES.thryxen.parryWindowBonusSeconds).toBeGreaterThan(0);
+    expect(ELEMENTAL_COMBAT_PROFILES["kar-voth"].chainFraction).toBeGreaterThan(0);
+    expect(ELEMENTAL_COMBAT_PROFILES.myrrkai.duoMeterMultiplier).toBeGreaterThan(1);
+    for (const profile of Object.values(ELEMENTAL_COMBAT_PROFILES)) {
+      expect(profile.damageMultiplier).toBeGreaterThan(0);
+      expect(profile.duoMeterMultiplier).toBeGreaterThan(0);
+      expect(profile.healOnHitFraction).toBeGreaterThanOrEqual(0);
+      expect(profile.healOnHitFraction).toBeLessThanOrEqual(0.1);
+    }
+  });
+
+  it("accepts targets in front and rejects behind, outside-range, and degenerate targets", () => {
+    const actor = { posX: 0, posZ: 0, rotY: 0 };
+    expect(isTargetInFrontArc(actor, { posX: 0, posZ: 3 }, 4)).toBe(true);
+    expect(isTargetInFrontArc(actor, { posX: 0, posZ: -3 }, 4)).toBe(false);
+    expect(isTargetInFrontArc(actor, { posX: 0, posZ: 5 }, 4)).toBe(false);
+    expect(isTargetInFrontArc(actor, { posX: 0, posZ: 0 }, 4)).toBe(false);
   });
 });

@@ -5,13 +5,18 @@ import { framesToSeconds } from './frameTiming';
 const base: CancelState = { currentMove: 'light1', elapsedSeconds: framesToSeconds(10), attacking: true, dodging: false, guardBroken: false, hitstun: false, stamina: 20 };
 
 describe('pure cancel transition evaluator', () => {
-  it('allows the two authored light-chain edges at their exact frames', () => {
+  it('allows the authored light chain and the heavy-kick/uppercut finishers at their exact frames', () => {
     expect(evaluateCancelTransition(base, 'light2')).toEqual({ allowed: true });
-    expect(evaluateCancelTransition({ ...base, currentMove: 'light2', elapsedSeconds: framesToSeconds(11) }, 'light3')).toEqual({ allowed: true });
+    const secondStrike = { ...base, currentMove: 'light2' as const, elapsedSeconds: framesToSeconds(11), stamina: 40 };
+    expect(evaluateCancelTransition(secondStrike, 'light3')).toEqual({ allowed: true });
+    expect(evaluateCancelTransition(secondStrike, 'heavy')).toEqual({ allowed: true });
+    expect(evaluateCancelTransition(secondStrike, 'uppercut')).toEqual({ allowed: true });
   });
   it('rejects frames before cancel boundaries', () => {
     expect(evaluateCancelTransition({ ...base, elapsedSeconds: framesToSeconds(9) }, 'light2')).toEqual({ allowed: false, reason: 'too_early' });
-    expect(evaluateCancelTransition({ ...base, currentMove: 'light2', elapsedSeconds: framesToSeconds(10) }, 'light3')).toEqual({ allowed: false, reason: 'too_early' });
+    const secondStrike = { ...base, currentMove: 'light2' as const, elapsedSeconds: framesToSeconds(10) };
+    expect(evaluateCancelTransition(secondStrike, 'light3')).toEqual({ allowed: false, reason: 'too_early' });
+    expect(evaluateCancelTransition(secondStrike, 'heavy')).toEqual({ allowed: false, reason: 'too_early' });
   });
   it.each(['dodging', 'guardBroken', 'hitstun'] as const)('rejects %s', key => {
     expect(evaluateCancelTransition({ ...base, [key]: true }, 'light2')).toEqual({ allowed: false, reason: 'state_locked' });

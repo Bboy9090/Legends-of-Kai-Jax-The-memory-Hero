@@ -6,6 +6,7 @@ import OptimizedBeastModel from "../models/OptimizedBeastModel";
 import { getFighterById } from "../../../lib/characters";
 import * as THREE from "three";
 import { getQualitySettings } from "../../../lib/threejs/PerformanceOptimizer";
+import ElementalAura from "./ElementalAura";
 
 interface Props {
   fighterId?: string;
@@ -53,11 +54,14 @@ function PlayerLocator({ accentColor }: { accentColor: string }) {
  * renderer while keeping the player visually locatable in Mission mode.
  */
 export default function AdventureCharacter({
-  fighterId = "kai-jax",
-  accentColor = "#00f0ff",
+  fighterId,
+  accentColor,
 }: Props) {
   const groupRef = useRef<THREE.Group>(null);
 
+  const stateFighterId = useAdventure((s) => s.player.fighterId);
+  const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
+  const activeElement = useAdventure((s) => s.activeElement);
   const isAttacking = useAdventure((s) => s.player.isAttacking);
   const isMoving = useAdventure((s) => s.player.isMoving);
   const isRunning = useAdventure((s) => s.player.isRunning);
@@ -70,6 +74,9 @@ export default function AdventureCharacter({
   const velocityZ = useAdventure((s) => s.player.velocityZ);
 
   const yOffset = useRef(0);
+  const resolvedFighterId = fighterId ?? stateFighterId;
+  const beast = getFighterById(resolvedFighterId) ?? { id: resolvedFighterId, color: "#1a1a1a", accentColor: accentColor || "#00f0ff" };
+  const resolvedAccent = accentColor || beast.accentColor || beast.color;
 
   useFrame(() => {
     if (!groupRef.current) return;
@@ -92,16 +99,17 @@ export default function AdventureCharacter({
 
   return (
     <group ref={groupRef} name="adventure-player-root">
-      <PlayerLocator accentColor={accentColor} />
+      <PlayerLocator accentColor={resolvedAccent} />
+      <ElementalAura force={activeElement} intensity={0.92} />
 
       <Suspense fallback={null}>
         <OptimizedBeastModel
-          beast={getFighterById(fighterId) ?? { id: fighterId, color: "#1a1a1a", accentColor }}
-          isAttacking={isAttacking}
+          beast={beast}
+          isAttacking={isAttacking || duoFinisherTimer > 0}
           isMoving={isMoving || isRunning}
           isRunning={isRunning}
           locomotionSpeed={Math.hypot(velocityX, velocityZ)}
-          attackType={attackType}
+          attackType={duoFinisherTimer > 0 ? "ultimate" : attackType}
           isInvulnerable={invulnTimer > 0}
           hitAnim={hitStunTimer > 0 ? 1 : 0}
           locomotionState={

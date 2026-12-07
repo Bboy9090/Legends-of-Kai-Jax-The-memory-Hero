@@ -49,6 +49,18 @@ describe("useTouchInput", () => {
     expect(useTouchInput.getState().pendingAttacks).toEqual(["attack", "dodge"]);
   });
 
+  it("accepts the complete bounded duo-combat action set", () => {
+    for (const action of ["tag", "element", "parry", "pizza", "finisher", "uppercut"] as const) {
+      useTouchInput.getState().queueAttack(action);
+    }
+    expect(useTouchInput.getState().pendingAttacks).toEqual(["tag", "element", "parry", "pizza", "finisher", "uppercut"]);
+  });
+
+  it("bounds the action queue even if a touch device emits repeated inputs", () => {
+    for (let i = 0; i < 20; i++) useTouchInput.getState().queueAttack(i % 2 === 0 ? "attack" : "dodge");
+    expect(useTouchInput.getState().pendingAttacks.length).toBeLessThanOrEqual(8);
+  });
+
   it("consumeAttacks drains the queue exactly once (single frame's worth)", () => {
     useTouchInput.getState().queueAttack("heavy");
     useTouchInput.getState().queueAttack("skill");

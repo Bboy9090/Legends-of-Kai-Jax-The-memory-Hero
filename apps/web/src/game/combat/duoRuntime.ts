@@ -1,5 +1,6 @@
 /**
- * Applies duo-combat verdicts (see duoCombat.ts) to the live adventure store.
+ * Applies duo-combat verdicts (see duoCombat.ts) to the live adventure store
+ * and synchronizes mirrored HUD/character fields in useAdventure.
  *
  * Kept outside React so the exact runtime path the controller uses can be
  * tested against the real stores without a renderer.
@@ -34,7 +35,8 @@ export interface DuoAttackOutcome {
 
 /**
  * Resolve one attack's active frame: every live enemy within `range` is hit
- * once, with combo/element/partner damage scaling and the element side effect.
+ * once, with combo/element/partner damage scaling, element side effects,
+ * Pyraxis heal-on-hit, and airborne juggle launches.
  */
 export function applyDuoAttackHits(
   baseDamage: number,
@@ -55,8 +57,8 @@ export function applyDuoAttackHits(
   const damageById: Record<string, number> = {};
 
   for (const target of targets) {
-    adv.damageEnemy(target.id, damage);
-    damageById[target.id] = damage;
+    const applied = adv.damageEnemy(target.id, damage, attackType === "heavy" || attackType === "uppercut" || attackType === "ultimate");
+    damageById[target.id] = applied > 0 ? applied : damage;
     const after = liveEnemy(target.id);
     if (!after) continue;
     if (element.stunBonusSec > 0) {
@@ -69,6 +71,21 @@ export function applyDuoAttackHits(
       const clamp = (v: number) => Math.max(-ARENA_BOUNDARY, Math.min(ARENA_BOUNDARY, v));
       adv.setEnemyPos(after.id, clamp(after.posX + nx * element.knockback), after.posY, clamp(after.posZ + nz * element.knockback));
     }
+    if (attackType === "uppercut") {
+      const dx = after.posX - p.posX;
+      const dz = after.posZ - p.posZ;
+      adv.launchEnemy(after.id, dx, dz, 6.2, 2.2);
+    } else if (after.airborneVelocityY !== undefined) {
+      const dx = after.posX - p.posX;
+      const dz = after.posZ - p.posZ;
+      adv.launchEnemy(after.id, dx, dz, 3.2, 0.7);
+    }
+  }
+
+  if (element.healOnHitFraction > 0) {
+    const totalDealt = Object.values(damageById).reduce((sum, val) => sum + val, 0);
+    const heal = Math.min(4, Math.max(1, Math.round(totalDealt * element.healOnHitFraction)));
+    if (heal > 0) adv.healPlayer(heal);
   }
 
   let chain: DuoAttackOutcome["chain"] = null;
@@ -85,6 +102,7 @@ export function applyDuoAttackHits(
     }
   }
 
+  useAdventure.setState({ duoMeter: verdict.state.meter });
   return {
     hitIds: targets.map((t) => t.id),
     damageById,
@@ -113,6 +131,7 @@ export function counterCandidates(): CounterCandidate[] {
  */
 export function executeCounter(): CounterAttemptResult {
   const result = useDuoCombat.getState().counter(counterCandidates());
+  useAdventure.setState({ duoMeter: result.state.meter });
   if (result.verdict !== "success" || !result.targetId) return result;
 
   const adv = useAdventure.getState();
@@ -130,7 +149,13 @@ export function executeCounter(): CounterAttemptResult {
   adv.setInvulnTimer(Math.max(p.invulnTimer, DUO_TUNING.counterInvulnSec));
   adv.setHitStopTimer(6 / 60);
   adv.triggerScreenShake(0.5);
-  adv.triggerImpactFlash(ELEMENT_PROFILES[useDuoCombat.getState().element].color);
+  adv.triggerImpactFlash(ELEMENT_PROFILES[result.state.element].color);
+  adv.setDuoBanter(
+    p.fighterId === "jax"
+      ? "KAI: Good read. Now punish."
+      : "JAX: He announced that punch three business days ago.",
+    2.8,
+  );
   return result;
 }
 
@@ -139,9 +164,10 @@ export function executeFinisher(): { fired: boolean; hitIds: string[] } {
   if (!useDuoCombat.getState().finisher()) return { fired: false, hitIds: [] };
   const adv = useAdventure.getState();
   const p = adv.player;
-  const ids = adv.enemies
+  const targets = adv.enemies
     .filter((e) => !e.isDead && distanceXZ(p.posX, p.posZ, e.posX, e.posZ) <= DUO_TUNING.finisherRange)
-    .map((e) => e.id);
+    .sort((a, b) => distanceXZ(p.posX, p.posZ, a.posX, a.posZ) - distanceXZ(p.posX, p.posZ, b.posX, b.posZ));
+  const ids = targets.map((e) => e.id);
   for (const id of ids) {
     adv.damageEnemy(id, DUO_TUNING.finisherDamage, true);
     if (liveEnemy(id)) {
@@ -151,6 +177,13 @@ export function executeFinisher(): { fired: boolean; hitIds: string[] } {
       adv.setEnemyStun(id, 1.2);
     }
   }
+  useAdventure.setState({
+    duoMeter: 0,
+    duoFinisherTimer: 0.92,
+    duoFinisherTargetId: ids[0] ?? null,
+    duoBanter: "KAI + JAX: DOUBLE DOWN!",
+    duoBanterTimer: 3.2,
+  });
   adv.setInvulnTimer(Math.max(p.invulnTimer, DUO_TUNING.finisherInvulnSec));
   adv.setHitStopTimer(10 / 60);
   adv.triggerScreenShake(1.4);
