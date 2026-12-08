@@ -582,12 +582,10 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   executeDuoFinisher: (targetId) => {
     const s = get();
     const duoState = useDuoCombat.getState();
-    const meterNow = Math.max(duoState.meter, s.duoMeter);
     if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
-        meterNow < DUO_FINISHER_COST || s.duoFinisherTimer > 0) return false;
+        duoState.meter < DUO_FINISHER_COST || s.duoFinisherTimer > 0) return false;
     const target = s.enemies.find((enemy) => enemy.id === targetId && !enemy.isDead);
     if (!target || Math.hypot(target.posX - s.player.posX, target.posZ - s.player.posZ) > 8) return false;
-    if (duoState.meter < DUO_FINISHER_COST) useDuoCombat.setState({ meter: DUO_FINISHER_COST });
     if (!useDuoCombat.getState().finisher()) return false;
     const profile = ELEMENTAL_COMBAT_PROFILES[duoState.element];
     const applied = s.damageEnemy(targetId, 42 * profile.damageMultiplier, true);

@@ -12,6 +12,7 @@ import {
   DUO_TUNING,
   ELEMENT_PROFILES,
   attackTokenFor,
+  registerAttackHit,
   type CounterAttemptResult,
   type CounterCandidate,
 } from "./duoCombat";
@@ -43,6 +44,9 @@ export function applyDuoAttackHits(
   attackType: string | null,
   range: number,
 ): DuoAttackOutcome {
+  if (!Number.isFinite(baseDamage) || baseDamage <= 0 || !Number.isFinite(range) || range <= 0) {
+    return { hitIds: [], damageById: {}, chain: null, comboString: null };
+  }
   const adv = useAdventure.getState();
   const p = adv.player;
   const targets = adv.enemies
@@ -51,14 +55,19 @@ export function applyDuoAttackHits(
   if (targets.length === 0) return { hitIds: [], damageById: {}, chain: null, comboString: null };
 
   const token = attackTokenFor(attackType) ?? "L";
-  const verdict = useDuoCombat.getState().attackHit(token, targets.length);
-  const element = verdict.element;
-  const damage = Math.max(1, Math.round(Math.max(0, baseDamage) * verdict.damageMultiplier));
+  // Preview the multiplier without awarding combo or meter before damage is confirmed.
+  const preview = registerAttackHit(useDuoCombat.getState(), token, 1);
+  const element = preview.element;
+  const damage = Math.max(1, Math.round(baseDamage * preview.damageMultiplier));
+  if (!Number.isFinite(damage)) return { hitIds: [], damageById: {}, chain: null, comboString: null };
   const damageById: Record<string, number> = {};
+  const confirmed: AdventureEnemy[] = [];
 
   for (const target of targets) {
     const applied = adv.damageEnemy(target.id, damage, attackType === "heavy" || attackType === "uppercut" || attackType === "ultimate");
-    damageById[target.id] = applied > 0 ? applied : damage;
+    if (!Number.isFinite(applied) || applied <= 0) continue;
+    damageById[target.id] = applied;
+    confirmed.push(target);
     const after = liveEnemy(target.id);
     if (!after) continue;
     if (element.stunBonusSec > 0) {
@@ -82,6 +91,9 @@ export function applyDuoAttackHits(
     }
   }
 
+  if (confirmed.length === 0) return { hitIds: [], damageById, chain: null, comboString: null };
+  const verdict = useDuoCombat.getState().attackHit(token, confirmed.length);
+
   if (element.healOnHitFraction > 0) {
     const totalDealt = Object.values(damageById).reduce((sum, val) => sum + val, 0);
     const heal = Math.min(4, Math.max(1, Math.round(totalDealt * element.healOnHitFraction)));
@@ -90,21 +102,21 @@ export function applyDuoAttackHits(
 
   let chain: DuoAttackOutcome["chain"] = null;
   if (element.chainFraction > 0) {
-    const primary = targets[0];
+    const primary = confirmed[0];
     const hit = new Set(targets.map((t) => t.id));
     const next = useAdventure.getState().enemies
       .filter((e) => !e.isDead && !hit.has(e.id) && distanceXZ(primary.posX, primary.posZ, e.posX, e.posZ) <= element.chainRange)
       .sort((a, b) => distanceXZ(primary.posX, primary.posZ, a.posX, a.posZ) - distanceXZ(primary.posX, primary.posZ, b.posX, b.posZ))[0];
     if (next) {
       const chainDamage = Math.max(1, Math.round(damage * element.chainFraction));
-      useAdventure.getState().damageEnemy(next.id, chainDamage);
-      chain = { id: next.id, damage: chainDamage };
+      const applied = useAdventure.getState().damageEnemy(next.id, chainDamage);
+      if (Number.isFinite(applied) && applied > 0) chain = { id: next.id, damage: applied };
     }
   }
 
   useAdventure.setState({ duoMeter: verdict.state.meter });
   return {
-    hitIds: targets.map((t) => t.id),
+    hitIds: confirmed.map((t) => t.id),
     damageById,
     chain,
     comboString: verdict.comboString?.name ?? null,

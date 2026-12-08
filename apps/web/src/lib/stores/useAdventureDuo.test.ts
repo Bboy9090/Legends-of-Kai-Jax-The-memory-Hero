@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAdventure, type AdventureEnemy } from "./useAdventure";
+import { useDuoCombat } from "./useDuoCombat";
 
 const enemy = (overrides: Partial<AdventureEnemy> = {}): AdventureEnemy => ({
   id: "fang-01",
@@ -134,6 +135,16 @@ describe("Adventure Duo runtime", () => {
     expect(state.enemies[0].health).toBeCloseTo(100 - 42 * 1.25, 5);
     expect(state.duoFinisherTargetId).toBe("fang-01");
     expect(state.duoFinisherTimer).toBeGreaterThan(0.9 - 0.01);
+  });
+
+  it("cannot mint authoritative finisher meter from a stale adventure mirror", () => {
+    useAdventure.getState().spawnEnemies([enemy()]);
+    useAdventure.setState({ duoMeter: 100 });
+    expect(useDuoCombat.getState().meter).toBe(0);
+    expect(useAdventure.getState().executeDuoFinisher("fang-01")).toBe(false);
+    expect(useDuoCombat.getState().meter).toBe(0);
+    expect(useAdventure.getState().enemies[0].health).toBe(100);
+    expect(useAdventure.getState().duoFinisherTimer).toBe(0);
   });
 
   it("does not allow duplicate finishers while the cinematic is active", () => {

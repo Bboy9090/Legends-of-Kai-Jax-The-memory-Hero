@@ -43,6 +43,59 @@ describe("duo runtime against the real adventure store", () => {
     expect(useDuoCombat.getState().comboCount).toBe(0);
   });
 
+  it("does not award damage, combo, meter, or healing when the encounter rejects a hit", () => {
+    useAdventure.getState().spawnEnemies([enemy("guarded", 2)]);
+    useAdventure.setState((s) => ({
+      player: { ...s.player, health: 50 },
+      encounterDamageHandler: () => 0,
+    }));
+    useDuoCombat.setState({ element: "pyraxis" });
+    const before = useDuoCombat.getState().meter;
+    const out = applyDuoAttackHits(10, "uppercut", 4);
+    expect(out.hitIds).toEqual([]);
+    expect(out.damageById).toEqual({});
+    expect(hp("guarded")).toBe(100);
+    expect(get("guarded").airborneVelocityY).toBeUndefined();
+    expect(useAdventure.getState().player.health).toBe(50);
+    expect(useDuoCombat.getState().comboCount).toBe(0);
+    expect(useDuoCombat.getState().meter).toBe(before);
+  });
+
+  it("counts actual connected hits, including a mixed accepted/rejected encounter", () => {
+    useAdventure.getState().spawnEnemies([enemy("accepted", 2), enemy("guarded", 3)]);
+    useAdventure.setState({ encounterDamageHandler: (id, amount) => {
+      if (id !== "accepted") return 0;
+      useAdventure.setState((s) => ({ enemies: s.enemies.map((e) =>
+        e.id === id ? { ...e, health: e.health - amount } : e) }));
+      return amount;
+    } });
+    const out = applyDuoAttackHits(10, "light1", 4);
+    expect(out.hitIds).toEqual(["accepted"]);
+    expect(out.damageById).toEqual({ accepted: 10 });
+    expect(hp("accepted")).toBe(90);
+    expect(hp("guarded")).toBe(100);
+    expect(useDuoCombat.getState().comboCount).toBe(1);
+  });
+
+  it("does not report rejected chain damage as a connected hit", () => {
+    useAdventure.getState().spawnEnemies([enemy("a", 2), enemy("b", 4.5)]);
+    useDuoCombat.setState({ element: "kar-voth" });
+    useAdventure.setState({ encounterDamageHandler: (id, amount) => id === "a" ? amount : 0 });
+    const out = applyDuoAttackHits(10, "light1", 3);
+    expect(out.hitIds).toEqual(["a"]);
+    expect(out.chain).toBeNull();
+  });
+
+  it("rejects invalid or zero base damage without awarding combat state", () => {
+    useAdventure.getState().spawnEnemies([enemy("near", 2)]);
+    for (const amount of [0, -1, Number.NaN, Infinity]) {
+      expect(applyDuoAttackHits(amount, "light1", 4).hitIds).toEqual([]);
+    }
+    expect(hp("near")).toBe(100);
+    expect(useDuoCombat.getState().comboCount).toBe(0);
+    expect(useDuoCombat.getState().meter).toBe(0);
+  });
+
   it("each element applies its own side effect", () => {
     useAdventure.getState().spawnEnemies([enemy("a", 2), enemy("b", 4.5)]);
 
