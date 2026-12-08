@@ -32,8 +32,8 @@ export function hasRescuedAllMission6Memories(nodes: TrappedMemory[]): boolean {
   return nodes.length === 3 && nodes.every(node => node.rescued);
 }
 
-/** Standard Gamepad mapping: left shoulder (LB / L1). */
-export const MISSION6_RESCUE_GAMEPAD_BUTTON = 4;
+/** Standard Gamepad mapping: right-stick click (R3); L1 is reserved for Duo Tag. */
+export const MISSION6_RESCUE_GAMEPAD_BUTTON = 11;
 
 export function findRecoverableMemory(nodes: TrappedMemory[], x: number, z: number): TrappedMemory | undefined {
   return nodes.find(node => node.unlocked && !node.rescued && isMemoryInRange(node, x, z));

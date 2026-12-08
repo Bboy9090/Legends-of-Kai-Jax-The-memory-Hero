@@ -163,6 +163,11 @@ export class EnemyStateMachine {
     };
   }
 
+  public setPosition(position: Position3D): void {
+    if (!isFinitePosition(position)) return;
+    this.enemy.position = clonePosition(position);
+  }
+
   public update(deltaMs: number, playerPosition: Position3D, isPlayerDodging = false): EnemyAIState {
     if (this.enemy.isDead) {
       this.enemy.currentState = 'DEATH';

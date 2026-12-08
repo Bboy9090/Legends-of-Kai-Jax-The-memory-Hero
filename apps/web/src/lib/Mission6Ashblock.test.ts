@@ -89,8 +89,8 @@ describe("M6-A/B Shadows of the Ashblock playable encounter contract", () => {
     expect(useAdventure.getState().enemiesDefeated).toBe(6);
   });
 
-  it("gamepad LB/L1 rising edge shares the exact rescue eligibility contract", () => {
-    expect(MISSION6_RESCUE_GAMEPAD_BUTTON).toBe(4);
+  it("gamepad R3 rising edge shares the exact rescue eligibility contract", () => {
+    expect(MISSION6_RESCUE_GAMEPAD_BUTTON).toBe(11);
     useAdventure.getState().initAdventure("kai-jax", MISSION6_ID, "rift_frontier");
     const first = useAdventure.getState().objectives.memoryRescues[0];
     useAdventure.getState().setPlayerPos(first.posX, 0, first.posZ);

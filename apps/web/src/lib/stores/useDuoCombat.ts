@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import {
+  DUO_TUNING,
+  ELEMENTAL_FORCES,
+  addDuoMeter,
   attemptCounter,
   initialDuoState,
   registerAttackHit,
@@ -23,6 +26,9 @@ interface DuoCombatStore extends DuoCombatState {
   attackHit: (token: AttackToken, hitCount: number) => AttackHitResult;
   playerHit: () => void;
   switchElement: (target?: ElementalForce) => boolean;
+  setElement: (element: ElementalForce) => void;
+  setPartner: (partner: DuoPartner, withAssist?: boolean) => void;
+  addMeter: (amount: number) => number;
   tag: () => boolean;
   counter: (candidates: readonly CounterCandidate[]) => CounterAttemptResult;
   finisher: () => boolean;
@@ -48,7 +54,7 @@ function snapshot(s: DuoCombatStore): DuoCombatState {
   };
 }
 
-/** Adventure-mode duo combat state (Kai/Jax tag team, elements, counters, combo strings). */
+/** Single adventure-mode duo combat state authority (Kai/Jax tag team, elements, counters, combo strings, meter). */
 export const useDuoCombat = create<DuoCombatStore>((set, get) => ({
   ...initialDuoState(),
   reset: (partner) => set(initialDuoState(partner)),
@@ -67,6 +73,22 @@ export const useDuoCombat = create<DuoCombatStore>((set, get) => ({
     const result = switchElement(snapshot(get()), target);
     if (result.switched) set(result.state);
     return result.switched;
+  },
+  setElement: (element) => {
+    if (!ELEMENTAL_FORCES.includes(element)) return;
+    set({ element });
+  },
+  setPartner: (partner, withAssist = true) => {
+    set({
+      partner,
+      tagCooldown: withAssist ? DUO_TUNING.tagCooldownSec : get().tagCooldown,
+      tagAssistTimer: withAssist ? DUO_TUNING.tagAssistSec : get().tagAssistTimer,
+    });
+  },
+  addMeter: (amount) => {
+    const next = addDuoMeter(get().meter, amount);
+    set({ meter: next });
+    return next;
   },
   tag: () => {
     const result = tagSwap(snapshot(get()));

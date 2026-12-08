@@ -7,6 +7,8 @@ import { useMissions } from "../../../lib/stores/useMissions";
 import { useRunner } from "../../../lib/stores/useRunner";
 import { ARENA_REGISTRY, type ArenaConfig, getArenaConfig } from "../../../assets/arenaRegistry";
 import AdventureCharacter from "./AdventureCharacter";
+import DuoPartnerCharacter from "./DuoPartnerCharacter";
+import PizzaSliceField from "./PizzaSliceField";
 import AdventureCamera from "./AdventureCamera";
 import AdventurePlayerController from "./AdventurePlayerController";
 import AdventureSessionGuard from "./AdventureSessionGuard";
@@ -470,6 +472,8 @@ export default function AdventureArena() {
       <ArenaEnvironment config={arena} />
       <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]} />
       <AdventureCharacter />
+      <DuoPartnerCharacter />
+      <PizzaSliceField />
       <AdventureCamera />
       <AdventureSessionGuard />
       <AdventurePlayerController />

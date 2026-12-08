@@ -18,7 +18,7 @@ export function evaluateCancelTransition(state: CancelState, nextAttack: MoveKey
   if (!state.attacking || state.dodging || state.guardBroken || state.hitstun)
     return { allowed: false, reason: 'state_locked' };
   if (!((state.currentMove === 'light1' && nextAttack === 'light2') ||
-        (state.currentMove === 'light2' && nextAttack === 'light3')))
+        (state.currentMove === 'light2' && (nextAttack === 'light3' || nextAttack === 'heavy' || nextAttack === 'uppercut'))))
     return { allowed: false, reason: 'invalid_route' };
   const move = MOVES[state.currentMove];
   if (move.cancelAt <= 0 || !Number.isFinite(state.elapsedSeconds) ||

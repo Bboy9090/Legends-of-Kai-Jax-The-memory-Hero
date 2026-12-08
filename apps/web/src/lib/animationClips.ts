@@ -7,7 +7,7 @@
  * Older models carry one or two loosely named clips (e.g. "Armature|walking_man|baselayer"), so when the new names are
  * absent we fall back to the original name matching. Returning null means "no authored clip: use the procedural pose".
  */
-export type AttackKind = "light1" | "light2" | "light3" | "heavy" | "skill" | "punch" | "kick" | "special" | "ultimate" | null;
+export type AttackKind = "light1" | "light2" | "light3" | "heavy" | "uppercut" | "skill" | "punch" | "kick" | "special" | "ultimate" | null;
 export type LocomotionPose = "neutral" | "dodge" | "block" | "parry" | "hitstun" | "airborne";
 export type ClipPose = "victory" | "defeat" | null;
 
@@ -48,6 +48,7 @@ const ATTACK_CLIP: Record<Exclude<AttackKind, null>, string> = {
   punch: "attack_1",
   kick: "attack_2",
   heavy: "heavy_strike",
+  uppercut: "attack_3",
   skill: "ability_cast",
   special: "ability_cast",
   ultimate: "roar",
@@ -84,6 +85,7 @@ function selectLegacyClip(r: ClipRequest): ClipChoice | null {
     const t = r.attackType;
     const pattern =
       t === "kick" || t === "heavy" ? /kick|heavy/i
+      : t === "uppercut" ? /uppercut|rising|launcher/i
       : t === "special" || t === "skill" ? /special|skill|slash|strike/i
       : t === "ultimate" ? /ultimate|super|finisher/i
       : /punch|jab|light|attack/i;

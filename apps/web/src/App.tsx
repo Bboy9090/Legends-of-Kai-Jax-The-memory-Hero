@@ -76,7 +76,7 @@ const controls = [
   { name: Controls.slide, keys: ["ArrowDown", "KeyS"] },
   { name: Controls.left, keys: ["ArrowLeft", "KeyA"] },
   { name: Controls.right, keys: ["ArrowRight", "KeyD"] },
-  { name: Controls.pause, keys: ["Escape", "KeyP"] },
+  { name: Controls.pause, keys: ["Escape"] },
   { name: Controls.punch, keys: ["KeyJ", "KeyX"] },
   { name: Controls.kick, keys: ["KeyK", "KeyZ"] },
   { name: Controls.special, keys: ["KeyL", "KeyC"] },

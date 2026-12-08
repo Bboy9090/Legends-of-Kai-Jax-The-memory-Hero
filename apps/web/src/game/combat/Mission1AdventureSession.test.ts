@@ -26,7 +26,7 @@ describe('Mission 1 adventure integration', () => {
   });
   it('normal hits survive synchronization and count deaths once', () => {
     const runtime = start();
-    useAdventure.getState().damageEnemy('wisp-1', 10);
+    expect(useAdventure.getState().damageEnemy('wisp-1', 10)).toBe(10);
     runtime.tick(0.016);
     expect(runtime.director.getEnemies()[0].stats.currentHealth).toBe(20);
     expect(useAdventure.getState().enemies[0].health).toBe(20);
@@ -55,6 +55,21 @@ describe('Mission 1 adventure integration', () => {
     runtime.tick(0.05);
     expect(useRunner.getState().totalScore).toBe(score);
   });
+  it('routes uppercut launch and airborne position through the Mission 1 simulation owner', () => {
+    const runtime = start();
+    expect(useAdventure.getState().damageEnemy('wisp-1', 15, true)).toBe(15);
+    useAdventure.getState().launchEnemy('wisp-1', 1, 0, 6.2, 2.2);
+    runtime.tick(0.016);
+    const launched = runtime.director.getEnemies().find((enemy) => enemy.id === 'wisp-1');
+    expect(launched?.position.y).toBeGreaterThan(0);
+    expect(launched?.position.x).toBeGreaterThan(5);
+    expect(useAdventure.getState().enemies.find((enemy) => enemy.id === 'wisp-1')?.airborneVelocityY).toBeGreaterThan(0);
+    for (let frame = 0; frame < 60; frame++) runtime.tick(0.016);
+    const landed = runtime.director.getEnemies().find((enemy) => enemy.id === 'wisp-1');
+    expect(landed?.position.y).toBe(0);
+    expect(useAdventure.getState().enemies.find((enemy) => enemy.id === 'wisp-1')?.airborneVelocityY).toBeUndefined();
+  });
+
   it('rejects simulation and hits while paused or dead', () => {
     const runtime = start();
     const before = runtime.director.getEnemies();
@@ -76,8 +91,10 @@ describe('Mission 1 adventure integration', () => {
     expect(useAdventure.getState().player.invulnTimer).toBe(0.42);
     runtime.dispose();
     expect(useAdventure.getState().encounterDamageHandler).toBeNull();
+    expect(useAdventure.getState().encounterLaunchHandler).toBeNull();
     useAdventure.getState().initAdventure('jaxon', 'story_act1_m2', 'cross_point_arena');
     expect(useAdventure.getState().encounterDamageHandler).toBeNull();
+    expect(useAdventure.getState().encounterLaunchHandler).toBeNull();
   });
   it('propagates heavy damage to armor breaking', () => {
     const runtime = start();

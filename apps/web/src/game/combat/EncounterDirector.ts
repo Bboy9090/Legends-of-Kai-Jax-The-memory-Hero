@@ -104,6 +104,13 @@ export class EncounterDirector {
     return this.enemies.map((enemy) => enemy.getEntity());
   }
 
+  public setEnemyPosition(enemyId: string, position: Position3D): boolean {
+    const enemy = this.enemies.find((candidate) => candidate.getEntity().id === enemyId);
+    if (!enemy || !isFinitePosition(position)) return false;
+    enemy.setPosition(position);
+    return true;
+  }
+
   public isMissionCompleted(): boolean {
     return this.isCompleted;
   }

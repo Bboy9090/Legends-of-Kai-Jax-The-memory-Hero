@@ -57,9 +57,12 @@ export default function AdventurePlayerController() {
   const attackHitRef = useRef(false);
   const velSmoothRef = useRef({ x: 0, z: 0 });
   const prevHealthRef = useRef<number | null>(null);
+  const idleBanterElapsedRef = useRef(0);
+  const idleBanterCooldownRef = useRef(0);
 
   useEffect(() => {
-    useDuoCombat.getState().reset();
+    const lead = useAdventure.getState().player.fighterId === "jax" ? "jax" : "kai";
+    useDuoCombat.getState().reset(lead);
     return () => useDuoCombat.getState().reset();
   }, []);
 
@@ -101,7 +104,7 @@ export default function AdventurePlayerController() {
   }, []);
 
   useFrame((state, rawDelta) => {
-    const store = useAdventure.getState();
+    let store = useAdventure.getState();
     const keys = keysRef.current;
     const prev = prevKeysRef.current;
     const justPressed = (code: string) => pendingKeyEdgesRef.current.has(code) || (keys[code] && !prev[code]);
@@ -118,7 +121,7 @@ export default function AdventurePlayerController() {
 
     // Pause controls must remain live while simulation is paused; otherwise
     // Escape/P/gamepad Start can enter pause but can never resume it.
-    if (justPressed("Escape") || justPressed("KeyP") || padJustPressed(9)) {
+    if (justPressed("Escape") || (justPressed("KeyP") && !store.nearbyPizzaId) || padJustPressed(9)) {
       store.togglePause();
       rememberInputs();
       return;
@@ -128,8 +131,11 @@ export default function AdventurePlayerController() {
       return;
     }
 
+    const realDelta = Math.min(rawDelta, 0.05);
+    store.advanceDuoTimers(realDelta);
+    store = useAdventure.getState();
     const p = store.player;
-    const delta = Math.min(rawDelta, 0.05) * p.timeScale;
+    const delta = realDelta * p.timeScale;
     const rawPadX = pad?.axes?.[0] ?? 0;
     const rawPadY = pad?.axes?.[1] ?? 0;
     const padX = Math.abs(rawPadX) >= GAMEPAD_DEADZONE ? rawPadX : 0;
@@ -144,10 +150,29 @@ export default function AdventurePlayerController() {
     if (p.screenShake > 0) store.triggerScreenShake(Math.max(0, p.screenShake - delta * 8));
 
     const duo = useDuoCombat.getState();
-    duo.tick(delta);
     // Taking damage breaks the current combo string (the Duo Meter is kept).
     if (prevHealthRef.current !== null && p.health < prevHealthRef.current) duo.playerHit();
     prevHealthRef.current = p.health;
+
+    idleBanterCooldownRef.current = Math.max(0, idleBanterCooldownRef.current - realDelta);
+    const nearbyThreat = store.enemies.some((enemy) =>
+      !enemy.isDead && Math.hypot(enemy.posX - p.posX, enemy.posZ - p.posZ) < 9,
+    );
+    if (store.duoEnabled && !p.isMoving && !p.isRunning && !p.isAttacking && !nearbyThreat) {
+      idleBanterElapsedRef.current += realDelta;
+      if (idleBanterElapsedRef.current >= 7 && idleBanterCooldownRef.current <= 0 && store.duoBanterTimer <= 0) {
+        store.setDuoBanter(
+          p.fighterId === "jax"
+            ? "KAI: Eyes up. The city doesn't pause for us."
+            : "JAX: We fighting or sightseeing?",
+          2.7,
+        );
+        idleBanterElapsedRef.current = 0;
+        idleBanterCooldownRef.current = 18;
+      }
+    } else {
+      idleBanterElapsedRef.current = 0;
+    }
 
     const touch = useTouchInput.getState();
     const touchAttacks = touch.consumeAttacks();
@@ -229,18 +254,28 @@ export default function AdventurePlayerController() {
       worldZ = _moveDir.z;
     }
 
-    // Elemental force: 1-4 select directly, G / View button / touch cycles. Live, even mid-attack.
+    // Hot Pizza Slice pickup (Ashblock encounter)
+    if ((justPressed("KeyP") || touchAttacks.includes("pizza")) && store.nearbyPizzaId) {
+      store.collectPizzaSlice(store.nearbyPizzaId);
+    }
+
+    // Elemental force: 1-4 select directly; G / V / View / touch cycles cleanly through unified store.
     const directElement = ELEMENTAL_FORCES.findIndex((_, i) => justPressed(`Digit${i + 1}`));
-    if (directElement >= 0) duo.switchElement(ELEMENTAL_FORCES[directElement]);
-    else if (justPressed("KeyG") || padJustPressed(PAD_ELEMENT) || touchAttacks.includes("element")) duo.switchElement();
+    if (directElement >= 0) {
+      const targetEl = ELEMENTAL_FORCES[directElement];
+      duo.setElement(targetEl);
+      useAdventure.setState({ activeElement: targetEl });
+    } else if (justPressed("KeyG") || justPressed("KeyV") || padJustPressed(PAD_ELEMENT) || touchAttacks.includes("element")) {
+      store.cycleElement();
+    }
 
     // Kai/Jax tag: swap the active brother (short invulnerability on tag-in).
-    if ((justPressed("KeyT") || padJustPressed(PAD_TAG) || touchAttacks.includes("tag")) && duo.tag()) {
+    if ((justPressed("KeyT") || justPressed("KeyQ") || padJustPressed(PAD_TAG) || touchAttacks.includes("tag")) && store.switchLeadHero()) {
       store.setInvulnTimer(Math.max(p.invulnTimer, TAG_INVULN_SEC));
     }
 
-    // Overhead counter: answers an enemy wind-up; may cancel the player's own attack.
-    if (justPressed("KeyF") || padJustPressed(PAD_COUNTER) || touchAttacks.includes("counter")) {
+    // Overhead counter: answers an enemy wind-up via unified duoRuntime; may cancel the player's own attack.
+    if (justPressed("KeyF") || padJustPressed(PAD_COUNTER) || touchAttacks.includes("counter") || touchAttacks.includes("parry")) {
       const counter = executeCounter();
       if (counter.verdict === "success") {
         if (p.combatState === CombatState.ATTACKING) store.clearAttack();
@@ -297,17 +332,21 @@ export default function AdventurePlayerController() {
       if (currentMove && currentMove.cancelAt > 0) {
         const timing = getMoveFrameTime(currentMove);
         const elapsed = timing.totalTime - attackTimerRef.current;
-        if (elapsed >= timing.cancelTime && (justPressed("KeyJ") || justPressed("KeyX") || padJustPressed(2) || touchAttacks.includes("attack"))) {
+        const lightChainPressed = justPressed("KeyJ") || justPressed("KeyX") || padJustPressed(2) || touchAttacks.includes("attack");
+        const heavyChainPressed = justPressed("KeyK") || justPressed("KeyZ") || padJustPressed(3) || touchAttacks.includes("heavy");
+        const uppercutChainPressed = justPressed("KeyU") || touchAttacks.includes("uppercut");
+        if (elapsed >= timing.cancelTime && (lightChainPressed || heavyChainPressed || uppercutChainPressed)) {
           const nextStep = p.comboStep + 1;
-          const moveKey = `light${nextStep + 1}`;
-          const decision = nextStep < COMBO_CONFIG.maxChain && MOVES[moveKey]
+          const moveKey = (heavyChainPressed ? "heavy" : uppercutChainPressed ? "uppercut" : `light${nextStep + 1}`) as keyof typeof MOVES;
+          const routeAllowed = (heavyChainPressed || uppercutChainPressed) ? p.comboStep >= 1 : true;
+          const decision = nextStep < COMBO_CONFIG.maxChain && routeAllowed && MOVES[moveKey]
             ? evaluateCancelTransition({
                 currentMove: p.attackType as keyof typeof MOVES,
                 elapsedSeconds: elapsed, attacking: p.combatState === CombatState.ATTACKING,
                 dodging: false,
                 guardBroken: false, hitstun: false,
                 stamina: p.stamina,
-              }, moveKey as keyof typeof MOVES)
+              }, moveKey)
             : { allowed: false as const };
           if (decision.allowed && store.useStamina(MOVES[moveKey].staminaCost)) {
             const move = MOVES[moveKey];
@@ -343,6 +382,7 @@ export default function AdventurePlayerController() {
     let attackInput: string | null = null;
     if (justPressed("KeyJ") || justPressed("KeyX") || padJustPressed(2) || touchAttacks.includes("attack")) attackInput = "light1";
     else if (justPressed("KeyK") || justPressed("KeyZ") || padJustPressed(3) || touchAttacks.includes("heavy")) attackInput = "heavy";
+    else if (justPressed("KeyU") || touchAttacks.includes("uppercut")) attackInput = "uppercut";
     else if (justPressed("KeyL") || justPressed("KeyC") || padJustPressed(1) || touchAttacks.includes("skill")) attackInput = "skill";
 
     if (attackInput && !exhausted) {

@@ -1,21 +1,23 @@
 import { create } from "zustand";
 
+export type TouchAction = "attack" | "heavy" | "skill" | "dodge" | "uppercut" | "counter" | "tag" | "element" | "parry" | "pizza" | "finisher";
+
 interface TouchInputState {
   joystickX: number;
   joystickY: number;
   isJoystickActive: boolean;
   isTouchDevice: boolean;
 
-  pendingAttacks: string[];
+  pendingAttacks: TouchAction[];
 
   setJoystick: (x: number, y: number, active: boolean) => void;
   releaseJoystick: () => void;
-  queueAttack: (type: string) => void;
-  consumeAttacks: () => string[];
+  queueAttack: (type: TouchAction) => void;
+  consumeAttacks: () => TouchAction[];
   setIsTouchDevice: (val: boolean) => void;
 }
 
-const MAX_PENDING_TOUCH_ACTIONS = 4;
+const MAX_PENDING_TOUCH_ACTIONS = 8;
 
 export const useTouchInput = create<TouchInputState>((set, get) => ({
   joystickX: 0,

@@ -106,7 +106,7 @@ function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; e
       {/* Attack telegraph warning — enemy is winding up */}
       {isTelegraphing && (
         <div className="text-[11px] font-black uppercase tracking-widest text-amber-300 animate-pulse">
-          ⚡ Incoming — dodge! <span className="text-cyan-200">or counter</span>
+          ⚡ Incoming — dodge! <span className="block text-center">F / L1 counter or Space dodge</span>
         </div>
       )}
       <div
@@ -261,6 +261,12 @@ export default function AdventureHUD() {
   const trainingSession = useRunner((s) => s.trainingSession);
   const selectedCharacter = useRunner((s) => s.selectedCharacter);
   const isPaused = useAdventure((s) => s.isPaused);
+  const duoEnabled = useAdventure((s) => s.duoEnabled);
+  const duoBanter = useAdventure((s) => s.duoBanter);
+  const duoBanterTimer = useAdventure((s) => s.duoBanterTimer);
+  const nearbyPizzaId = useAdventure((s) => s.nearbyPizzaId);
+  const parryWindowTimer = useAdventure((s) => s.parryWindowTimer);
+  const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
   const [showMoves, setShowMoves] = useState(trainingSession);
   const [touchCapable] = useState(() => isTouchDevice());
 
@@ -294,7 +300,7 @@ export default function AdventureHUD() {
   useEffect(() => {
     if (!isPaused) return;
     const handlePausedKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "KeyQ") {
+      if (e.code === "KeyQ" || e.code === "Backspace") {
         e.preventDefault();
         e.stopPropagation();
         hardQuitAdventureSession();
@@ -308,7 +314,7 @@ export default function AdventureHUD() {
   const lastReward = useMissions((s) => s.lastReward);
 
   const aliveEnemies = enemies.filter((e) => !e.isDead).length;
-  const activeFighter = getFighterById(selectedCharacter || "kai-jax");
+  const activeFighter = getFighterById(duoEnabled ? player.fighterId : selectedCharacter || player.fighterId || "kai-jax");
   const heroName = activeFighter?.displayName || "KAI-JAX";
 
   if (isPaused) {
@@ -341,7 +347,7 @@ export default function AdventureHUD() {
               Force Quit to Hub
             </button>
             <p className="text-xs text-slate-400 max-w-xs mx-auto">
-              Press Q here if the button refuses to behave.
+              Press Q or Backspace here if the button refuses to behave.
             </p>
           </div>
         </div>
@@ -500,14 +506,33 @@ export default function AdventureHUD() {
       <AutoTargetIndicator targetId={player.autoTargetId} enemies={enemies} />
       <DuoCombatHUD showKeys={!touchCapable} />
 
+      {duoEnabled && nearbyPizzaId && (
+        <div data-testid="pizza-pickup-prompt" className="absolute left-1/2 top-[12rem] -translate-x-1/2 rounded-full border border-amber-300/70 bg-black/80 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">
+          P · GRAB HOT PIZZA SLICE
+        </div>
+      )}
+      {parryWindowTimer > 0 && (
+        <div data-testid="parry-window-prompt" className="absolute left-1/2 top-[14rem] -translate-x-1/2 rounded-full border border-red-400/80 bg-black/85 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-red-200 animate-pulse">
+          COUNTER WINDOW · STRIKE NOW
+        </div>
+      )}
+      {duoFinisherTimer > 0 && (
+        <div data-testid="duo-finisher-prompt" className="absolute left-1/2 top-[14rem] -translate-x-1/2 rounded-full border border-amber-300/90 bg-black/90 px-5 py-2 text-xs font-black uppercase tracking-[0.25em] text-amber-100">
+          DOUBLE DOWN
+        </div>
+      )}
+      {duoEnabled && duoBanter && duoBanterTimer > 0 && (
+        <div data-testid="duo-banter-subtitle" aria-live="polite" className="absolute left-1/2 bottom-[5.5rem] -translate-x-1/2 rounded-lg border border-[#c69b55]/60 bg-black/85 px-5 py-2 text-center text-[11px] font-black uppercase tracking-[0.12em] text-[#f7e7c1] shadow-[0_0_24px_rgba(198,155,85,.22)]">
+          {duoBanter}
+        </div>
+      )}
+
       {!touchCapable && (
         <div className="absolute bottom-4 left-0 right-0 text-center">
           <div className="kj-vision-hud inline-flex gap-3 px-4 py-1.5 text-[#8f8371] text-[10px] uppercase tracking-[0.12em] opacity-80">
             <span>WASD move</span>
             <span className="text-slate-600">|</span>
-            <span>J attack</span>
-            <span className="text-slate-600">|</span>
-            <span>K heavy</span>
+            <span>J·K·U combo &amp; uppercut</span>
             <span className="text-slate-600">|</span>
             <span>L skill</span>
             <span className="text-slate-600">|</span>
@@ -515,11 +540,13 @@ export default function AdventureHUD() {
             <span className="text-slate-600">|</span>
             <span>F counter</span>
             <span className="text-slate-600">|</span>
-            <span>T tag</span>
+            <span>T/Q tag</span>
             <span className="text-slate-600">|</span>
-            <span>1-4 / G element</span>
+            <span>1-4/G element</span>
             <span className="text-slate-600">|</span>
             <span>R finisher</span>
+            <span className="text-slate-600">|</span>
+            <span>P pizza</span>
             <span className="text-slate-600">|</span>
             <span>Esc pause</span>
           </div>

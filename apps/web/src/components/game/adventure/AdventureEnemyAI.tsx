@@ -8,6 +8,7 @@ import { useAudio, isStatueFighter } from "../../../lib/stores/useAudio";
 import { ENEMY_TIERS } from "../../../game/tuning/enemyTuning";
 import { civilianPursuitStep } from "../../../lib/civilianPursuit";
 import { retreatMovementStep } from "../../../lib/enemyMovement";
+import { stepAirborne } from "../../../game/combat/airborneJuggle";
 import {
   findLimbs,
   captureBaseRotations,
@@ -267,9 +268,9 @@ export default function AdventureEnemyAI() {
   const recoveryTimers = useRef<Record<string, number>>({});
 
   useFrame((_, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
     const adv = useAdventure.getState();
-    if (adv.isPaused) return;
+    if (adv.isPaused || adv.encounterDamageHandler) return;
+    const delta = Math.min(rawDelta, 0.05) * adv.player.timeScale;
 
     const { player, enemies } = adv;
     const liveIds = new Set(enemies.map((enemy) => enemy.id));
@@ -290,6 +291,33 @@ export default function AdventureEnemyAI() {
       }
 
       recoveryTimers.current[enemy.id] = Math.max(0, (recoveryTimers.current[enemy.id] || 0) - delta);
+
+      if (enemy.airborneVelocityY !== undefined) {
+        const step = stepAirborne({
+          posX: enemy.posX,
+          posY: enemy.posY,
+          posZ: enemy.posZ,
+          velocityX: enemy.airborneVelocityX ?? 0,
+          velocityY: enemy.airborneVelocityY,
+          velocityZ: enemy.airborneVelocityZ ?? 0,
+          stunTimer: enemy.stunTimer,
+        }, delta);
+        useAdventure.setState((state) => ({
+          enemies: state.enemies.map((current) => current.id === enemy.id ? {
+            ...current,
+            posX: step.motion.posX,
+            posY: step.motion.posY,
+            posZ: step.motion.posZ,
+            airborneVelocityX: step.grounded ? undefined : step.motion.velocityX,
+            airborneVelocityY: step.grounded ? undefined : step.motion.velocityY,
+            airborneVelocityZ: step.grounded ? undefined : step.motion.velocityZ,
+            stunTimer: step.motion.stunTimer,
+            aiState: step.grounded && step.motion.stunTimer <= 0 ? "chase" : "stun",
+            isAttacking: false,
+          } : current),
+        }));
+        return;
+      }
 
       if (enemy.stunTimer > 0) {
         delete attackStateTimers.current[enemy.id];
@@ -387,6 +415,11 @@ export default function AdventureEnemyAI() {
             adv.setEnemyAttacking(enemy.id, false);
             adv.setEnemyAIState(enemy.id, "chase");
             recoveryTimers.current[enemy.id] = ATTACK_RECOVERY_SEC * 0.75;
+            activeThreats = Math.max(0, activeThreats - 1);
+            return;
+          }
+
+          if (adv.resolveParry(enemy.id, tierConfig.attackRange + 0.35)) {
             activeThreats = Math.max(0, activeThreats - 1);
             return;
           }

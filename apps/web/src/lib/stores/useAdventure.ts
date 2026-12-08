@@ -3,6 +3,20 @@ import { CombatState } from "../../game/combat/stateEnums";
 import { MISSION6_ID, freshMission6Memories, isMemoryInRange, unlockMission6Memories, type TrappedMemory } from "../mission6";
 import { STAMINA_CONFIG } from "../../game/tuning/adventureTuning";
 import type { CampaignNodeId } from "./useRunner";
+import {
+  addDuoMeter as clampDuoMeter,
+  DUO_FINISHER_COST,
+  DUO_METER_PER_COUNTER,
+  DUO_METER_PER_PIZZA,
+  ELEMENTAL_COMBAT_PROFILES,
+  nextElementalForce,
+  resolveDuoPair,
+  isTargetInFrontArc,
+  type DuoHeroId,
+  type ElementalForce,
+} from "../../game/combat/duoCombat";
+import { useDuoCombat } from "./useDuoCombat";
+import { launchAirborne } from "../../game/combat/airborneJuggle";
 
 export interface AdventurePlayerState {
   fighterId: string;
@@ -22,7 +36,7 @@ export interface AdventurePlayerState {
   maxStamina: number;
   combo: number;
   isAttacking: boolean;
-  attackType: "light1" | "light2" | "light3" | "heavy" | "skill" | "punch" | "kick" | "special" | "ultimate" | null;
+  attackType: "light1" | "light2" | "light3" | "heavy" | "uppercut" | "skill" | "punch" | "kick" | "special" | "ultimate" | null;
   attackCooldown: number;
   attackTimer: number;
 
@@ -61,6 +75,9 @@ export interface AdventureEnemy {
   patrolTargetX: number;
   patrolTargetZ: number;
   stunTimer: number;
+  airborneVelocityX?: number;
+  airborneVelocityY?: number;
+  airborneVelocityZ?: number;
 }
 
 export interface DedicatedCivilian {
@@ -99,7 +116,21 @@ interface AdventureState {
   player: AdventurePlayerState;
   enemies: AdventureEnemy[];
   /** Scripted encounter damage authority; rendering snapshots are not simulation. */
-  encounterDamageHandler: ((id: string, amount: number, heavy: boolean) => void) | null;
+  encounterDamageHandler: ((id: string, amount: number, heavy: boolean) => number) | null;
+  encounterLaunchHandler: ((id: string, directionX: number, directionZ: number, verticalVelocity: number, horizontalSpeed: number) => void) | null;
+  duoEnabled: boolean;
+  partnerHero: DuoHeroId;
+  duoMeter: number;
+  activeElement: ElementalForce;
+  collectedPizzaIds: string[];
+  nearbyPizzaId: string | null;
+  duoBanter: string | null;
+  duoBanterTimer: number;
+  parryWindowTimer: number;
+  tagSwitchCooldown: number;
+  tagSwitchTimer: number;
+  duoFinisherTimer: number;
+  duoFinisherTargetId: string | null;
   missionId: string | null;
   arenaId: string;
   waveCount: number;
@@ -139,9 +170,20 @@ interface AdventureState {
   triggerScreenShake: (intensity: number) => void;
   triggerTimeScale: (scale: number, duration: number) => void;
   triggerImpactFlash: (color: string) => void;
+  addDuoMeter: (amount: number) => void;
+  switchLeadHero: () => boolean;
+  cycleElement: () => ElementalForce;
+  setDuoBanter: (message: string | null, duration?: number) => void;
+  advanceDuoTimers: (delta: number) => void;
+  setNearbyPizza: (id: string | null) => void;
+  collectPizzaSlice: (id: string) => boolean;
+  startParryWindow: () => boolean;
+  resolveParry: (enemyId: string, maxDistance: number) => boolean;
+  executeDuoFinisher: (targetId: string) => boolean;
 
   spawnEnemies: (enemies: AdventureEnemy[]) => void;
-  damageEnemy: (id: string, amount: number, heavy?: boolean) => void;
+  damageEnemy: (id: string, amount: number, heavy?: boolean) => number;
+  launchEnemy: (id: string, directionX: number, directionZ: number, verticalVelocity?: number, horizontalSpeed?: number) => void;
   setEnemyAggro: (id: string, aggro: boolean) => void;
   setEnemyPos: (id: string, x: number, y: number, z: number) => void;
   setEnemyAttacking: (id: string, attacking: boolean) => void;
@@ -200,6 +242,20 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   player: { ...defaultPlayer },
   enemies: [],
   encounterDamageHandler: null,
+  encounterLaunchHandler: null,
+  duoEnabled: false,
+  partnerHero: "jax",
+  duoMeter: 0,
+  activeElement: "pyraxis",
+  collectedPizzaIds: [],
+  nearbyPizzaId: null,
+  duoBanter: null,
+  duoBanterTimer: 0,
+  parryWindowTimer: 0,
+  tagSwitchCooldown: 0,
+  tagSwitchTimer: 0,
+  duoFinisherTimer: 0,
+  duoFinisherTargetId: null,
   missionId: null,
   objectives: freshObjectives(null),
   damageCivilian: (id, amount) => set(s => ({
@@ -387,18 +443,187 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     }, 150);
   },
 
+  addDuoMeter: (amount) => set((s) => {
+    if (!s.duoEnabled) return s;
+    const meter = useDuoCombat.getState().addMeter(amount);
+    return { duoMeter: meter };
+  }),
+
+  switchLeadHero: () => {
+    const s = get();
+    if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
+        s.tagSwitchCooldown > 0 || s.duoFinisherTimer > 0) return false;
+    const current = s.player.fighterId === "jax" ? "jax" : "kai";
+    const next = s.partnerHero;
+    useDuoCombat.getState().setPartner(next);
+    set({
+      player: { ...s.player, fighterId: next, isAttacking: false, attackType: null, combatState: CombatState.FREE },
+      partnerHero: current,
+      tagSwitchCooldown: 0.48,
+      tagSwitchTimer: 0.34,
+      duoBanter: next === "jax"
+        ? "JAX: My turn. Try not to fall behind."
+        : "KAI: Stay close. I have the opening.",
+      duoBanterTimer: 2.6,
+    });
+    get().triggerImpactFlash(ELEMENTAL_COMBAT_PROFILES[s.activeElement].color);
+    return true;
+  },
+
+  cycleElement: () => {
+    const s = get();
+    if (!s.duoEnabled || s.isPaused || s.player.health <= 0) return s.activeElement;
+    const next = nextElementalForce(useDuoCombat.getState().element);
+    useDuoCombat.getState().setElement(next);
+    set({
+      activeElement: next,
+      duoBanter: ELEMENTAL_COMBAT_PROFILES[next].label + " — " + ELEMENTAL_COMBAT_PROFILES[next].title,
+      duoBanterTimer: 1.6,
+    });
+    get().triggerImpactFlash(ELEMENTAL_COMBAT_PROFILES[next].color);
+    return next;
+  },
+
+  setDuoBanter: (message, duration = 2.8) => set({
+    duoBanter: message,
+    duoBanterTimer: message ? Math.max(0, duration) : 0,
+  }),
+
+  advanceDuoTimers: (delta) => {
+    const dt = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.05) : 0;
+    if (dt === 0) return;
+    useDuoCombat.getState().tick(dt);
+    const duoState = useDuoCombat.getState();
+    set((s) => {
+      const duoBanterTimer = Math.max(0, s.duoBanterTimer - dt);
+      const duoFinisherTimer = Math.max(0, s.duoFinisherTimer - dt);
+      return {
+        activeElement: duoState.element,
+        duoMeter: duoState.meter,
+        duoBanterTimer,
+        duoBanter: duoBanterTimer <= 0 ? null : s.duoBanter,
+        parryWindowTimer: Math.max(0, s.parryWindowTimer - dt),
+        tagSwitchCooldown: Math.max(0, s.tagSwitchCooldown - dt),
+        tagSwitchTimer: Math.max(0, s.tagSwitchTimer - dt),
+        duoFinisherTimer,
+        duoFinisherTargetId: duoFinisherTimer <= 0 ? null : s.duoFinisherTargetId,
+      };
+    });
+  },
+
+  setNearbyPizza: (id) => set((s) => ({
+    nearbyPizzaId: id && !s.collectedPizzaIds.includes(id) ? id : null,
+  })),
+
+  collectPizzaSlice: (id) => {
+    const s = get();
+    if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
+        s.nearbyPizzaId !== id || s.collectedPizzaIds.includes(id)) return false;
+    const banter = s.player.fighterId === "jax"
+      ? "KAI: You said you were saving that for me."
+      : "JAX: Hot slice. Cold enemies. Perfect.";
+    const nextMeter = useDuoCombat.getState().addMeter(DUO_METER_PER_PIZZA);
+    set((current) => ({
+      player: { ...current.player, health: Math.min(current.player.maxHealth, current.player.health + 25) },
+      duoMeter: nextMeter,
+      collectedPizzaIds: [...current.collectedPizzaIds, id],
+      nearbyPizzaId: null,
+      duoBanter: banter,
+      duoBanterTimer: 3.1,
+    }));
+    return true;
+  },
+
+  startParryWindow: () => {
+    const s = get();
+    if (s.isPaused || s.player.health <= 0 || s.parryWindowTimer > 0) return false;
+    const inFront = s.enemies.some((enemy) =>
+      !enemy.isDead &&
+      (enemy.aiState === "telegraph" || enemy.aiState === "attack") &&
+      isTargetInFrontArc(s.player, enemy, 6.2),
+    );
+    if (!inFront) {
+      get().setDuoBanter("WAIT FOR THE RED / GOLD TELEGRAPH", 1.15);
+      return false;
+    }
+    const profile = ELEMENTAL_COMBAT_PROFILES[s.activeElement];
+    set({ parryWindowTimer: 0.24 + profile.parryWindowBonusSeconds });
+    return true;
+  },
+
+  resolveParry: (enemyId, maxDistance) => {
+    const s = get();
+    const target = s.enemies.find((enemy) => enemy.id === enemyId && !enemy.isDead);
+    if (!target || s.parryWindowTimer <= 0 ||
+        (target.aiState !== "telegraph" && target.aiState !== "attack") ||
+        !isTargetInFrontArc(s.player, target, maxDistance)) return false;
+    const profile = ELEMENTAL_COMBAT_PROFILES[s.activeElement];
+    const applied = s.damageEnemy(enemyId, 13 * profile.damageMultiplier, true);
+    if (applied <= 0) return false;
+    set((current) => ({
+      parryWindowTimer: 0,
+      enemies: current.encounterDamageHandler ? current.enemies : current.enemies.map((enemy) =>
+        enemy.id === enemyId && !enemy.isDead
+          ? { ...enemy, aiState: "stun" as EnemyAIState, isAttacking: false, telegraphTimer: 0, stunTimer: Math.max(enemy.stunTimer, 0.82) }
+          : enemy,
+      ),
+      duoBanter: current.player.fighterId === "jax"
+        ? "KAI: Good read. Now punish."
+        : "JAX: He announced that punch three business days ago.",
+      duoBanterTimer: 2.8,
+    }));
+    get().addDuoMeter(DUO_METER_PER_COUNTER * profile.duoMeterMultiplier);
+    get().triggerTimeScale(0.24, 0.2);
+    get().triggerScreenShake(0.72);
+    get().triggerImpactFlash(profile.color);
+    return true;
+  },
+
+  executeDuoFinisher: (targetId) => {
+    const s = get();
+    const duoState = useDuoCombat.getState();
+    if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
+        duoState.meter < DUO_FINISHER_COST || s.duoFinisherTimer > 0) return false;
+    const target = s.enemies.find((enemy) => enemy.id === targetId && !enemy.isDead);
+    if (!target || Math.hypot(target.posX - s.player.posX, target.posZ - s.player.posZ) > 8) return false;
+    if (!useDuoCombat.getState().finisher()) return false;
+    const profile = ELEMENTAL_COMBAT_PROFILES[duoState.element];
+    const applied = s.damageEnemy(targetId, 42 * profile.damageMultiplier, true);
+    if (applied <= 0) return false;
+    set((current) => ({
+      duoMeter: useDuoCombat.getState().meter,
+      duoFinisherTimer: 0.92,
+      duoFinisherTargetId: targetId,
+      enemies: current.encounterDamageHandler ? current.enemies : current.enemies.map((enemy) =>
+        enemy.id === targetId && !enemy.isDead
+          ? { ...enemy, aiState: "stun" as EnemyAIState, isAttacking: false, stunTimer: Math.max(enemy.stunTimer, 0.92) }
+          : enemy,
+      ),
+      duoBanter: "KAI + JAX: DOUBLE DOWN!",
+      duoBanterTimer: 3.2,
+    }));
+    get().triggerTimeScale(0.22, 0.26);
+    get().triggerScreenShake(0.95);
+    get().triggerImpactFlash(profile.color);
+    return true;
+  },
+
   spawnEnemies: (enemies) => set({ enemies }),
 
   damageEnemy: (id, amount, heavy = false) => {
+    if (!Number.isFinite(amount) || amount <= 0) return 0;
     const handler = get().encounterDamageHandler;
-    if (handler) { handler(id, amount, heavy); return; }
+    if (handler) return handler(id, amount, heavy);
+    let applied = 0;
     set((s) => {
       const target = s.enemies.find(e => e.id === id && !e.isDead);
-      const isStalkerIntercept = s.objectives.status === "ACTIVE" && s.missionId === "story_act1_m4" && target?.fighterId === "void-stalker";
+      if (!target) return s;
+      const isStalkerIntercept = s.objectives.status === "ACTIVE" && s.missionId === "story_act1_m4" && target.fighterId === "void-stalker";
       const floorHp = isStalkerIntercept ? Math.max(1, target.maxHealth * 0.1) : 0;
-      const targetHp = target ? Math.max(floorHp, target.health - Math.max(0, amount)) : null;
+      const targetHp = Math.max(floorHp, target.health - amount);
+      applied = Math.max(0, target.health - targetHp);
       const enemies = s.enemies.map((e) => {
-        if (e.id !== id || e.isDead || targetHp === null) return e;
+        if (e.id !== id || e.isDead) return e;
         return {
           ...e,
           health: targetHp,
@@ -408,7 +633,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
         };
       });
       const milestones = { ...s.objectives.milestones };
-      if (s.objectives.status === "ACTIVE" && target && targetHp !== null) {
+      if (s.objectives.status === "ACTIVE") {
         if (s.missionId === "story_act1_m4" && target.fighterId === "void-stalker" && targetHp <= target.maxHealth * 0.1) {
           milestones.stalkerIntercepted = true;
         }
@@ -416,7 +641,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
           milestones.generalDefeated = true;
         }
       }
-      const enemiesDefeated = target && targetHp === 0 && target.health > 0
+      const enemiesDefeated = targetHp === 0 && target.health > 0
         ? s.enemiesDefeated + 1 : s.enemiesDefeated;
       const memoryRescues = s.missionId === MISSION6_ID
         ? unlockMission6Memories(s.objectives.memoryRescues, enemiesDefeated)
@@ -427,6 +652,38 @@ export const useAdventure = create<AdventureState>((set, get) => ({
         objectives: { ...s.objectives, milestones, memoryRescues },
       };
     });
+    return applied;
+  },
+
+  launchEnemy: (id, directionX, directionZ, verticalVelocity = 6.2, horizontalSpeed = 2.2) => {
+    const handler = get().encounterLaunchHandler;
+    if (handler) handler(id, directionX, directionZ, verticalVelocity, horizontalSpeed);
+    set((s) => ({
+    enemies: s.enemies.map((enemy) => {
+      if (enemy.id !== id || enemy.isDead) return enemy;
+      const motion = launchAirborne({
+        posX: enemy.posX,
+        posY: enemy.posY,
+        posZ: enemy.posZ,
+        velocityX: enemy.airborneVelocityX ?? 0,
+        velocityY: enemy.airborneVelocityY ?? 0,
+        velocityZ: enemy.airborneVelocityZ ?? 0,
+        stunTimer: enemy.stunTimer,
+      }, directionX, directionZ, verticalVelocity, horizontalSpeed);
+      return {
+        ...enemy,
+        posX: motion.posX,
+        posY: motion.posY,
+        posZ: motion.posZ,
+        airborneVelocityX: motion.velocityX,
+        airborneVelocityY: motion.velocityY,
+        airborneVelocityZ: motion.velocityZ,
+        stunTimer: motion.stunTimer,
+        aiState: "stun" as EnemyAIState,
+        isAttacking: false,
+      };
+    }),
+  }));
   },
 
   setEnemyAggro: (id, aggro) =>
@@ -474,11 +731,27 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   removeEnemy: (id) =>
     set((s) => ({ enemies: s.enemies.filter((e) => e.id !== id) })),
 
-  initAdventure: (characterId, missionId, arenaId) =>
+  initAdventure: (characterId, missionId, arenaId) => {
+    const duo = resolveDuoPair(characterId);
+    useDuoCombat.getState().reset(duo.leadHero === "jax" ? "jax" : "kai");
     set({
-      player: { ...defaultPlayer, fighterId: characterId },
+      player: { ...defaultPlayer, fighterId: duo.leadHero },
       enemies: [],
       encounterDamageHandler: null,
+      encounterLaunchHandler: null,
+      duoEnabled: duo.enabled,
+      partnerHero: duo.partnerHero,
+      duoMeter: useDuoCombat.getState().meter,
+      activeElement: useDuoCombat.getState().element,
+      collectedPizzaIds: [],
+      nearbyPizzaId: null,
+      duoBanter: null,
+      duoBanterTimer: 0,
+      parryWindowTimer: 0,
+      tagSwitchCooldown: 0,
+      tagSwitchTimer: 0,
+      duoFinisherTimer: 0,
+      duoFinisherTargetId: null,
       missionId,
       objectives: freshObjectives(missionId),
       arenaId,
@@ -490,14 +763,31 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       encounterIndex: 0,
       districtCompleted: false,
       checkpointBetweenEncounters: true,
-    }),
+    });
+  },
 
   startDistrictRoam: (districtId, characterId) => {
     const sid = get().roamSessionId + 1;
+    const duo = resolveDuoPair(characterId);
+    useDuoCombat.getState().reset(duo.leadHero === "jax" ? "jax" : "kai");
     set({
-      player: { ...defaultPlayer, fighterId: characterId },
+      player: { ...defaultPlayer, fighterId: duo.leadHero },
       enemies: [],
       encounterDamageHandler: null,
+      encounterLaunchHandler: null,
+      duoEnabled: duo.enabled,
+      partnerHero: duo.partnerHero,
+      duoMeter: useDuoCombat.getState().meter,
+      activeElement: useDuoCombat.getState().element,
+      collectedPizzaIds: [],
+      nearbyPizzaId: null,
+      duoBanter: null,
+      duoBanterTimer: 0,
+      parryWindowTimer: 0,
+      tagSwitchCooldown: 0,
+      tagSwitchTimer: 0,
+      duoFinisherTimer: 0,
+      duoFinisherTargetId: null,
       missionId: null,
       objectives: freshObjectives(null),
       arenaId: `roam-${districtId}`,
@@ -531,11 +821,26 @@ export const useAdventure = create<AdventureState>((set, get) => ({
 
   togglePause: () => set((s) => ({ isPaused: !s.isPaused })),
 
-  reset: () =>
+  reset: () => {
+    useDuoCombat.getState().reset("kai");
     set({
       player: { ...defaultPlayer },
       enemies: [],
       encounterDamageHandler: null,
+      encounterLaunchHandler: null,
+      duoEnabled: false,
+      partnerHero: "jax",
+      duoMeter: 0,
+      activeElement: useDuoCombat.getState().element,
+      collectedPizzaIds: [],
+      nearbyPizzaId: null,
+      duoBanter: null,
+      duoBanterTimer: 0,
+      parryWindowTimer: 0,
+      tagSwitchCooldown: 0,
+      tagSwitchTimer: 0,
+      duoFinisherTimer: 0,
+      duoFinisherTargetId: null,
       missionId: null,
       objectives: freshObjectives(null),
       arenaId: "open-world",
@@ -547,12 +852,25 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       encounterIndex: 0,
       districtCompleted: false,
       checkpointBetweenEncounters: true,
-    }),
+    });
+  },
   retryMission: () => {
     const state = get();
+    useDuoCombat.getState().reset(state.player.fighterId === "jax" ? "jax" : "kai");
     set({
       player: { ...defaultPlayer, fighterId: state.player.fighterId },
       enemies: [],
+      duoMeter: 0,
+      activeElement: useDuoCombat.getState().element,
+      collectedPizzaIds: [],
+      nearbyPizzaId: null,
+      duoBanter: null,
+      duoBanterTimer: 0,
+      parryWindowTimer: 0,
+      tagSwitchCooldown: 0,
+      tagSwitchTimer: 0,
+      duoFinisherTimer: 0,
+      duoFinisherTargetId: null,
       objectives: freshObjectives(state.missionId),
       waveCount: 1,
       enemiesDefeated: 0,

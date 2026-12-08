@@ -153,7 +153,8 @@ export default function OptimizedBeastModel({
         (attackType === 'punch' ||
           attackType === 'light1' ||
           attackType === 'light2' ||
-          attackType === 'light3') &&
+          attackType === 'light3' ||
+          attackType === 'uppercut') &&
         animationPaths?.punch
       ) {
         paths.push(...animationPaths.punch);
@@ -768,10 +769,12 @@ export default function OptimizedBeastModel({
     const authoredAttackPattern =
       attackType === 'kick' || attackType === 'heavy'
         ? /kick|heavy/i
-        : attackType === 'special' || attackType === 'skill'
+        : attackType === 'uppercut'
+          ? /uppercut|rising|launcher|attack_3/i
+          : attackType === 'special' || attackType === 'skill'
           ? /special|skill|slash|strike/i
           : attackType === 'ultimate'
-            ? /ultimate|super|finisher/i
+            ? /ultimate|super|finisher|roar/i
             : /punch|jab|light|attack/i;
     const hasStateClip = isAttacking
       ? available.some(n => authoredAttackPattern.test(n))
