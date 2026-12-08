@@ -12,6 +12,7 @@ import { useState, useEffect } from "react";
 import { isTouchDevice } from "../../../lib/touchUtils";
 import { MISSION6_ID, isMemoryInRange, findRecoverableMemory } from "../../../lib/mission6";
 import DuoCombatHUD from "./DuoCombatHUD";
+import { bindAdventurePauseKeyboard } from "../../../game/combat/adventurePauseInput";
 
 function HealthBar({
   current,
@@ -269,6 +270,8 @@ export default function AdventureHUD() {
   const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
   const [showMoves, setShowMoves] = useState(trainingSession);
   const [touchCapable] = useState(() => isTouchDevice());
+
+  useEffect(() => bindAdventurePauseKeyboard(window), []);
 
   useEffect(() => {
     const handleRescue = (event: KeyboardEvent) => {

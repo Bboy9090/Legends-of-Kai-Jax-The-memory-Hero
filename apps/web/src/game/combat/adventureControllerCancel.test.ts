@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CombatState } from './stateEnums';
 import { getMoveFrameTime } from './frameTiming';
 import { MOVES } from './moveData';
+import { bindAdventurePauseKeyboard } from './adventurePauseInput';
 
 let frame: ((state: any, delta: number) => void) | undefined;
 let cleanup: (() => void) | undefined;
+let pauseCleanup: (() => void) | undefined;
 vi.mock('@react-three/fiber', () => ({ useFrame: (fn: typeof frame) => { frame = fn; } }));
 vi.mock('react', () => ({
   useRef: (value: unknown) => ({ current: value }),
@@ -31,15 +33,17 @@ beforeEach(() => {
   useAdventure.setState({ ...initial, isPaused: false, enemies: [], player: { ...initial.player, stamina: 0, combatState: CombatState.FREE, timeScale: 1 } });
   useTouchInput.setState({ ...touchInitial, pendingAttacks: [] });
   frame = undefined; cleanup = undefined;
+  pauseCleanup = bindAdventurePauseKeyboard(win);
   AdventurePlayerController();
 });
-afterEach(() => { cleanup?.(); useAdventure.setState(initial, true); useTouchInput.setState(touchInitial, true); });
+afterEach(() => { pauseCleanup?.(); cleanup?.(); useAdventure.setState(initial, true); useTouchInput.setState(touchInitial, true); });
 
 describe('adventure live controller cancel gates', () => {
-  it('keeps Escape edge handling live while paused so the same controller can resume', () => {
+  it('keeps HUD keyboard pause and resume live without a render frame', () => {
     expect(useAdventure.getState().isPaused).toBe(false);
 
     press('Escape');
+    expect(useAdventure.getState().isPaused).toBe(true);
     frame?.(camera, 0.001);
     expect(useAdventure.getState().isPaused).toBe(true);
 
@@ -48,7 +52,36 @@ describe('adventure live controller cancel gates', () => {
     expect(useAdventure.getState().isPaused).toBe(true);
 
     press('Escape');
+    expect(useAdventure.getState().isPaused).toBe(false);
     frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(false);
+  });
+
+  it('does not repeat-toggle and reserves P for nearby pizza during live play', () => {
+    useAdventure.setState({ nearbyPizzaId: 'pizza-test' });
+    press('KeyP');
+    expect(useAdventure.getState().isPaused).toBe(false);
+    press('Escape');
+    expect(useAdventure.getState().isPaused).toBe(true);
+    const repeated = new Event('keydown');
+    Object.defineProperties(repeated, { code: { value: 'Escape' }, repeat: { value: true } });
+    window.dispatchEvent(repeated);
+    expect(useAdventure.getState().isPaused).toBe(true);
+    press('KeyP');
+    expect(useAdventure.getState().isPaused).toBe(false);
+  });
+
+  it('gamepad Start remains usable to pause and resume', () => {
+    let held = false;
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+      getGamepads: () => [{ connected: true, buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: i === 9 && held })), axes: [0, 0] }],
+    } });
+    held = true; frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(true);
+    frame?.(camera, 0.001);
+    expect(useAdventure.getState().isPaused).toBe(true);
+    held = false; frame?.(camera, 0.001);
+    held = true; frame?.(camera, 0.001);
     expect(useAdventure.getState().isPaused).toBe(false);
   });
 

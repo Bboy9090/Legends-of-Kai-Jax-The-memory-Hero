@@ -23,6 +23,13 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
   - **Exactly 3 physical/translucent tails** (Ember Memory, Storm Current, Memory Weave).
   - **Nine Energy Domains** are a **progression system**, **NOT** nine tails. Older `KAI_JAX_VISUAL_GUIDE.md` / hedgehog / nine-tail phrasing must **never** override Beast-Kin canon.
 
+## Active PR #481 — QA evidence
+
+- Original exact head `52b270dc`: combat release certification passed, but runtime smoke failed on Training Escape resume (16/17 browser cases passed; subsequent Mission 6 run skipped).
+- Reviewer changes move keyboard pause/resume to the mounted HUD, independent of canvas frames; retain gamepad Start and nearby pizza key routing. Finisher hit reporting now includes only accepted damage, without overwriting director-owned reactions.
+- Local evidence on the corrected candidate: both targeted baseline regressions reproduced before repair; 31 combat/store test files, 226 tests passed; original combat validator and phase-0 typecheck passed.
+- **Pending:** exact-head browser smoke, full Mission 6 completion, full packaged build and native device/runtime qualification. No new release claim.
+
 ## Next Single Priority Task
 
 1. Run interactive Playwright & native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`.

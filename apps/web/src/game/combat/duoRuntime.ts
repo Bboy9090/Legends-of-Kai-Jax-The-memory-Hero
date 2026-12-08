@@ -196,9 +196,14 @@ export function executeFinisher(options?: { targetId?: string }): { fired: boole
       }
       return distanceXZ(p.posX, p.posZ, a.posX, a.posZ) - distanceXZ(p.posX, p.posZ, b.posX, b.posZ);
     });
-  const ids = targets.map((e) => e.id);
-  for (const id of ids) {
-    adv.damageEnemy(id, DUO_TUNING.finisherDamage, true);
+  const ids: string[] = [];
+  for (const { id } of targets) {
+    const applied = adv.damageEnemy(id, DUO_TUNING.finisherDamage, true);
+    if (!Number.isFinite(applied) || applied <= 0) continue;
+    ids.push(id);
+    // The encounter director publishes its own reactions. Never overwrite its
+    // render projection with generic adventure stun/telegraph mutations.
+    if (adv.encounterDamageHandler) continue;
     const after = liveEnemy(id);
     if (after) {
       adv.setEnemyTelegraph(id, 0);

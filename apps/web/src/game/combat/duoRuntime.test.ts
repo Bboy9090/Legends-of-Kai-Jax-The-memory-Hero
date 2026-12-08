@@ -179,6 +179,27 @@ describe("duo runtime against the real adventure store", () => {
     expect(useDuoCombat.getState().meter).toBe(0);
   });
 
+  it("reports only accepted finisher hits and never mutates director-owned reactions", () => {
+    useAdventure.getState().spawnEnemies([
+      enemy("guarded", 2, 0, { aiState: "telegraph", telegraphTimer: 0.4, isAttacking: true }),
+      enemy("accepted", 3, 0, { aiState: "chase" }),
+    ]);
+    useAdventure.setState({ encounterDamageHandler: (id, amount) => {
+      if (id !== "accepted") return 0;
+      useAdventure.setState(s => ({ enemies: s.enemies.map(e => e.id === id ? {
+        ...e, health: e.health - amount, aiState: "retreat",
+      } : e) }));
+      return amount;
+    } });
+    useDuoCombat.setState({ meter: DUO_TUNING.meterMax });
+    const result = executeFinisher({ targetId: "guarded" });
+    expect(result).toEqual({ fired: true, hitIds: ["accepted"] });
+    expect(get("guarded")).toMatchObject({ health: 100, aiState: "telegraph", telegraphTimer: 0.4, isAttacking: true });
+    expect(get("accepted")).toMatchObject({ health: 40, aiState: "retreat", stunTimer: 0 });
+    expect(useAdventure.getState().duoFinisherTargetId).toBe("accepted");
+    expect(useDuoCombat.getState().meter).toBe(0);
+  });
+
   it("rejects the finisher without spending meter when paused, dead, outside duo mode, or mid-cinematic", () => {
     useAdventure.getState().spawnEnemies([enemy("a", 2)]);
     useDuoCombat.setState({ meter: DUO_TUNING.meterMax });
