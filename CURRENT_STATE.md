@@ -2,8 +2,8 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `56138626` (verified 2026-12-07 after merging `#478` and `#479`)
-- **Open Feature/Fix PRs:** `0` (prior to adding this protocol doc)
+- **Blessed `main` SHA:** `208a146a` (verified after merging `#478`, `#479`, and `#480`)
+- **Active Feature/Fix PR:** `feat/single-finisher-authority-and-gold-slice` (unifying Duo Finisher execution under `duoRuntime.executeFinisher` so controller and `useAdventure.executeDuoFinisher` share one meter spend, range/damage/stun rule, and invulnerability window)
 - **Playable Build Status:**
   - `apps/web` (React + Vite + Three.js 3D Game Client): primary playable build on `main`.
   - Includes PR `#458` + `#478` (mobile legal footer/support) + `#479` (Unified Duo Combat certification + 5 runtime combat/HUD fixes; 16 CI checks green including `Combat Release Certification`, `Runtime Smoke Diagnostic`, and `Build Android APK`).

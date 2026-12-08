@@ -21,6 +21,7 @@ const telegraphDuration = ENEMY_TIERS.minion1.telegraphDuration;
 describe("duo runtime against the real adventure store", () => {
   beforeEach(() => {
     useAdventure.getState().reset();
+    useAdventure.setState({ duoEnabled: true });
     useDuoCombat.getState().reset("jax"); // jax: x1 damage, keeps numbers readable
     useDuoCombat.setState({ element: "thryxen" }); // thryxen: x1 damage
   });
@@ -170,9 +171,32 @@ describe("duo runtime against the real adventure store", () => {
     expect(hp("far")).toBe(100);
     expect(useDuoCombat.getState().meter).toBe(0);
 
-    // A full meter with nobody in range still fires (and is spent).
+    // A full meter with nobody in range still fires once the cinematic timer clears (and is spent).
+    useAdventure.setState({ duoFinisherTimer: 0 });
     useDuoCombat.setState({ meter: DUO_TUNING.meterMax });
     useAdventure.getState().setPlayerPos(-30, 0, -30);
     expect(executeFinisher()).toEqual({ fired: true, hitIds: [] });
+    expect(useDuoCombat.getState().meter).toBe(0);
+  });
+
+  it("rejects the finisher without spending meter when paused, dead, outside duo mode, or mid-cinematic", () => {
+    useAdventure.getState().spawnEnemies([enemy("a", 2)]);
+    useDuoCombat.setState({ meter: DUO_TUNING.meterMax });
+
+    useAdventure.setState({ isPaused: true });
+    expect(executeFinisher()).toEqual({ fired: false, hitIds: [] });
+    expect(useDuoCombat.getState().meter).toBe(DUO_TUNING.meterMax);
+
+    useAdventure.setState((s) => ({ isPaused: false, player: { ...s.player, health: 0 } }));
+    expect(executeFinisher()).toEqual({ fired: false, hitIds: [] });
+    expect(useDuoCombat.getState().meter).toBe(DUO_TUNING.meterMax);
+
+    useAdventure.setState((s) => ({ duoEnabled: false, player: { ...s.player, health: 100 } }));
+    expect(executeFinisher()).toEqual({ fired: false, hitIds: [] });
+    expect(useDuoCombat.getState().meter).toBe(DUO_TUNING.meterMax);
+
+    useAdventure.setState({ duoEnabled: true, duoFinisherTimer: 0.4 });
+    expect(executeFinisher()).toEqual({ fired: false, hitIds: [] });
+    expect(useDuoCombat.getState().meter).toBe(DUO_TUNING.meterMax);
   });
 });

@@ -172,27 +172,45 @@ export function executeCounter(): CounterAttemptResult {
 }
 
 /** Kai-Jax fusion finisher: needs a full Duo Meter; hits every enemy in range. */
-export function executeFinisher(): { fired: boolean; hitIds: string[] } {
-  if (!useDuoCombat.getState().finisher()) return { fired: false, hitIds: [] };
+export function executeFinisher(options?: { targetId?: string }): { fired: boolean; hitIds: string[] } {
   const adv = useAdventure.getState();
   const p = adv.player;
+  if (!adv.duoEnabled || adv.isPaused || p.health <= 0 || adv.duoFinisherTimer > 0) {
+    return { fired: false, hitIds: [] };
+  }
+  const requestedTargetId = options?.targetId;
+  if (requestedTargetId !== undefined) {
+    const requested = adv.enemies.find((e) => e.id === requestedTargetId && !e.isDead);
+    if (!requested || distanceXZ(p.posX, p.posZ, requested.posX, requested.posZ) > DUO_TUNING.finisherRange) {
+      return { fired: false, hitIds: [] };
+    }
+  }
+  if (!useDuoCombat.getState().finisher()) return { fired: false, hitIds: [] };
+
   const targets = adv.enemies
     .filter((e) => !e.isDead && distanceXZ(p.posX, p.posZ, e.posX, e.posZ) <= DUO_TUNING.finisherRange)
-    .sort((a, b) => distanceXZ(p.posX, p.posZ, a.posX, a.posZ) - distanceXZ(p.posX, p.posZ, b.posX, b.posZ));
+    .sort((a, b) => {
+      if (requestedTargetId) {
+        if (a.id === requestedTargetId && b.id !== requestedTargetId) return -1;
+        if (b.id === requestedTargetId && a.id !== requestedTargetId) return 1;
+      }
+      return distanceXZ(p.posX, p.posZ, a.posX, a.posZ) - distanceXZ(p.posX, p.posZ, b.posX, b.posZ);
+    });
   const ids = targets.map((e) => e.id);
   for (const id of ids) {
     adv.damageEnemy(id, DUO_TUNING.finisherDamage, true);
-    if (liveEnemy(id)) {
+    const after = liveEnemy(id);
+    if (after) {
       adv.setEnemyTelegraph(id, 0);
       adv.setEnemyAttacking(id, false);
-      adv.setEnemyAIState(id, "chase");
-      adv.setEnemyStun(id, 1.2);
+      adv.setEnemyAIState(id, "stun");
+      adv.setEnemyStun(id, Math.max(after.stunTimer, 1.2));
     }
   }
   useAdventure.setState({
-    duoMeter: 0,
+    duoMeter: useDuoCombat.getState().meter,
     duoFinisherTimer: 0.92,
-    duoFinisherTargetId: ids[0] ?? null,
+    duoFinisherTargetId: requestedTargetId && ids.includes(requestedTargetId) ? requestedTargetId : (ids[0] ?? null),
     duoBanter: "KAI + JAX: DOUBLE DOWN!",
     duoBanterTimer: 3.2,
   });
