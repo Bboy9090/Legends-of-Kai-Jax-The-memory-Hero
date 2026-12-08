@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import '../../styles/bronx_grit.css';
 import '../../styles/legendary-effects.css';
 import { useRunner } from '../../lib/stores/useRunner';
+import { useAdventure } from '../../lib/stores/useAdventure';
 import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
 
 
@@ -86,6 +87,8 @@ const LegendaryMainMenu: React.FC = () => {
       label: 'TRAINING',
       sublabel: 'Practice moves & combos',
       action: () => {
+        const characterId = useRunner.getState().selectedCharacter || 'kai-jax';
+        useAdventure.getState().initAdventure(characterId, null, 'open-world');
         setTrainingSession(true);
         setGameState('adventure');
       }

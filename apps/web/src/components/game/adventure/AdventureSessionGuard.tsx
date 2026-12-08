@@ -21,8 +21,9 @@ export default function AdventureSessionGuard() {
     useTouchInput.getState().releaseJoystick();
     useTouchInput.setState({ pendingAttacks: [] });
 
+    // Session entry owns the initial pause state. The canvas can mount after
+    // the HUD has already accepted a pause input.
     useAdventure.setState((s) => ({
-      isPaused: false,
       player: {
         ...s.player,
         velocityX: 0,
