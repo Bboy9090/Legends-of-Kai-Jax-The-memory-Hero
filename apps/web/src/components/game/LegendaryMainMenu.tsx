@@ -349,25 +349,35 @@ const LegendaryMainMenu: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="hidden text-center sm:mb-6 sm:block lg:mb-8">
+        <div className="mt-4 block text-center sm:mb-6 lg:mb-8">
           <p className="text-mono-small text-neutral-600 uppercase tracking-[0.2em] text-xs">
             WE TAKE. WE HOLD. WE HUNT. THIS IS OUR CITY.
           </p>
-          <div className="flex items-center justify-center gap-6 mt-4">
-            <button 
-              onClick={() => window.open('https://legendsofkaijax.com/privacy', '_blank')}
-              className="text-neutral-500 hover:text-white transition-colors text-[10px] uppercase tracking-widest"
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-3 sm:gap-6 sm:mt-4">
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-neutral-400 hover:text-white transition-colors text-[11px] uppercase tracking-widest"
             >
               Privacy Policy
-            </button>
-            <button 
-              onClick={() => window.open('https://legendsofkaijax.com/terms', '_blank')}
-              className="text-neutral-500 hover:text-white transition-colors text-[10px] uppercase tracking-widest"
+            </a>
+            <a
+              href="/terms.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-neutral-400 hover:text-white transition-colors text-[11px] uppercase tracking-widest"
             >
               Terms of Service
-            </button>
+            </a>
+            <a
+              href="mailto:support@bluephoenixstudios.com"
+              className="text-neutral-400 hover:text-white transition-colors text-[11px] uppercase tracking-widest"
+            >
+              Support
+            </a>
           </div>
-          <p className="text-neutral-700 text-[10px] mt-4 uppercase tracking-widest">
+          <p className="text-neutral-700 text-[10px] mt-3 uppercase tracking-widest">
             THE MEMORY HERO — RELEASE VISION
           </p>
         </div>
