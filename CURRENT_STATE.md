@@ -2,8 +2,10 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `208a146a` (verified after merging `#478`, `#479`, and `#480`)
-- **Active Feature/Fix PR:** `feat/single-finisher-authority-and-gold-slice` (unifying Duo Finisher execution under `duoRuntime.executeFinisher` so controller and `useAdventure.executeDuoFinisher` share one meter spend, range/damage/stun rule, and invulnerability window)
+- **Blessed `main` SHA:** `4f5cf2a` (merge of `#482`, 2026-12-11). Previously `56138626` (2026-12-07, after `#478` and `#479`).
+- **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, head `ddb8efe`), open and unmerged. It does not include `#482`, so it may need a merge of `main` before it can merge cleanly.
+- **Recent merges:**
+  - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
 - **Playable Build Status:**
   - `apps/web` (React + Vite + Three.js 3D Game Client): primary playable build on `main`.
   - Includes PR `#458` + `#478` (mobile legal footer/support) + `#479` (Unified Duo Combat certification + 5 runtime combat/HUD fixes; 16 CI checks green including `Combat Release Certification`, `Runtime Smoke Diagnostic`, and `Build Android APK`).
@@ -32,5 +34,8 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 ## Next Single Priority Task
 
-1. Run interactive Playwright & native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`.
-2. Any fixes found land on **one** PR branch off `origin/main` (no parallel branches).
+1. Check post-merge CI on `main` at `4f5cf2a`.
+2. Reconcile `#481` with `main` (merge `main` into its branch or close it). Do not open a second feature PR while `#481` is open.
+3. Native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`. Owner's MacBook check at 390x844 and 412x915 is still pending.
+4. Known same-pattern issue, not yet verified or fixed: `apps/web/src/components/game/BattleUI.tsx` (around line 915) uses `kj-vision-shell fixed inset-0` over the battle canvas. Check it with the same probe before changing it.
+5. Any fixes found land on **one** PR branch off `origin/main` (no parallel branches).
