@@ -2,9 +2,10 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `4f5cf2a` (merge of `#482`, 2026-12-11). Previously `56138626` (2026-12-07, after `#478` and `#479`).
+- **Blessed `main` SHA:** `56a43c6` (merge of `#483`, 2026-12-11, after `#482` at `4f5cf2a`). Previously `56138626` (2026-12-07, after `#478` and `#479`).
 - **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, head `ddb8efe`), open and unmerged. It does not include `#482`, so it may need a merge of `main` before it can merge cleanly.
 - **Recent merges:**
+  - `#483` — `CURRENT_STATE.md` update for `#482`. Merged at head `6e99b07`. One CodeQL JavaScript/TypeScript analysis was still running at merge time; its result is not yet recorded.
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
 - **Playable Build Status:**
   - `apps/web` (React + Vite + Three.js 3D Game Client): primary playable build on `main`.
