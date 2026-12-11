@@ -119,9 +119,9 @@ export default function AdventurePlayerController() {
       prevPadButtonsRef.current = pad ? pad.buttons.map((button) => button.pressed) : [];
     };
 
-    // Pause controls must remain live while simulation is paused; otherwise
-    // Escape/P/gamepad Start can enter pause but can never resume it.
-    if (justPressed("Escape") || (justPressed("KeyP") && !store.nearbyPizzaId) || padJustPressed(9)) {
+    // HUD handles keyboard pause independently of render frames; gamepad Start
+    // remains polled before the paused simulation early return.
+    if (padJustPressed(9)) {
       store.togglePause();
       rememberInputs();
       return;

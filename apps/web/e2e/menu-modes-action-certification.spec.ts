@@ -31,7 +31,7 @@ test('Training performs a live session pause/resume cycle and keeps training aut
   await expect(page.getByText(/TRAINING MODE - IMMORTAL/i)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
 
-  await page.evaluate(() => (window as any).useAdventure?.getState?.().togglePause?.());
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: /^PAUSED$/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Resume$/i })).toBeVisible();
 

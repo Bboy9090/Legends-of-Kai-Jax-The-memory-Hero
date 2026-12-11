@@ -5,7 +5,6 @@ import { STAMINA_CONFIG } from "../../game/tuning/adventureTuning";
 import type { CampaignNodeId } from "./useRunner";
 import {
   addDuoMeter as clampDuoMeter,
-  DUO_FINISHER_COST,
   DUO_METER_PER_COUNTER,
   DUO_METER_PER_PIZZA,
   ELEMENTAL_COMBAT_PROFILES,
@@ -15,6 +14,7 @@ import {
   type DuoHeroId,
   type ElementalForce,
 } from "../../game/combat/duoCombat";
+import { executeFinisher } from "../../game/combat/duoRuntime";
 import { useDuoCombat } from "./useDuoCombat";
 import { launchAirborne } from "../../game/combat/airborneJuggle";
 
@@ -579,34 +579,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     return true;
   },
 
-  executeDuoFinisher: (targetId) => {
-    const s = get();
-    const duoState = useDuoCombat.getState();
-    if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
-        duoState.meter < DUO_FINISHER_COST || s.duoFinisherTimer > 0) return false;
-    const target = s.enemies.find((enemy) => enemy.id === targetId && !enemy.isDead);
-    if (!target || Math.hypot(target.posX - s.player.posX, target.posZ - s.player.posZ) > 8) return false;
-    if (!useDuoCombat.getState().finisher()) return false;
-    const profile = ELEMENTAL_COMBAT_PROFILES[duoState.element];
-    const applied = s.damageEnemy(targetId, 42 * profile.damageMultiplier, true);
-    if (applied <= 0) return false;
-    set((current) => ({
-      duoMeter: useDuoCombat.getState().meter,
-      duoFinisherTimer: 0.92,
-      duoFinisherTargetId: targetId,
-      enemies: current.encounterDamageHandler ? current.enemies : current.enemies.map((enemy) =>
-        enemy.id === targetId && !enemy.isDead
-          ? { ...enemy, aiState: "stun" as EnemyAIState, isAttacking: false, stunTimer: Math.max(enemy.stunTimer, 0.92) }
-          : enemy,
-      ),
-      duoBanter: "KAI + JAX: DOUBLE DOWN!",
-      duoBanterTimer: 3.2,
-    }));
-    get().triggerTimeScale(0.22, 0.26);
-    get().triggerScreenShake(0.95);
-    get().triggerImpactFlash(profile.color);
-    return true;
-  },
+  executeDuoFinisher: (targetId) => executeFinisher({ targetId }).fired,
 
   spawnEnemies: (enemies) => set({ enemies }),
 
