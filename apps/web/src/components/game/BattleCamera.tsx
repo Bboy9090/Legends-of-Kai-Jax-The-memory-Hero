@@ -11,6 +11,8 @@ const bt = CAMERA_TUNING.battle;
 const BASE_HEIGHT = bt.baseHeight;
 const BASE_DIST = bt.baseDist;
 const CAM_LERP = bt.camLerp;
+// World-unit margin each side of the fighter midpoint (covers fighter half-width + padding).
+const BATTLE_FIT_MARGIN = 1.2;
 const SHAKE_SEED_BASE = bt.shakeSeedBase;
 
 function resolveBattleCameraMode(s: {
@@ -125,13 +127,25 @@ export default function BattleCamera() {
     const lookK = 1 - Math.exp(-8 * delta);
     targetRef.current.lerp(idealTarget, lookK);
 
-    const idealPos = new THREE.Vector3(midX, dynamicHeight, dynamicDist);
-    const posK = 1 - Math.exp(-CAM_LERP * delta);
-    posRef.current.lerp(idealPos, posK);
-
     // Keep FOV predictable. Wide enough for separation, never so wide that
     // fighters become tiny, and never punch in during hit-stop.
     const targetFov = THREE.MathUtils.clamp(44 + separation * 0.32, 44, 52);
+
+    // Aspect-aware framing: the horizontal half-width at the fighters' depth
+    // must cover half the separation plus a margin for each silhouette.
+    // Without this, portrait viewports (phones) push both fighters outside the
+    // frustum, because the distance was tuned for landscape widths.
+    let fitDist = dynamicDist;
+    if ("aspect" in camera && typeof camera.aspect === "number" && camera.aspect > 0) {
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(targetFov / 2));
+      const requiredHalfWidth = horizontalSeparation / 2 + BATTLE_FIT_MARGIN;
+      fitDist = Math.max(dynamicDist, requiredHalfWidth / (halfTan * camera.aspect));
+    }
+
+    const idealPos = new THREE.Vector3(midX, dynamicHeight, fitDist);
+    const posK = 1 - Math.exp(-CAM_LERP * delta);
+    posRef.current.lerp(idealPos, posK);
+
     if ("fov" in camera && typeof camera.fov === "number") {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6 * delta));
       camera.updateProjectionMatrix();
