@@ -11,6 +11,8 @@ const bt = CAMERA_TUNING.battle;
 const BASE_HEIGHT = bt.baseHeight;
 const BASE_DIST = bt.baseDist;
 const CAM_LERP = bt.camLerp;
+// Upper bound on the frame time the camera integrates over (seconds).
+const CAMERA_MAX_FRAME_DELTA = 0.25;
 // World-unit margin each side of the fighter midpoint (covers fighter half-width + padding).
 const BATTLE_FIT_MARGIN = 1.2;
 const SHAKE_SEED_BASE = bt.shakeSeedBase;
@@ -46,7 +48,10 @@ export default function BattleCamera() {
   });
 
   useFrame((state, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
+    // Camera follow must keep pace with the fighters even at low frame rates.
+    // The 0.05s clamp used elsewhere made the camera move at ~5% of real time
+    // when frames were slow, which left fighters at the frame edge.
+    const delta = Math.min(rawDelta, CAMERA_MAX_FRAME_DELTA);
     frameRef.current += 1;
     const b = useBattle.getState();
     const {
