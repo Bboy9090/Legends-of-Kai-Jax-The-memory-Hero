@@ -300,7 +300,7 @@ export default function AdventureTouchControls() {
         />
         <TouchButton
           action="skill"
-          label="MEMORY"
+          label="ABILITY"
           size={54}
           color="radial-gradient(circle at 35% 30%, rgba(208,124,255,.55), rgba(50,18,72,.94))"
           style={{ position: "absolute", right: 8, bottom: 92 }}

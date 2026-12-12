@@ -15,6 +15,7 @@ import {
   type ElementalForce,
 } from "../../game/combat/duoCombat";
 import { executeFinisher } from "../../game/combat/duoRuntime";
+import { signatureAbilityFor } from "../../game/combat/duoAbilities";
 import { useDuoCombat } from "./useDuoCombat";
 import { launchAirborne } from "../../game/combat/airborneJuggle";
 
@@ -477,7 +478,9 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     useDuoCombat.getState().setElement(next);
     set({
       activeElement: next,
-      duoBanter: ELEMENTAL_COMBAT_PROFILES[next].label + " — " + ELEMENTAL_COMBAT_PROFILES[next].title,
+      // Player-facing: element display name + the active brother's own ability, never the god's name.
+      duoBanter: ELEMENTAL_COMBAT_PROFILES[next].label + " · " +
+        signatureAbilityFor(s.player.fighterId === "jax" ? "jax" : "kai", next).name,
       duoBanterTimer: 1.6,
     });
     get().triggerImpactFlash(ELEMENTAL_COMBAT_PROFILES[next].color);

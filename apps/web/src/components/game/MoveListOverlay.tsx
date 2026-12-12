@@ -1,3 +1,12 @@
+import { MOVES } from "../../game/combat/moveData";
+import { DODGE } from "../../game/tuning/adventureTuning";
+import type { DuoPartner, ElementalForce } from "../../game/combat/duoCombat";
+import {
+  COUNTER_ABILITIES,
+  DUO_FINISHER_ABILITY,
+  elementDisplayName,
+  signatureAbilityFor,
+} from "../../game/combat/duoAbilities";
 
 
 export interface MoveInfo {
@@ -8,18 +17,35 @@ export interface MoveInfo {
   type: 'light' | 'heavy' | 'special' | 'ultimate';
 }
 
-export const TRAINING_MOVES: MoveInfo[] = [
-  { name: "Light Combo 1", command: "J (x1)", description: "Quick slash with the memory claws.", stamina: 10, type: 'light' },
-  { name: "Light Combo 2", command: "J, J", description: "Follow-up spinning kick.", stamina: 10, type: 'light' },
-  { name: "Light Combo 3", command: "J, J, J", description: "Memory surge finisher.", stamina: 15, type: 'light' },
-  { name: "Heavy Strike", command: "K", description: "Powerful overhead smash. Breaks armor.", stamina: 25, type: 'heavy' },
-  { name: "Dash Attack", command: "Dash + J", description: "Sliding thrust that launches enemies.", stamina: 20, type: 'special' },
-  { name: "Dodge", command: "Space", description: "Quick dash with i-frames.", stamina: 15, type: 'special' },
-  { name: "Memory Burst", command: "L", description: "AoE energy blast. Clears surroundings.", stamina: 40, type: 'special' },
-  { name: "Ultimate: Rift End", command: "Resonance 100%", description: "Channels Bloodward, Storm Current, and Memory Weave into a decisive strike.", stamina: 0, type: 'ultimate' },
-];
+/**
+ * Command list shown in missions (Tab) and the Lore Hub. Every row is a real
+ * adventure-mode action; stamina comes from the live move table. With a
+ * partner/element it shows the exact signature/counter names that will fire.
+ */
+export function buildTrainingMoves(partner?: DuoPartner, element?: ElementalForce): MoveInfo[] {
+  const signature = partner && element
+    ? `${signatureAbilityFor(partner, element).name} (${elementDisplayName(element)})`
+    : "Signature Ability";
+  const counter = partner ? COUNTER_ABILITIES[partner].name : "Counter";
+  return [
+    { name: "Light Combo 1", command: "J (x1)", description: "Quick slash.", stamina: MOVES.light1.staminaCost, type: 'light' },
+    { name: "Light Combo 2", command: "J, J", description: "Follow-up strike.", stamina: MOVES.light2.staminaCost, type: 'light' },
+    { name: "Light Combo 3", command: "J, J, J", description: "Third hit; completes Triple Strike.", stamina: MOVES.light3.staminaCost, type: 'light' },
+    { name: "Heavy Strike", command: "K", description: "Powerful smash with super armor.", stamina: MOVES.heavy.staminaCost, type: 'heavy' },
+    { name: "Uppercut", command: "U", description: "Launcher; chains after a light hit.", stamina: MOVES.uppercut.staminaCost, type: 'heavy' },
+    { name: signature, command: "L", description: "The active brother's own ability for the channeled element.", stamina: MOVES.skill.staminaCost, type: 'special' },
+    { name: counter, command: "F", description: "Answer an enemy wind-up when its overhead cue flashes.", stamina: 0, type: 'special' },
+    { name: "Dodge", command: "Space", description: "Quick dash with i-frames.", stamina: DODGE.staminaCost, type: 'special' },
+    { name: "Tag Kai / Jax", command: "T", description: "Swap brothers; the next hit gets a tag-in bonus.", stamina: 0, type: 'special' },
+    { name: "Channel Element", command: "1-4 / G", description: "EMBER, STORM, FERAL or MEMORY.", stamina: 0, type: 'special' },
+    { name: DUO_FINISHER_ABILITY.name, command: "R · Duo Meter 100%", description: "Kai-Jax duo finisher; hits every enemy nearby.", stamina: 0, type: 'ultimate' },
+  ];
+}
 
-export default function MoveListOverlay() {
+export const TRAINING_MOVES: MoveInfo[] = buildTrainingMoves();
+
+export default function MoveListOverlay({ partner, element }: { partner?: DuoPartner; element?: ElementalForce } = {}) {
+  const moves = buildTrainingMoves(partner, element);
   return (
     <div className="bg-black/80 backdrop-blur-md border border-cyan-500/30 rounded-2xl p-6 w-80 shadow-[0_0_40px_rgba(6,182,212,0.15)]">
       <h3 className="text-cyan-400 font-black tracking-widest text-sm mb-4 uppercase flex items-center gap-2">
@@ -27,7 +53,7 @@ export default function MoveListOverlay() {
         Command List
       </h3>
       <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-        {TRAINING_MOVES.map((move, i) => (
+        {moves.map((move, i) => (
           <div key={i} className="group border-b border-white/5 pb-3 last:border-0">
             <div className="flex justify-between items-start mb-1">
               <span className="text-white font-bold text-xs uppercase tracking-tight">{move.name}</span>
