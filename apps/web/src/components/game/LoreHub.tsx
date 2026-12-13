@@ -187,6 +187,9 @@ const ELEMENT_ICONS: Record<string, React.ComponentType<{className?: string; siz
 
 type Section = "home" | "characters" | "tails" | "story" | "combat" | "shards";
 
+/** Player-facing labels. "tails" stays the internal id; Kai-Jax has exactly three tails. */
+const SECTION_LABELS: Record<Section, string> = { home: "home", characters: "characters", tails: "three tails", story: "story", combat: "combat", shards: "shards" };
+
 const particles = Array.from({ length: 20 }, (_, i) => ({
   left: `${(i * 17 + 13) % 100}%`,
   delay: `${(i * 0.7) % 15}s`,
@@ -228,7 +231,7 @@ export default function LoreHub() {
                 onClick={() => setSection(s)}
                 className={`uppercase tracking-widest text-xs transition-colors ${section === s ? "text-blue-400" : "text-white/50 hover:text-white"}`}
               >
-                {s}
+                {SECTION_LABELS[s]}
               </button>
             ))}
           </div>
@@ -255,7 +258,7 @@ export default function LoreHub() {
                 className={`block w-full text-left px-6 py-3 uppercase tracking-widest text-xs ${section === s ? "text-blue-400 bg-blue-500/10" : "text-white/50"}`}
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
               >
-                {s}
+                {SECTION_LABELS[s]}
               </button>
             ))}
             <button
@@ -348,7 +351,7 @@ function HeroSection({ onNavigate, onPlayGame }: { onNavigate: (s: Section) => v
               className="flex items-center gap-2 px-6 py-3 min-h-11 rounded-lg font-bold text-sm text-white/80 transition-all hover:text-white hover:scale-[1.02] whitespace-nowrap"
               style={{ border: "1px solid rgba(255,214,10,0.3)", background: "rgba(255,214,10,0.05)", minHeight: "44px" }}
             >
-              <Zap className="w-4 h-4 text-yellow-400" /> 9 Tails
+              <Zap className="w-4 h-4 text-yellow-400" /> Three Tails
             </button>
             <button
               onClick={() => onNavigate("combat")}
@@ -462,11 +465,12 @@ function TailsSection() {
     <section className="min-h-screen py-24" style={{ background: "rgba(0,0,0,0.2)" }}>
       <div className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-16">
-          <p className="text-yellow-400 text-xs tracking-[0.3em] mb-3 uppercase">The Nine-Tail System</p>
+          <p className="text-yellow-400 text-xs tracking-[0.3em] mb-3 uppercase">Three Tails · One Body</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             <span className="text-red-400">THREE</span> STRANDS OF <span className="text-blue-400">POWER</span>
           </h2>
           <p className="text-white/50 max-w-xl mx-auto text-sm">Kai-Jax has exactly three physical strands: Bloodward, Storm Current, and Memory Weave.</p>
+          <p className="text-white/35 max-w-xl mx-auto text-xs mt-2" data-testid="energy-domains-note">The Nine Energy Domains are progression capabilities Kai-Jax unlocks, not tails.</p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
