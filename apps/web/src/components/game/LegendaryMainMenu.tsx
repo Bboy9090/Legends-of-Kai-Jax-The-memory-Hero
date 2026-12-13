@@ -241,6 +241,16 @@ const LegendaryMainMenu: React.FC = () => {
         </div>
       )}
 
+      {compactMenu && (
+        /* Phones/tablets: the menu list fills the screen, so the brothers sit behind it as a dimmed,
+           fixed backdrop (never above the buttons; menu panels keep their own backgrounds). */
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[1] h-[56%] overflow-hidden opacity-45" aria-hidden="true" data-testid="menu-portrait-hero-stage">
+          <CanonFigure id="kai" view="back" aura={false} className="absolute bottom-0 right-[30%] h-[92%] max-w-[46%]" />
+          <CanonFigure id="jax" view="back" aura={false} className="absolute bottom-0 right-[2%] h-[90%] max-w-[44%]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,8,.65),rgba(3,4,8,.1)_40%,rgba(3,4,8,.35))]" />
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="relative z-10 flex min-h-full w-full max-w-[760px] flex-col items-start gap-4 px-4 pb-6 pt-2 sm:h-full sm:justify-between sm:p-8 lg:w-[46%] lg:min-w-[650px] lg:p-12">
         

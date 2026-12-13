@@ -199,6 +199,19 @@ export function GameIntro({ onComplete }: { onComplete: () => void }) {
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_65%_28%,rgba(157,78,221,.20),transparent_26%),linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.18)_64%,rgba(0,0,0,.48))]" />
 
+      {compactIntro && phase !== 'crest' && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[7%] h-[40%]" aria-hidden="true" data-testid="intro-portrait-hero-stage">
+          {phase === 'city' ? (
+            <>
+              <CanonFigure id="kai" eager className="absolute bottom-0 right-[50%] h-full max-w-[48%] translate-x-[4%]" />
+              <CanonFigure id="jax" eager className="absolute bottom-0 left-[50%] h-[96%] max-w-[48%] -translate-x-[4%]" />
+            </>
+          ) : (
+            <CanonFigure id="kaijax" view="three-quarter" eager embers className="absolute bottom-0 left-1/2 h-full -translate-x-1/2" />
+          )}
+        </div>
+      )}
+
       {!compactIntro && phase !== 'crest' && (
         <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] overflow-hidden" aria-hidden="true">
           {/* Rotates lightweight canon compositions: the brothers, then the unified Kai-Jax. No live 3D while loading. */}
@@ -214,7 +227,7 @@ export function GameIntro({ onComplete }: { onComplete: () => void }) {
         </div>
       )}
 
-      <div className="relative z-10 flex h-full items-center justify-center px-8 text-center">
+      <div className="relative z-10 flex h-full items-center justify-center px-8 text-center max-lg:pb-[38vh]">
         {phase === 'crest' && (
           <div className="animate-[zoomIn_.6s_ease-out]">
             <div className="mb-4 text-4xl text-[#c69b55]">✦</div>
