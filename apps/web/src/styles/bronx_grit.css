@@ -388,50 +388,13 @@ body {
 /* ============================================================================
    UTILITY CLASSES
    ============================================================================ */
-.pointer-events-none {
-  pointer-events: none;
-}
-
-.absolute {
-  position: absolute;
-}
-
-.fixed {
-  position: fixed;
-}
-
-.inset-0 {
-  inset: 0;
-}
-
-.flex {
-  display: flex;
-}
-
-.flex-col {
-  flex-direction: column;
-}
-
-.items-center {
-  align-items: center;
-}
-
-.justify-between {
-  justify-content: space-between;
-}
-
-.justify-center {
-  justify-content: center;
-}
-
-.text-center {
-  text-align: center;
-}
-
-.uppercase {
-  text-transform: uppercase;
-}
-
+/* Generic Tailwind utilities (.flex, .flex-col, .fixed, .absolute, .inset-0, .items-center,
+   .justify-*, .text-center, .uppercase, .pointer-events-none) used to be redefined here.
+   Tailwind v4 puts its utilities in @layer utilities, and unlayered CSS beats layered CSS,
+   so these copies silently overrode every responsive variant in the app (lg:flex-row,
+   sm:static, sm:grid, sm:text-left...). That collapsed the Character Select 3D preview
+   to 0px at desktop widths. Tailwind already defines them identically, so they are gone.
+   .tracking-widest stays: it intentionally differs from Tailwind (0.5em vs 0.1em). */
 .tracking-widest {
   letter-spacing: 0.5em;
 }

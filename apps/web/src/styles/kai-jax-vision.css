@@ -59,8 +59,13 @@
   text-shadow: 0 0 18px rgba(157,78,221,.5);
 }
 
+/* Default containing block for the panel's corner lines. Layered so Tailwind position
+   utilities (absolute, fixed) on a panel win; unlayered CSS would beat them. */
+@layer components {
+  .kj-vision-panel { position: relative; }
+}
+
 .kj-vision-panel {
-  position: relative;
   background:
     linear-gradient(180deg, rgba(16,17,23,.94), rgba(4,5,8,.94));
   border: 1px solid rgba(198,155,85,.55);
