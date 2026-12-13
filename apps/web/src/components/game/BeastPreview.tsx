@@ -37,7 +37,7 @@ function BeastModelPanel({ fighterId }: { fighterId: string }) {
       <color attach="background" args={["#0b0b12"]} />
       <LegendaryLightingRig />
       <SceneEnvironment mode="sunset" />
-      <CinematicPostFX grade={grade} accent={fighter.accentColor} punch={punch} center={[0.5, 0.44]} />
+      <CinematicPostFX profile="portrait" grade={grade} accent={fighter.accentColor} punch={punch} center={[0.5, 0.44]} />
       <Suspense fallback={null}>
         <group position={[0, -1, 0]}>
           <GLBCharacterModel
