@@ -18,6 +18,7 @@ import BattleSessionGuard from "./BattleSessionGuard";
 import SceneEnvironment from "./graphics/SceneEnvironment";
 import { LegendaryLightingRig } from "./graphics/LegendaryGraphicsSystem";
 import CinematicPostFX from "./graphics/CinematicPostFX";
+import RagingCityEnvironment from "./graphics/RagingCityEnvironment";
 import { useAccessibility } from "../../lib/stores/useAccessibility";
 
 /* eslint-disable react/no-unknown-property */
@@ -100,6 +101,7 @@ export default function BattleScene() {
 
       <color attach="background" args={[bgColor]} />
 
+      <RagingCityEnvironment reduceMotion={reduceMotion} />
       <BattleArena />
       <BattlePlayer />
       <Opponent />

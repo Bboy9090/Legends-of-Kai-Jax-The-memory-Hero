@@ -343,3 +343,30 @@ export function hasModel(fighterId: string): boolean {
  * Kai-Jax loads first since it's the default hero.
  */
 export const PRELOAD_MODEL_IDS = ["kai-jax", "jaxon", "kaison"] as const;
+
+/**
+ * Environment GLBs built by scripts/blender/build_kaijax_assets.py (headless Blender).
+ * Exported uncompressed (the CI/distro Blender lacks libextern_draco), so no decoder is needed.
+ */
+export const ENVIRONMENT_MODELS = {
+  ashblockHeightsArena: "/models/arenas/ashblock_heights_arena.glb",
+  ragingCitySkyDome: "/models/sky/raging_city_sky_dome.glb",
+  ragingCityCloudRing: "/models/sky/raging_city_cloud_ring.glb",
+} as const;
+
+/**
+ * The Four Gods as NON-PLAYABLE elemental apparitions for flashbacks and versus backdrops.
+ * Canon: the gods no longer have bodies, so these are abstract energy forms in each force's
+ * colour (18-bone rig; clips Idle, Manifest, Surge, Recede, Witness). Deliberately kept out of
+ * MODEL_REGISTRY so they can never resolve as a fighter or appear in a playable roster.
+ */
+export const GOD_APPARITION_MODELS = {
+  pyraxis: "/models/apparitions/pyraxis_apparition.glb",
+  thryxen: "/models/apparitions/thryxen_apparition.glb",
+  karVoth: "/models/apparitions/kar_voth_apparition.glb",
+  myrrKai: "/models/apparitions/myrr_kai_apparition.glb",
+} as const;
+
+export function getEnvironmentModelPath(key: keyof typeof ENVIRONMENT_MODELS): string {
+  return getAssetPath(ENVIRONMENT_MODELS[key]);
+}
