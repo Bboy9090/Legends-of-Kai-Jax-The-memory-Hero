@@ -3,6 +3,7 @@ import { useRunner } from '../../lib/stores/useRunner';
 import { useAudio } from '../../lib/stores/useAudio';
 import { Settings, UserCheck, Play } from 'lucide-react';
 import { BRAND } from '../../lib/brand';
+import { CanonFigure, CanonStormSky } from './canon/CanonArt';
 
 function TitleHeroStage() {
   return (
@@ -11,13 +12,13 @@ function TitleHeroStage() {
       aria-hidden="true"
       data-testid="title-cinematic-hero-stage"
     >
-      <img
-        src="/brand/kai-and-jax-before-merge.png"
-        alt=""
-        className="absolute inset-y-[2%] right-[-1%] h-[98%] w-[94%] object-cover object-center opacity-70 [mask-image:linear-gradient(to_left,black_60%,rgba(0,0,0,.92)_76%,transparent_100%)]"
-        decoding="async"
-        aria-hidden="true"
-      />
+      {/* Kai and Jax back-to-back above Raging City: violet memory on Kai's side, storm blue on Jax's. */}
+      <CanonStormSky />
+      {/* Three-quarter views: Jax faces left, Kai faces right, so Jax-left / Kai-right reads back-to-back. */}
+      <div className="absolute bottom-[10%] left-[18%] h-[60%] w-[38%] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,.26),transparent_64%)] blur-2xl" />
+      <div className="absolute bottom-[10%] left-[50%] h-[60%] w-[38%] rounded-full bg-[radial-gradient(circle,rgba(168,85,247,.24),transparent_64%)] blur-2xl" />
+      <CanonFigure id="jax" view="three-quarter" eager embers className="absolute bottom-[5%] left-[24%] h-[84%]" />
+      <CanonFigure id="kai" view="three-quarter" eager embers className="absolute bottom-[5%] left-[50%] h-[86%]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_68%_40%,rgba(157,78,221,.12),transparent_28%),linear-gradient(90deg,transparent_0%,rgba(2,3,7,.02)_54%,rgba(2,3,7,.16)_100%)]" />
       <div className="absolute inset-x-[8%] bottom-[6%] h-24 rounded-[50%] bg-purple-500/10 blur-3xl" />
     </div>

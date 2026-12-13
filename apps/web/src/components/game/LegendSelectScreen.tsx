@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { ArrowLeft, LockKeyhole, Shield, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeft, LockKeyhole } from 'lucide-react';
+import { CanonFigure, type CanonId, type CanonView } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
 
 type LegendCard = {
@@ -11,8 +12,9 @@ type LegendCard = {
   locked?: boolean;
   mentor?: boolean;
   traits: string[];
-  image?: string;
-  imagePosition?: string;
+  /** Canon cut-out from the approved 2026-11-28 turnarounds. */
+  canon: CanonId;
+  canonView?: CanonView;
 };
 
 const LEGENDS: LegendCard[] = [
@@ -22,6 +24,7 @@ const LEGENDS: LegendCard[] = [
     subtitle: 'THE SHIELD',
     role: 'MENTOR MEMORY',
     accent: '#d97732',
+    canon: 'boryn',
     locked: true,
     mentor: true,
     traits: ['Protection', 'Blood Memory', 'Legacy'],
@@ -32,8 +35,7 @@ const LEGENDS: LegendCard[] = [
     subtitle: 'MEMORY-WEB HEIR',
     role: 'PLAYABLE LEGEND',
     accent: '#c76cff',
-    image: '/brand/kai-and-jax-before-merge.png',
-    imagePosition: '30% center',
+    canon: 'kai',
     traits: ['Memory-Web', 'Venom Strike', 'Rescue Utility'],
   },
   {
@@ -42,8 +44,7 @@ const LEGENDS: LegendCard[] = [
     subtitle: 'STORM FANG',
     role: 'PLAYABLE LEGEND',
     accent: '#5aaeff',
-    image: '/brand/kai-and-jax-before-merge.png',
-    imagePosition: '72% center',
+    canon: 'jax',
     traits: ['Storm Pressure', 'Speed', 'Disrupt'],
   },
   {
@@ -52,8 +53,8 @@ const LEGENDS: LegendCard[] = [
     subtitle: 'MEMORY HERO',
     role: 'PLAYABLE LEGEND',
     accent: '#efc76d',
-    image: '/images/lore/hero-kaijax.png',
-    imagePosition: 'center 22%',
+    canon: 'kaijax',
+    canonView: 'three-quarter',
     traits: ['Memory Form', 'Memory Resistance', 'Synergy'],
   },
   {
@@ -62,6 +63,7 @@ const LEGENDS: LegendCard[] = [
     subtitle: 'THE LAW',
     role: 'GUARDIAN ECHO',
     accent: '#9dc6ff',
+    canon: 'borax',
     locked: true,
     mentor: true,
     traits: ['Discipline', 'Mentorship', 'Authority'],
@@ -136,40 +138,24 @@ export default function LegendSelectScreen() {
                 <div
                   className="relative min-h-0 flex-1 overflow-hidden"
                   style={{
-                    background: legend.image
-                      ? `
-                        radial-gradient(circle at 50% 28%, ${legend.accent}20, transparent 34%),
-                        linear-gradient(180deg, rgba(2,3,7,.02) 32%, rgba(2,3,7,.92) 94%),
-                        url('${legend.image}') ${legend.imagePosition ?? 'center'}/cover no-repeat
-                      `
-                      : `
-                        radial-gradient(circle at 50% 24%, ${legend.accent}38, transparent 30%),
-                        linear-gradient(180deg, ${legend.accent}14, rgba(2,3,7,.16) 42%, rgba(2,3,7,.96)),
-                        url('/models/ruined_city_bg.jpg') center/cover
-                      `,
+                    background: `
+                      radial-gradient(circle at 50% 30%, ${legend.accent}30, transparent 38%),
+                      linear-gradient(180deg, rgba(2,3,7,.18), rgba(2,3,7,.34) 48%, rgba(2,3,7,.9)),
+                      url('/models/ruined_city_bg.jpg') center/cover
+                    `,
                   }}
                 >
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.05)_35%,rgba(0,0,0,.94)_96%)]" />
-                  {!legend.image ? (
-                    <div
-                      className="absolute left-1/2 top-[18%] grid h-28 w-28 -translate-x-1/2 place-items-center rounded-full border text-5xl sm:h-36 sm:w-36"
-                      style={{
-                        color: legend.accent,
-                        borderColor: `${legend.accent}66`,
-                        background: `radial-gradient(circle, ${legend.accent}2f, rgba(0,0,0,.68) 68%)`,
-                        boxShadow: `0 0 44px ${legend.accent}28`,
-                      }}
-                      aria-hidden="true"
-                    >
-                      {legend.mentor ? <Shield className="h-16 w-16" /> : legend.id === 'jax' ? <Zap className="h-16 w-16" /> : <Sparkles className="h-16 w-16" />}
-                    </div>
-                  ) : (
-                    <div
-                      className="absolute inset-x-[8%] bottom-[8%] h-[30%] rounded-[50%] blur-3xl"
-                      style={{ background: `${legend.accent}20` }}
-                      aria-hidden="true"
-                    />
-                  )}
+                  <CanonFigure
+                    id={legend.canon}
+                    view={legend.canonView ?? 'front'}
+                    eager
+                    embers={selected}
+                    className={
+                      'absolute bottom-[3%] left-1/2 h-[92%] max-w-[96%] -translate-x-1/2 ' +
+                      (legend.locked ? 'opacity-60 saturate-[.7]' : '')
+                    }
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-[22%] bg-[linear-gradient(180deg,transparent,rgba(0,0,0,.9))]" />
 
                   {legend.locked ? (
                     <div className="absolute left-1/2 top-[54%] flex -translate-x-1/2 items-center gap-2 border border-[#9d835b]/50 bg-black/75 px-3 py-1.5 text-[9px] uppercase tracking-[0.22em] text-[#b7a17d]">

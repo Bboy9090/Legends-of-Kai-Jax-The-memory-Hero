@@ -2,8 +2,10 @@ import { useState, useMemo } from "react";
 import { useRunner } from "../../lib/stores/useRunner";
 import { Star, Zap, Swords, BookOpen, Skull, ChevronRight, ScrollText } from "../ui/icons";
 import MoveListOverlay from "./MoveListOverlay";
+import { CANON_TURNAROUNDS, canonArtSrc } from "./canon/CanonArt";
 
-const HERO_IMAGE = "/images/lore/hero-kaijax.png";
+// Canon Kai-Jax (three-quarter view shows all three tails). See canon/CanonArt.tsx.
+const HERO_IMAGE = canonArtSrc("kaijax", "three-quarter");
 
 // Shared placeholder for art that isn't sourced locally yet. Not final
 // character art — the existing branded app icon, used so a missing image
@@ -49,7 +51,7 @@ const CHARACTERS: CharacterData[] = [
     title: "The Bloodward Brother",
     description: "Kai is a distinct person within the shared body: instinctive, protective, connective, and tied to blood-memory.",
     color: "#FF3B30",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("kai"),
     abilities: ["Bloodward", "Web Mother Blood", "Memory Sense", "Protective Instinct"],
   },
   {
@@ -58,7 +60,7 @@ const CHARACTERS: CharacterData[] = [
     title: "The Storm Brother",
     description: "Jax is a distinct person within the shared body: precise, fast, storm-charged, and built to expose and break false systems.",
     color: "#64D2FF",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("jax"),
     abilities: ["Storm Current", "Storm Fang", "Displacement", "Pressure Control"],
   },
   {
@@ -76,7 +78,7 @@ const CHARACTERS: CharacterData[] = [
     title: "The Shield-Father",
     description: "The warm ember-orange father who raised and protected the brothers. Boryn's death is permanent; his memory remains a guide, never a resurrection.",
     color: "#FFD60A",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("boryn"),
     abilities: ["Beast Strength", "Guardian Instinct", "Pack Command", "Iron Hide"],
   },
   {
@@ -85,43 +87,14 @@ const CHARACTERS: CharacterData[] = [
     title: "The Living Mentor",
     description: "Boryn's brother and the separately chosen second father. Borax remains alive, surrendering authority without replacing Boryn.",
     color: "#BF5AF2",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("borax"),
     abilities: ["Absolute Authority", "Armor Break", "Mentor's Eye", "Apex Strike"],
   },
 ];
 
-const GALLERY_IMAGES = [
-  {
-    id: "full-cast",
-    title: "Full Cast - Canon Locked",
-    url: FALLBACK_IMAGE,
-  },
-  {
-    id: "brothers-training",
-    title: "The Brothers Training",
-    url: "/images/lore/brothers-training.png",
-  },
-  {
-    id: "kaijax-shadow",
-    title: "Kai-Jax: Shadow Form",
-    url: "/images/lore/kaijax-shadow.png",
-  },
-  {
-    id: "kaijax-protector",
-    title: "Kai-Jax: The Protector",
-    url: FALLBACK_IMAGE,
-  },
-  {
-    id: "kaijax-king",
-    title: "Kai-Jax: The Memory Hero",
-    url: HERO_IMAGE,
-  },
-  {
-    id: "brothers-fusion",
-    title: "Three Voices, One Body",
-    url: "/images/lore/brothers-fusion.png",
-  },
-];
+// Approved 2026-11-28 canon turnaround sheets. The pre-canon wolf/fox lore paintings
+// (public/images/lore/*.png) stay in the repo for history but are no longer shown.
+const GALLERY_IMAGES = CANON_TURNAROUNDS;
 
 const STORY_ACTS = [
   { act: 1, title: "The Awakening", subtitle: "The Memory Hero answers the first breach", region: "Cross Point / Bronx Sectors", color: "#FF3B30", narrative: "Kai-Jax awakens into a city under Rift pressure while Kai, Jax, and Kai-Jax remain distinct voices within one physical body. The first missions establish survival, memory, and the cost of protecting others.", bossTest: "Can three people share one body without erasing one another?" },
@@ -437,7 +410,9 @@ function CharactersSection() {
                     </span>
                   </div>
                 ) : (
-                  <img src={char.image} alt={char.name} onError={handleImageError} className="w-full h-full object-cover" />
+                  <div className="w-full h-full" style={{ background: `radial-gradient(circle at 50% 40%, ${char.color}40, transparent 58%), linear-gradient(145deg, #080812, #111126)` }}>
+                    <img src={char.image} alt={char.name} onError={handleImageError} className="w-full h-full object-contain object-bottom pt-4" style={{ filter: `drop-shadow(0 0 14px ${char.color}66) drop-shadow(0 18px 22px rgba(0,0,0,.6))` }} />
+                  </div>
                 )}
               </div>
               <div className="p-5">
@@ -467,7 +442,7 @@ function CharactersSection() {
                 style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}
               >
                 <div className="aspect-video relative overflow-hidden">
-                  <img src={img.url} alt={img.title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={img.url} alt={img.title} onError={handleImageError} className="w-full h-full object-contain bg-[#c4c4c4] group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)" }} />
                 </div>
                 <div className="p-3">

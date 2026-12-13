@@ -7,6 +7,15 @@
 import { useState, useEffect } from 'react';
 import { Zap, Sparkles, Swords, Crown, Star, Flame, Shield, Trophy } from 'lucide-react';
 import { BRAND, getBrandFullTitle } from '../../lib/brand';
+import { CanonFigure, type CanonId, type CanonView } from '../game/canon/CanonArt';
+
+const LOADING_CANON: [CanonId, CanonView][] = [
+  ['kaijax', 'three-quarter'],
+  ['kai', 'front'],
+  ['jax', 'front'],
+  ['boryn', 'front'],
+  ['borax', 'front'],
+];
 
 interface LegendaryLoadingScreenProps {
   onComplete: () => void;
@@ -21,7 +30,7 @@ export default function LegendaryLoadingScreen({
   duration = 2000,
   message,
   showProgress = true,
-  backgroundImage = '/brand/kai-and-jax-before-merge.png',
+  backgroundImage = '/models/ruined_city_bg.jpg',
 }: LegendaryLoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<'loading' | 'complete' | 'done'>('loading');
@@ -80,6 +89,15 @@ export default function LegendaryLoadingScreen({
       }}
     >
       <div className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 220px rgba(0,0,0,0.85)' }} />
+      {/* Rotating lightweight canon compositions (static cut-outs, never live 3D while loading). */}
+      <CanonFigure
+        key={LOADING_CANON[currentTip % LOADING_CANON.length]!.join('-')}
+        id={LOADING_CANON[currentTip % LOADING_CANON.length]![0]}
+        view={LOADING_CANON[currentTip % LOADING_CANON.length]![1]}
+        eager
+        embers
+        className="absolute bottom-[4%] right-[8%] h-[72%] opacity-60"
+      />
       {/* Animated background particles */}
       <div className="absolute inset-0 overflow-hidden">
         {[...Array(20)].map((_, i) => (

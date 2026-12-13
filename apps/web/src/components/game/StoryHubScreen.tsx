@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CanonFigure, canonArtSrc } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
 import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
 import { validateMissionUnlockState } from '../../lib/campaignProgression';
@@ -119,6 +120,13 @@ export default function StoryHubScreen() {
 
         <section className="relative min-h-[360px] overflow-hidden border border-[#7b5f34]/55 bg-black/25 sm:min-h-0">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(157,78,221,.08),transparent_58%)]" />
+          {/* Ancestral anchors: Boryn (ember, the Shield) and Borax (gold, the Law) watch over the city map. */}
+          <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden="true">
+            <div className="absolute bottom-0 left-0 h-[70%] w-[40%] bg-[radial-gradient(ellipse_at_30%_80%,rgba(249,115,22,.16),transparent_62%)]" />
+            <div className="absolute bottom-0 right-0 h-[70%] w-[40%] bg-[radial-gradient(ellipse_at_70%_80%,rgba(212,166,74,.15),transparent_62%)]" />
+            <CanonFigure id="boryn" aura={false} className="absolute bottom-0 left-[1%] h-[62%] opacity-[.38]" />
+            <CanonFigure id="borax" aura={false} className="absolute bottom-0 right-[1%] h-[62%] opacity-[.34]" />
+          </div>
 
           <svg className="absolute inset-0 h-full w-full opacity-75" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             {routes.map(({ from, to }) => (
@@ -157,9 +165,9 @@ export default function StoryHubScreen() {
             <div className="text-center text-[10px] uppercase tracking-[0.3em] text-[#a48c65]">Your Legends</div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               {[
-                ['kai', 'KAI', '#c76cff', 'MEMORY-WEB HEIR', '/brand/kai-and-jax-before-merge.png', '30% center'],
-                ['jax', 'JAX', '#5aaeff', 'STORM FANG', '/brand/kai-and-jax-before-merge.png', '72% center'],
-                ['kai-jax', 'KAI-JAX', '#efc76d', 'MEMORY HERO', '/images/lore/hero-kaijax.png', 'center 24%'],
+                ['kai', 'KAI', '#c76cff', 'MEMORY-WEB HEIR', canonArtSrc('kai'), 'center 4%'],
+                ['jax', 'JAX', '#5aaeff', 'STORM FANG', canonArtSrc('jax'), 'center 4%'],
+                ['kai-jax', 'KAI-JAX', '#efc76d', 'MEMORY HERO', canonArtSrc('kaijax', 'three-quarter'), 'center 4%'],
               ].map(([id, name, color, subtitle, image, imagePosition]) => {
                 const active = selectedCharacter === id
                   || (id === 'kai-jax' && ['kaijax', 'kai_jax'].includes(selectedCharacter ?? ''));
@@ -180,9 +188,11 @@ export default function StoryHubScreen() {
                       style={{
                         borderColor: `${color}66`,
                         boxShadow: `inset 0 0 18px ${color}33`,
-                        backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(2,3,7,.82)),url('${image}')`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: imagePosition,
+                        // Upper-body crop of the canon cut-out over the city, with the hero's own light.
+                        backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(2,3,7,.82)),url('${image}'),radial-gradient(circle at 50% 40%,${color}38,transparent 62%),url('/models/ruined_city_bg.jpg')`,
+                        backgroundSize: 'cover, auto 230%, cover, cover',
+                        backgroundPosition: `center, ${imagePosition}, center, center`,
+                        backgroundRepeat: 'no-repeat',
                       }}
                       aria-hidden="true"
                     />

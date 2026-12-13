@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { CanonFigure } from "./canon/CanonArt";
 import { Zap, Sparkles, Swords, Crown, Star } from "lucide-react";
 
 interface LoadingScreenProps {
@@ -200,12 +201,15 @@ export function GameIntro({ onComplete }: { onComplete: () => void }) {
 
       {!compactIntro && phase !== 'crest' && (
         <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] overflow-hidden" aria-hidden="true">
-          <img
-            src="/brand/kai-and-jax-before-merge.png"
-            alt=""
-            className="absolute bottom-[-8%] right-[-4%] h-[108%] w-[92%] object-cover object-center opacity-70 [mask-image:linear-gradient(to_left,black_60%,transparent_100%)]"
-            decoding="async"
-          />
+          {/* Rotates lightweight canon compositions: the brothers, then the unified Kai-Jax. No live 3D while loading. */}
+          {phase === 'city' ? (
+            <>
+              <CanonFigure id="kai" eager className="absolute bottom-[5%] right-[27%] h-[60%] opacity-60" />
+              <CanonFigure id="jax" eager className="absolute bottom-[5%] right-[4%] h-[58%] opacity-60" />
+            </>
+          ) : (
+            <CanonFigure id="kaijax" view="three-quarter" eager embers className="absolute bottom-[6%] right-[4%] h-[74%]" />
+          )}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_64%_38%,rgba(157,78,221,.16),transparent_26%)]" />
         </div>
       )}
