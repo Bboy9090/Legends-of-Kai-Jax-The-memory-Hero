@@ -81,7 +81,7 @@ export const KAI_JAX_DATA: CharacterData = {
   },
   bio: 'Born from the fusion of Kaison and Jaxon, Kai-Jax represents the ultimate convergence of strategic intellect and raw speed. As the Memory Hero, he can perceive and manipulate the threads of reality itself.',
   lore: 'When two heroes become one, the world trembles. Kai-Jax emerged during the darkest hour of the Rift invasion, his existence a beacon of hope that unity could triumph over division.',
-  portraitPath: '/images/characters/kai-jax.png',
+  portraitPath: '/images/canon/portraits/kai-jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#00f2ff',
     accentColor: '#efc76d',
@@ -142,7 +142,7 @@ export const JAX_DATA: CharacterData = {
   },
   bio: 'Jax is the incarnation of speed and electricity. His body channels the power of lightning, allowing him to strike with devastating velocity before opponents can react.',
   lore: 'Born in the Voltage District during a lightning storm, Jax grew up with electricity as his constant companion. He became a Storm Ronin to protect others from the Void threat.',
-  portraitPath: '/images/characters/jax.png',
+  portraitPath: '/images/canon/portraits/jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#5aaeff',
     accentColor: '#ff8c00',
@@ -369,7 +369,7 @@ export const BORYN_DATA: CharacterData = {
   },
   bio: 'The unbreakable father figure who has protected his bloodline through countless trials. His shield has never fallen.',
   lore: 'Boryn stands as the immovable wall between his family and the chaos of the Raging City. His philosophy: "I am the wall. So others may live."',
-  portraitPath: '/images/characters/boryn.png',
+  portraitPath: '/images/canon/portraits/boryn.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#ff8c42',
     accentColor: '#ffd700',
@@ -423,7 +423,7 @@ export const BORAX_DATA: CharacterData = {
   },
   bio: 'A mentor who teaches through discipline and clarity. His guidance has shaped warriors across generations.',
   lore: 'Borax enforces the balance between strength and wisdom. "Without order, power is chaos. Without discipline, chaos consumes the strong."',
-  portraitPath: '/images/characters/borax.png',
+  portraitPath: '/images/canon/portraits/borax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#4a90e2',
     accentColor: '#7cb9ff',

@@ -44,3 +44,27 @@ test("main menu 1280x720: positioned kj-vision-panel keeps its Tailwind position
   const b = await card.boundingBox();
   expect(b && b.y + b.height <= 720).toBeTruthy();
 });
+
+for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+  test(`spacing ${vp.width}x${vp.height}: Tailwind padding/margin utilities beat the global reset`, async ({ page }) => {
+    // bronx_grit.css had an unlayered `* { margin: 0; padding: 0 }` that silently cancelled every
+    // p-*/m-*/mx-auto utility in the app (cards with no padding, nothing centred, BACK/CONFIRM bar
+    // overlapping Legend Select cards on phones). The reset now lives in @layer base.
+    await page.setViewportSize(vp);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => Boolean((window as any).runnerStore?.persist?.hasHydrated?.()), null, { timeout: 30000 });
+    const r = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.className = "p-4 mx-auto mt-2 max-w-[200px]";
+      document.body.appendChild(probe);
+      const cs = getComputedStyle(probe);
+      const out = { padding: cs.paddingTop, marginTop: cs.marginTop, autoMargins: cs.marginLeft === cs.marginRight && cs.marginLeft !== "0px" };
+      probe.remove();
+      return out;
+    });
+    console.log("SPACING", JSON.stringify({ viewport: vp, ...r }));
+    expect(r.padding).toBe("16px");
+    expect(r.marginTop).toBe("8px");
+    expect(r.autoMargins).toBe(true);
+  });
+}

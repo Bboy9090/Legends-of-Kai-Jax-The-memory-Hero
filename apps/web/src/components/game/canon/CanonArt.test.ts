@@ -24,6 +24,12 @@ describe("canon character art", () => {
     for (const t of CANON_TURNAROUNDS) expect(existsSync(pub(t.url)), t.url).toBe(true);
   });
 
+  it("ships the canon portrait crops used by the HUD and Codex", () => {
+    for (const id of ["kai-jax", "kai", "jax", "boryn", "borax"]) {
+      expect(existsSync(pub(`/images/canon/portraits/${id}.webp`)), id).toBe(true);
+    }
+  });
+
   it("refuses views that were never exported", () => {
     expect(() => canonArtSrc("boryn", "back")).toThrow();
   });
@@ -31,7 +37,7 @@ describe("canon character art", () => {
   it("no screen references the pre-canon wolf/fox art", () => {
     const offenders = sourceFiles(join(WEB, "src"))
       .map((f) => [f, readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")] as const)
-      .filter(([, text]) => /\/brand\/kai-(and-jax-before-merge|jax-vs-architect)\.png|\/images\/lore\/[\w-]+\.png/.test(text))
+      .filter(([, text]) => /\/brand\/kai-(and-jax-before-merge|jax-vs-architect)\.png|\/images\/lore\/[\w-]+\.png|\/images\/characters\/(kai-jax|jax|boryn|borax)\.png/.test(text))
       .map(([f]) => f.slice(WEB.length + 1));
     expect(offenders).toEqual([]);
   });

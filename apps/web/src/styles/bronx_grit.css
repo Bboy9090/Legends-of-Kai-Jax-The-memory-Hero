@@ -36,10 +36,15 @@
 /* ============================================================================
    GLOBAL RESET & BASE STYLES
    ============================================================================ */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Layered as base so Tailwind utilities (p-*, m-*, mx-auto, ...) can override it.
+   Unlayered, this reset beat every Tailwind spacing utility in the app (Tailwind v4
+   utilities live in @layer utilities, and unlayered CSS always wins). */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 html, body {

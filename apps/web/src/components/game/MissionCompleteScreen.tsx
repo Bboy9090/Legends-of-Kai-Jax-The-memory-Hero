@@ -20,7 +20,7 @@ export default function MissionCompleteScreen() {
             <span>MISSION VICTORY</span>
           </div>
           <h1 
-            className="text-5xl sm:text-6xl font-black italic tracking-wide uppercase"
+            className="text-[clamp(2.1rem,10.5vw,3.75rem)] font-black italic leading-[1.05] tracking-wide uppercase px-2 [overflow-wrap:anywhere]"
             style={{
               background: 'linear-gradient(135deg, #ffd700 0%, #f97316 100%)',
               WebkitBackgroundClip: 'text',
