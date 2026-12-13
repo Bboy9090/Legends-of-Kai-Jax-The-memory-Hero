@@ -69,19 +69,6 @@ export const ACT_I_MISSIONS: Mission[] = [
     cinematicCutscenes: ['kai_jax_intro']
   },
   {
-    id: 'act1_m4',
-    actNumber: 1,
-    missionNumber: 4,
-    name: 'Static Overdrive',
-    description: 'Volter, the Lightning Beast, has been corrupted by the Rift. Bring him back to the Weave.',
-    objectives: ['Defeat Corrupted Volter', 'Absorb 1000V of energy'],
-    difficulty: 3,
-    rewards: { xp: 200, currency: 100, loot: ['Static Heart'] },
-    isBoss: false,
-    isFireMoment: true,
-    cinematicCutscenes: ['volter_intro']
-  },
-  {
     id: 'act1_m14',
     actNumber: 1,
     missionNumber: 14,
@@ -108,6 +95,7 @@ export function getMissionsByAct(actNumber: ActNumber): Mission[] {
 }
 
 export function getMissionById(id: string): Mission | undefined {
+  if (id === "act1_m4") return undefined; // Creator-retired Volter mission, including fallback lookup.
   // Check main mission list
   for (const missions of Object.values(ALL_MISSIONS)) {
     const found = missions.find(m => m.id === id);

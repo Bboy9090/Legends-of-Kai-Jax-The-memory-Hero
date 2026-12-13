@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "../archivedCharacterIds";
 import { create } from 'zustand';
 import { CHARACTER_BIOS, TransformationTier } from '../characterBios';
 
@@ -40,6 +41,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   activeTransformDuration: {},
   
   addTransformationEnergy: (heroId, amount) => set((state) => {
+    if (isArchivedCharacter(heroId)) return state;
     const current = state.transformationMeters[heroId] || 0;
     const newValue = Math.min(current + amount, 100);
     
@@ -52,6 +54,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   }),
   
   activateTransformation: (heroId, level) => {
+    if (isArchivedCharacter(heroId)) return;
     const state = get();
     
     // Check if transformation is unlocked
@@ -86,7 +89,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
     }));
   },
   
-  deactivateTransformation: (heroId) => set((state) => ({
+  deactivateTransformation: (heroId) => set((state) => isArchivedCharacter(heroId) ? state : ({
     transformationLevels: {
       ...state.transformationLevels,
       [heroId]: 0
@@ -98,6 +101,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   })),
   
   unlockTransformation: (heroId, level) => set((state) => {
+    if (isArchivedCharacter(heroId)) return state;
     const current = state.unlockedTransformations[heroId] || [0];
     if (current.includes(level)) return state;
     
@@ -110,6 +114,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   }),
   
   getHeroTransformation: (heroId) => {
+    if (isArchivedCharacter(heroId)) return null;
     const state = get();
     const level = state.transformationLevels[heroId] || 0;
     const bio = CHARACTER_BIOS.find(b => b.heroId === heroId);
@@ -117,6 +122,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   },
   
   canTransform: (heroId, level) => {
+    if (isArchivedCharacter(heroId)) return false;
     const state = get();
     const unlocked = state.unlockedTransformations[heroId] || [0];
     const meter = state.transformationMeters[heroId] || 0;
@@ -125,6 +131,7 @@ export const useTransformations = create<TransformationState>((set, get) => ({
   },
   
   tickTransformDuration: (heroId) => set((state) => {
+    if (isArchivedCharacter(heroId)) return state;
     const duration = state.activeTransformDuration[heroId] || 0;
     if (duration <= 0) return state;
     
