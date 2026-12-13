@@ -64,7 +64,7 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
 
-  // Borax / Boryn — Lion guardian lineage masters
+  // Borax (Sabertooth lion) / Boryn (Sabertooth tiger) — sworn brothers raised under Vharok
   borax: {
     path: "/models/characters/borax_master.glb",
     scale: 3.8,
