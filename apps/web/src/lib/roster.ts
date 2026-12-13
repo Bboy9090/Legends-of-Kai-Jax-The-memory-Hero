@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "./archivedCharacterIds";
 // LEGENDS OF KAI-JAX: OFFICIAL CHARACTER ROSTER
 // PRODUCTION VERSION - ALL PLACEHOLDERS REMOVED
 
@@ -228,7 +229,7 @@ export const CELESTIAL_HEROES: Character[] = [
 ];
 
 export function getAllCharacters(): Character[] {
-  return [...CORE_HEROES, ...BEAST_HEROES, ...VOID_HEROES, ...CELESTIAL_HEROES];
+  return [...CORE_HEROES, ...BEAST_HEROES, ...VOID_HEROES, ...CELESTIAL_HEROES].filter(c => !isArchivedCharacter(c.id));
 }
 
 export function getCharacterById(id: string): Character | undefined {

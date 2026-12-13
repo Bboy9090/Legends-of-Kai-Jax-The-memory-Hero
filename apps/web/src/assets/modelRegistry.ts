@@ -173,12 +173,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  lunara: {
-    path: "/models/characters/boryn_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   korg: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
     scale: 4.2,
@@ -197,18 +191,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  volter: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  kaxon: {
-    path: "/models/characters/borax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   "voltage-fang": {
     path: "/models/enemies/fang_enforcer_master.glb",
     scale: 3.5,
@@ -217,12 +199,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
   },
   steelwolf: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "ashen-tiger": {
-    path: "/models/characters/boryn_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -239,32 +215,8 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  velocity: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  sparky: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   sentinel: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  solaro: {
-    path: "/models/characters/boryn_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  blaze: {
-    path: "/models/characters/kai_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],

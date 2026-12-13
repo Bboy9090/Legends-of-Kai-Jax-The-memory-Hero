@@ -160,11 +160,6 @@ export const JAX_DATA: CharacterData = {
       type: 'ally',
       description: 'Twin heroes with complementary powers',
     },
-    {
-      characterId: 'volter',
-      type: 'rival',
-      description: 'Another lightning user with different philosophies',
-    },
   ],
 };
 
@@ -815,7 +810,6 @@ export const CHARACTER_DATA_MAP: Record<string, CharacterData> = {
   'jax': JAX_DATA,
   'kaison': KAISON_DATA,
   'silver': SILVER_DATA,
-  'volter': VOLTER_DATA,
   'boryn': BORYN_DATA,
   'borax': BORAX_DATA,
   'vharck': VHARCK_DATA,

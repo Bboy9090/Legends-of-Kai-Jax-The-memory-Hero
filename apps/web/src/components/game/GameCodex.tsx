@@ -84,7 +84,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-1">
                   <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {['kai-jax', 'jax', 'kaison', 'silver', 'volter'].map((charId) => {
+                    {['kai-jax', 'jax', 'kaison', 'silver'].map((charId) => {
                       const charData = getCharacterData(charId);
                       return (
                         <button
@@ -137,7 +137,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-1">
                   <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {['kai-jax', 'jax', 'kaison', 'silver', 'volter'].map((charId) => {
+                    {['kai-jax', 'jax', 'kaison', 'silver'].map((charId) => {
                       const charData = getCharacterData(charId);
                       return (
                         <button

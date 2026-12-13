@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(root, "src"),
+      "@beast-kin/shared": path.resolve(root, "../../packages/shared/src"),
     },
   },
 });

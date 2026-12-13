@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "../archivedCharacterIds";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
@@ -221,7 +222,10 @@ export const useRunner = create<RunnerState>()(
           ...(!["playing", "adventure"].includes(gameState) ? { trainingSession: false } : {}),
         }),
       setTrainingSession: (trainingSession) => set({ trainingSession }),
-      setCharacter: (selectedCharacter) => set({ selectedCharacter }),
+      setCharacter: (selectedCharacter) => {
+        if (selectedCharacter !== null && isArchivedCharacter(selectedCharacter)) return;
+        set({ selectedCharacter });
+      },
       setActiveStoryMission: (activeStoryMissionId) => set({ activeStoryMissionId }),
       
       addScore: (points) => {
