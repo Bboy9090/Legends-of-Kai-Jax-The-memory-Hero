@@ -535,6 +535,14 @@ function StorySection() {
           <p className="text-white/50 max-w-xl mx-auto text-sm">
             The shipped mobile arc follows three acts of memory, survival, and three-voice cooperation.
           </p>
+          <button
+            type="button"
+            onClick={() => useRunner.getState().setGameState("flashback")}
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-purple-400/40 bg-purple-500/10 px-5 py-3 text-xs font-bold uppercase tracking-[0.2em] text-purple-200 transition hover:bg-purple-500/20"
+            data-testid="lorehub-flashback-gods"
+          >
+            Flashback · When the Gods Still Had Bodies
+          </button>
         </div>
 
         <div className="space-y-4">

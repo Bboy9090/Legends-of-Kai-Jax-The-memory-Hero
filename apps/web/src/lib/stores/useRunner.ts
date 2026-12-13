@@ -25,6 +25,7 @@ export type GameState =
   | "settings"
   | "credits"
   | "codex"
+  | "flashback"
   | "playing";
 
 /** Campaign node id. Order: start → districts → final boss. */

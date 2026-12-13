@@ -93,13 +93,13 @@ function ArenaShell() {
   return <primitive object={scene} />;
 }
 
-export default function RagingCityEnvironment({ reduceMotion = false }: { reduceMotion?: boolean }) {
+export default function RagingCityEnvironment({ reduceMotion = false, showArena = true }: { reduceMotion?: boolean; showArena?: boolean }) {
   return (
     <EnvironmentBoundary>
       <Suspense fallback={null}>
         <SkyDome />
         <CloudRing drift={!reduceMotion} />
-        <ArenaShell />
+        {showArena ? <ArenaShell /> : null}
       </Suspense>
     </EnvironmentBoundary>
   );
