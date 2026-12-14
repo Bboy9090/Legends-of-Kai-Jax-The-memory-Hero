@@ -2,19 +2,19 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * Flashback "When the Gods Still Had Bodies": entered from the Lore Hub, it renders the Four
- * Gods' apparitions (non-playable) under the Raging City sky, walks all beats, and returns to
- * the Lore Hub. Checks the apparition GLBs load (HTTP 200) and the canvas is not blank.
+ * Flashback "When the Gods Still Had Bodies": entered from the Lore Hub, it renders the First
+ * Sabertooth Gods as beast spirits (non-playable) under the Raging City sky, walks all beats, and
+ * returns to the Lore Hub. Checks the spirit GLBs load (HTTP 200) and the canvas is not blank.
  *
  * Chromium + SwiftShader evidence only; NOT physical-GPU or native WebView evidence.
  */
 for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
-  test(`flashback ${vp.width}x${vp.height}: four apparitions, all beats, returns to the Lore Hub`, async ({ page }) => {
+  test(`flashback ${vp.width}x${vp.height}: four god spirits, all beats, returns to the Lore Hub`, async ({ page }) => {
     test.setTimeout(180_000);
     const glbs: string[] = [];
     const failed: string[] = [];
     page.on("response", (r) => {
-      if (/apparitions\/.*\.glb/.test(r.url())) glbs.push(`${r.status()} ${r.url().replace(/^.*apparitions\//, "")}`);
+      if (/characters\/[a-z_]+_sabertooth_god\.glb/.test(r.url())) glbs.push(`${r.status()} ${r.url().replace(/^.*characters\//, "")}`);
       if (r.status() >= 400 && !/favicon/.test(r.url())) failed.push(`${r.status()} ${r.url()}`);
     });
     await page.setViewportSize(vp);

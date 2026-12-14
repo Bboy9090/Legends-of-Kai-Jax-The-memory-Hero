@@ -1,8 +1,8 @@
-import { GOD_APPARITION_MODELS } from "../assets/modelRegistry";
+import { GOD_SPIRIT_MODELS } from "../assets/modelRegistry";
 
 /**
  * Flashback scenes (ancestral memory). Non-playable: the Four Gods appear only as elemental
- * apparitions (apps/web/public/models/apparitions/*), never as fighters.
+ * beast spirits (GOD_SPIRIT_MODELS in assets/modelRegistry.ts), never as fighters.
  *
  * Canon source for "When the Gods Still Had Bodies": franchise bible, Volume I — Bloodward
  * (Bloodward_Ulgorr_Canon_R2), Prologue digest: Ulgorr responds to conflict over living,
@@ -13,7 +13,7 @@ import { GOD_APPARITION_MODELS } from "../assets/modelRegistry";
  * warnings. The bible marks the intermediate prologue events as needing a complete reading, so
  * captions stay within that digest and add no new events.
  */
-export type GodId = keyof typeof GOD_APPARITION_MODELS;
+export type GodId = keyof typeof GOD_SPIRIT_MODELS;
 export type ApparitionClip = "Idle" | "Manifest" | "Surge" | "Recede" | "Witness";
 
 export interface FlashbackBeat {

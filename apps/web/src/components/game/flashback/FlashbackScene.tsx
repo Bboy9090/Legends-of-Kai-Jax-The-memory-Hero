@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { GOD_APPARITION_MODELS } from "../../../assets/modelRegistry";
+import { GOD_SPIRIT_MODELS } from "../../../assets/modelRegistry";
 import { getAssetPath } from "../../../lib/assetPath";
 import {
   DEFAULT_FLASHBACK_ID,
@@ -19,7 +19,7 @@ import { useAccessibility } from "../../../lib/stores/useAccessibility";
 import RagingCityEnvironment from "../graphics/RagingCityEnvironment";
 
 /**
- * Ancestral flashback scene: the Four Gods as non-playable elemental apparitions on a ring,
+ * Ancestral flashback scene: the First Sabertooth Gods as non-playable beast spirits on a ring,
  * under the Raging City sky. Each beat focuses one god (Manifest) while the others Witness,
  * or plays one clip on the whole circle. Captions come from lib/flashbacks.ts (canon digest).
  */
@@ -31,7 +31,7 @@ function seat(i: number, compact: boolean): [number, number, number] {
   if (compact) {
     // Portrait phones: a 2x2 formation (back row raised) so all four stay large enough to read.
     const col = i % 2 === 0 ? -1.75 : 1.75;
-    return i < 2 ? [col, 2.1, -1.4] : [col, -0.9, 0.8];
+    return i < 2 ? [col, 3.0, -1.4] : [col, 0.9, 0.8];
   }
   // Landscape: an arc facing the camera (+z), left to right.
   const a = THREE.MathUtils.degToRad(-60 + i * 40);
@@ -44,7 +44,7 @@ function useCompact() {
 }
 
 function Apparition({ god, index, beat }: { god: GodId; index: number; beat: FlashbackBeat }) {
-  const { scene, animations } = useGLTF(getAssetPath(GOD_APPARITION_MODELS[god]));
+  const { scene, animations } = useGLTF(getAssetPath(GOD_SPIRIT_MODELS[god]));
   // SkeletonUtils clone keeps the skin bound to its own skeleton (a plain clone would not).
   const model = useMemo(() => cloneSkinned(scene), [scene]);
   const group = useRef<THREE.Group>(null);
@@ -67,11 +67,14 @@ function Apparition({ god, index, beat }: { god: GodId; index: number; beat: Fla
   }, [actions, clip]);
 
   const [x, y, z] = seat(index, compact);
-  const base = compact ? 0.7 : 0.84;
+  // Quadruped spirits (~5.5 units nose to tail): a three-quarter turn toward the centre shows
+  // each god's flank, fangs and signature (mane, plates, tails) instead of a head-on silhouette.
+  const base = compact ? 0.6 : 0.62;
+  const facing = Math.atan2(-x, 10.5 - z) + (x < -0.1 ? 0.65 : x > 0.1 ? -0.65 : 0.4);
   return (
-    <group ref={group} position={[x, y, z]} rotation={[0, Math.atan2(-x, 10.5 - z), 0]} scale={focused ? base * 1.17 : base}>
+    <group ref={group} position={[x, y, z]} rotation={[0, facing, 0]} scale={focused ? base * 1.17 : base}>
       <primitive object={model} />
-      <pointLight position={[0, 1.8, 0.8]} color={FORCE_COLOUR[god]} intensity={focused ? 6 : 1.6} distance={5} decay={2} />
+      <pointLight position={[0, 2.6, 1.6]} color={FORCE_COLOUR[god]} intensity={focused ? 6 : 1.6} distance={5} decay={2} />
     </group>
   );
 }

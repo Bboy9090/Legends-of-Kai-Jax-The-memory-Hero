@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GODS_STILL_HAD_BODIES, clipFor, nextBeat, previousBeat, type GodId } from "./flashbacks";
-import { GOD_APPARITION_MODELS } from "../assets/modelRegistry";
+import { GOD_SPIRIT_MODELS } from "../assets/modelRegistry";
 
-const GODS = Object.keys(GOD_APPARITION_MODELS) as GodId[];
+const GODS = Object.keys(GOD_SPIRIT_MODELS) as GodId[];
 
 describe("flashback: When the Gods Still Had Bodies", () => {
   const fb = GODS_STILL_HAD_BODIES;

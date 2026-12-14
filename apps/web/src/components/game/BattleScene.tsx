@@ -19,6 +19,7 @@ import SceneEnvironment from "./graphics/SceneEnvironment";
 import { LegendaryLightingRig } from "./graphics/LegendaryGraphicsSystem";
 import CinematicPostFX from "./graphics/CinematicPostFX";
 import RagingCityEnvironment from "./graphics/RagingCityEnvironment";
+import GodInvocation from "./graphics/SabertoothGods";
 import { useAccessibility } from "../../lib/stores/useAccessibility";
 
 /* eslint-disable react/no-unknown-property */
@@ -103,6 +104,8 @@ export default function BattleScene() {
 
       <RagingCityEnvironment reduceMotion={reduceMotion} />
       <BattleArena />
+      {/* First Sabertooth Gods: special = elemental invocation, ultimate = fusion ignition */}
+      <GodInvocation reduceMotion={reduceMotion} />
       <BattlePlayer />
       <Opponent />
       <PlayerController />

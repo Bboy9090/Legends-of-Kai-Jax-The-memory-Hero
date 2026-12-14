@@ -53,7 +53,7 @@ import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
 import { getQualitySettings } from "./lib/threejs/PerformanceOptimizer";
 
-// Ancestral flashback (Four Gods apparitions). Lazy so its GLBs only load when entered.
+// Ancestral flashback (the First Sabertooth Gods as beast spirits). Lazy so its GLBs only load when entered.
 const FlashbackScene = lazy(() => import("./components/game/flashback/FlashbackScene"));
 
 // Define control keys for the game
@@ -359,7 +359,7 @@ function App() {
       {/* Lore Hub - Landing Page */}
       {gameState === "lore-hub" && <LoreHub />}
 
-      {/* Ancestral flashback - Four Gods apparitions (non-playable) */}
+      {/* Ancestral flashback - First Sabertooth Gods (non-playable beast spirits) */}
       {gameState === "flashback" && (
         <Suspense fallback={<div className="fixed inset-0 z-40 bg-[#05060c]" data-testid="flashback-loading" />}>
           <FlashbackScene />
