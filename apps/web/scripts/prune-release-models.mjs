@@ -33,25 +33,38 @@ let keptBytes = 0;
 let removedCount = 0;
 let keptCount = 0;
 
-for (const entry of fs.readdirSync(modelsDir, { withFileTypes: true })) {
-  if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".glb")) continue;
+function collectModels(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectModels(full));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".glb")) out.push(full);
+  }
+  return out;
+}
 
-  const full = path.join(modelsDir, entry.name);
+/**
+ * A large model ships only when runtime source names its exact path,
+ * "models/<relative path>.glb" (registry, arena and component paths). Substrings of other
+ * names or ordinary words never count (e.g. "boss", "vil", or a file whose name prefixes
+ * another file's). Every model under dist/models is checked, including subfolders.
+ * The only template that builds "/models/${id}.glb" is the legacy, unimported
+ * src/components/game/AdventureArena.tsx, and every id it maps resolves to a literal path.
+ */
+function isReferenced(rel) {
+  return sourceCorpus.includes(`models/${rel}`);
+}
+
+for (const full of collectModels(modelsDir)) {
+  const rel = path.relative(modelsDir, full).split(path.sep).join("/");
   const stat = fs.statSync(full);
-  const basename = entry.name.slice(0, -4);
 
-  // Keep all small models. For large models, retain when runtime source
-  // references either the full filename or its basename (covers registry
-  // paths and dynamic /models/${id}.glb resolution).
-  const referenced =
-    sourceCorpus.includes(entry.name) ||
-    (basename.length >= 6 && sourceCorpus.includes(basename));
-
-  if (stat.size > LARGE_MODEL_BYTES && !referenced) {
+  // Keep all small models. Large models ship only when runtime source references them.
+  if (stat.size > LARGE_MODEL_BYTES && !isReferenced(rel)) {
     fs.unlinkSync(full);
     removedBytes += stat.size;
     removedCount += 1;
-    console.log(`[release-assets] pruned unused large model: ${entry.name} (${(stat.size / 1024 / 1024).toFixed(2)} MB)`);
+    console.log(`[release-assets] pruned unused large model: ${rel} (${(stat.size / 1024 / 1024).toFixed(2)} MB)`);
   } else {
     keptBytes += stat.size;
     keptCount += 1;
