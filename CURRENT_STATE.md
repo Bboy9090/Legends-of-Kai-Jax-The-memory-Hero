@@ -3,7 +3,7 @@
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
 - **Blessed `main` SHA:** `56a43c6` (merge of `#483`, 2026-12-11, after `#482` at `4f5cf2a`). Previously `56138626` (2026-12-07, after `#478` and `#479`).
-- **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, head `ddb8efe`), open and unmerged. It does not include `#482`, so it may need a merge of `main` before it can merge cleanly.
+- **Active gameplay PR:** [#481](https://github.com/Bboy9090/Legends-of-Kai-Jax-The-memory-Hero/pull/481) (`feat/single-finisher-authority-and-gold-slice`), open and unmerged. Verified 2026-12-16 at `7f7a62a6f946932df09a2b42265de5a332b8fe53`, 23 commits ahead of `main` at `56a43c6`, zero behind. The #482 HUD overlay is already present on this candidate. Re-fetch both refs before resuming; do not merge `main` back in or reopen #482 based on an older checkpoint.
 - **Recent merges:**
   - `#483` — `CURRENT_STATE.md` update for `#482`. Merged at head `6e99b07`. One CodeQL JavaScript/TypeScript analysis was still running at merge time; its result is not yet recorded.
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
@@ -28,8 +28,6 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 ## Next Single Priority Task
 
-1. Check post-merge CI on `main` at `4f5cf2a`.
-2. Reconcile `#481` with `main` (merge `main` into its branch or close it). Do not open a second feature PR while `#481` is open.
-3. Native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`. Owner's MacBook check at 390x844 and 412x915 is still pending.
-4. Known same-pattern issue, not yet verified or fixed: `apps/web/src/components/game/BattleUI.tsx` (around line 915) uses `kj-vision-shell fixed inset-0` over the battle canvas. Check it with the same probe before changing it.
-5. Any fixes found land on **one** PR branch off `origin/main` (no parallel branches).
+Use the existing #481 branch. Re-fetch and choose the exact Android debug APK from the selected candidate. At the verified checkpoint, [APK CI](https://github.com/Bboy9090/Legends-of-Kai-Jax-The-memory-Hero/actions/runs/49818122198) and [browser runtime](https://github.com/Bboy9090/Legends-of-Kai-Jax-The-memory-Hero/actions/runs/49818121950) passed. The [mobile workflow](https://github.com/Bboy9090/Legends-of-Kai-Jax-The-memory-Hero/actions/runs/49818121976) skipped production mobile runtime, Android release bundle, and both iOS jobs. This is not physical-device or release proof.
+
+Verify downloaded APK checksum and debug signer, then run Campaign → Mission 1 on a named Android device with touch. Capture visible arena and counter cue, both boss phases, victory, campaign return, and a full app quit/relaunch restoring the completion badge. Record iOS, pinned character import, and signed-distribution gates independently. Do not replace canon assets, open a duplicate gameplay PR, or merge from this documentation update.
