@@ -8,13 +8,11 @@ import { join, resolve } from "node:path";
  * (or the world) as nine-tailed.
  *
  * Allowed on purpose:
- * - Lunara Solis canonically has nine tails (docs/BEAST_KIN_MASTER_REGISTRY.md), so her dialogue may say so.
  * - systems/TransformationSystem.ts "Nine-Tail Sage" is unreachable legacy code (only its enum is imported);
  *   it is tracked as debt, not shown to players.
  */
 const SRC = resolve(__dirname, "../../..");
 const ALLOW = [
-  { file: "lib/dialogue.ts", text: "Nine tails, one prophecy." },
   { file: "systems/TransformationSystem.ts", text: "Nine-Tail Sage" },
 ];
 

@@ -10,6 +10,7 @@ import ElementalAura from "./ElementalAura";
 
 interface Props {
   fighterId?: string;
+  verifiedModelUrl?: string;
   accentColor?: string;
 }
 
@@ -55,6 +56,7 @@ function PlayerLocator({ accentColor }: { accentColor: string }) {
  */
 export default function AdventureCharacter({
   fighterId,
+  verifiedModelUrl,
   accentColor,
 }: Props) {
   const groupRef = useRef<THREE.Group>(null);
@@ -105,6 +107,7 @@ export default function AdventureCharacter({
       <Suspense fallback={null}>
         <OptimizedBeastModel
           beast={beast}
+          verifiedModelUrl={verifiedModelUrl}
           isAttacking={isAttacking || duoFinisherTimer > 0}
           isMoving={isMoving || isRunning}
           isRunning={isRunning}

@@ -45,3 +45,58 @@ test('switching save profiles changes mission availability', async ({page}) => {
   await page.evaluate(() => (window as any).runnerStore.getState().switchProfile(0));
   await expect(second).toBeDisabled();
 });
+
+// Dialogue oracle captured from the unmodified PR #481 baseline, e318689.
+const ASHBLOCK_ORIGINAL_LINES: readonly string[] = ["Ashblock Heights bleeds amber at dusk. Smoke threads up the rebar of a half-collapsed walk-up. Neon stutters across cracked asphalt. The block has not been quiet in a long time.", "Two scouts on the corner, kid. We thin them before more come. Stay tight to me.", "Something's off in the wind. Smells like the ones from last week.", "Fresh meat on the block. Look at the small one — barely a scrap on him.", "Stay tight, kid. Show them the memory of this block. Now.", "That's how Ashblock breathes, kid. You did good. Breathe with it.", "The street folds into a service alley. Concrete sweats. Rusted fire escapes hang above like ribs. Three exits — and Ashblock has a way of closing the wrong ones.", "Three of them. One above us. The angle's wrong on the second one.", "Good eyes. Trust them. Always trust the angle, kid.", "Smell that? Old meat and the small one. We bleed the big one first.", "Back to back. I break what they throw — you take what slips through. Now, kid.", "Memory keeps you alive in alleys, kid. Never forget the angles. The block will test you again — it always does.", "Past the alley, Ashblock opens onto a rooftop crown of broken floodlights. Scaffolding clatters in the wind. The Fang Syndicate's block captain holds court here — the kind of man who collects breath as rent.", "He runs Ashblock for the syndicate. We take him, and the block remembers us — not them. That's worth more than any scrap they hoard.", "He's bigger than the others. Something heavier under his coat.", "This block belongs to the Fang. You either bow on it, you bleed on it, or you bury yourself in it. Choose fast.", "Stay behind me until I move, kid. When I move — you go. Show this block who remembers it. Now.", "You stood, kid. On a block that wanted you down. Remember the weight of that. When I'm not here to call it out for you, you'll still know how to stand. That's enough for now.", "I'll remember."];
+
+test('pre-fusion Ashblock story renders the locked dialogue and real encounter transitions', async ({ page }) => {
+  test.setTimeout(240_000);
+  await enterHub(page, []);
+  await page.locator('[data-mission-id="ashblock_story_m1"]').click();
+  const overlay = page.getByTestId('ashblock-beat-overlay');
+  const line = page.getByTestId('beat-line-text');
+  await expect(overlay).toBeVisible({ timeout: 60_000 });
+  const counts: number[] = [];
+  const observed: string[] = [];
+  for (const expected of ASHBLOCK_ORIGINAL_LINES) {
+    await expect(line).toHaveText(expected, { timeout: 30_000 });
+    observed.push((await line.textContent())!.trim());
+    const step = await overlay.getAttribute('data-beat-step');
+    const encounter = await overlay.getAttribute('data-encounter-id');
+    const speaker = await page.getByTestId('beat-speaker').textContent();
+    expect(speaker).not.toMatch(/^(Jax|Borax)$/i);
+    if (/captain/i.test(speaker ?? '')) expect(encounter).toBe('d1-e3');
+    await overlay.click({ position: { x: 100, y: 150 } });
+    if (step !== 'escalation') continue;
+    await expect.poll(() => page.evaluate(() => (window as any).useAdventure.getState().enemies.filter((e: any) => !e.isDead).length), { timeout: 20_000 }).toBe(counts.length === 0 ? 2 : 3);
+    const state = await page.evaluate(() => {
+      const s = (window as any).useAdventure.getState();
+      return { fighter: s.player.fighterId, duo: s.duoEnabled, roam: s.roamDistrictId,
+        mission: s.missionId, wave: s.waveCount, roster: s.enemies.map((e: any) => e.fighterId) };
+    });
+    expect(state).toMatchObject({ fighter: 'kai', duo: false, roam: null, mission: 'ashblock_story_m1', wave: counts.length + 1 });
+    expect(state.roster.filter((id: string) => id === 'fang_enforcer')).toHaveLength(counts.length === 2 ? 1 : 0);
+    counts.push(state.roster.length);
+    // Deterministic fixture uses the real damage action. This is a state/DOM
+    // qualification, not a claim of skill-based physical combat completion.
+    await page.evaluate(() => {
+      const s = (window as any).useAdventure.getState();
+      for (const enemy of s.enemies) s.damageEnemy(enemy.id, enemy.health + 100);
+    });
+  }
+  expect(observed).toEqual(ASHBLOCK_ORIGINAL_LINES);
+  expect(counts).toEqual([2,3,3]);
+  await expect(page.getByText('Ashblock secured', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().completedStoryMissionIds)).toContain('ashblock_story_m1');
+  await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
+});
+
+test('Ashblock rejects a missing scoped GLB before story combat can start', async ({ page }) => {
+  await enterHub(page, []);
+  await page.route('**/models/characters/boryn_master.glb', route => route.fulfill({ status: 404, body: 'fixture: missing GLB' }));
+  await page.locator('[data-mission-id="ashblock_story_m1"]').click();
+  await expect(page.getByRole('status')).toContainText('Asset qualification aborted: GLB request failed (404)', { timeout: 30_000 });
+  await expect(page.getByTestId('ashblock-beat-overlay')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as any).useAdventure.getState().missionId)).not.toBe('ashblock_story_m1');
+});

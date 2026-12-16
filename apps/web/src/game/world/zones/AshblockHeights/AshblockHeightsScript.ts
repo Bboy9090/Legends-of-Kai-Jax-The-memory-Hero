@@ -3,7 +3,7 @@
  *
  * STRUCTURE: Every encounter follows the 5-step cinematic spec:
  *   1. scene_entry  — Atmosphere / setting (narrator-led)
- *   2. objective    — Character objective (Boryn or Kaison sets the goal)
+ *   2. objective    — Character objective (Boryn or Kai sets the goal)
  *   3. conflict     — Conflict / tension (antagonist appears, stakes rise)
  *   4. escalation   — Combat triggers (line that bleeds into the wave spawn)
  *   5. payoff       — Resolution / aftermath (Boryn re-frames what was learned)
@@ -15,11 +15,11 @@
  * LORE TIES (do not break):
  *   - Boryn = Pyraxis echo (Sacrifice / Endurance / Shield) — warm father, orange.
  *     Every line carries the weight of his coming sacrifice (Book 1 ending).
- *   - Boryx Zenith = Thryxen echo (Law / Pressure / Authority) — cold mentor, cyan.
+ *   - Borax = Thryxen echo (Law / Pressure / Authority) — cold mentor, cyan.
  *     ABSENT from Ashblock. Reserved for Book 2. Validator keeps his rules ready.
- *   - Kaison = Myrr'Kai echo (Memory / Adaptation / Fusion) — Arachnid-Kitsune-Wolf
- *     hybrid orphan with spider-sense. Voice is observant, fragmented, soft.
- *   - Jaxon = Electric Velocity strand. Absent from Ashblock pre-fusion.
+ *   - Kai = Myrr'Kai echo (Memory / Adaptation) — feline Beast-Kin sabertooth
+ *     with four independent articulated dorsal spider limbs. Voice is observant, fragmented, soft.
+ *   - Jax = Electric Velocity strand. Absent from Ashblock pre-fusion.
  *   - Fang Syndicate = scout packs running Ashblock. Kar-Voth (Hunger) echo.
  *     Predatory, sense-driven, never philosophical.
  */
@@ -37,21 +37,44 @@ export type BeatStep =
   | "escalation"
   | "payoff";
 
-export type SpeakerId =
+export type CanonicalSpeakerId =
   | "narrator"
   | "boryn"
-  | "boryx"
-  | "kaison"
-  | "jaxon"
+  | "borax"
+  | "kai"
+  | "jax"
   | "fang_scout"
   | "block_captain";
+
+export type LegacySpeakerAlias = "kaison" | "jaxon" | "boryx";
+export type SpeakerId = CanonicalSpeakerId | LegacySpeakerAlias;
+
+const CANONICAL_SET = new Set<string>([
+  "narrator", "boryn", "borax", "kai", "jax", "fang_scout", "block_captain",
+]);
+
+export const LEGACY_SPEAKER_ALIASES: Readonly<Record<LegacySpeakerAlias, CanonicalSpeakerId>> =
+  Object.freeze({ kaison: "kai", jaxon: "jax", boryx: "borax" });
+
+/** Untrusted save/dialogue input is checked before indexing any registry. */
+export function normalizeSpeakerId(raw: unknown): CanonicalSpeakerId {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new CanonViolationError("Invalid speaker identifier.");
+  }
+  const key = raw.trim().toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(LEGACY_SPEAKER_ALIASES, key)) {
+    return LEGACY_SPEAKER_ALIASES[key as LegacySpeakerAlias];
+  }
+  if (CANONICAL_SET.has(key)) return key as CanonicalSpeakerId;
+  throw new CanonViolationError(`Unknown speaker '${raw}'.`);
+}
 
 export type Tone =
   | "narrative"   // Narrator only
   | "warm"        // Boryn (Pyraxis / Sacrifice)
-  | "cold"        // Boryx Zenith (Thryxen / Law)
-  | "memory"      // Kaison (Myrr'Kai / Memory)
-  | "electric"    // Jaxon (Velocity strand)
+  | "cold"        // Borax (Thryxen / Law)
+  | "memory"      // Kai (Myrr'Kai / Memory)
+  | "electric"    // Jax (Velocity strand)
   | "hungry"      // Fang Syndicate scouts (Kar-Voth)
   | "commanding"; // Block / pack captains (Kar-Voth, structured)
 
@@ -85,12 +108,12 @@ export interface EncounterScript {
 // CANON LOCK — enforced by validateAshblockScript()
 // ────────────────────────────────────────────────────────────────────────────
 
-const SPEAKER_TO_TONE: Record<SpeakerId, Tone> = {
+const SPEAKER_TO_TONE: Record<CanonicalSpeakerId, Tone> = {
   narrator: "narrative",
   boryn: "warm",
-  boryx: "cold",
-  kaison: "memory",
-  jaxon: "electric",
+  borax: "cold",
+  kai: "memory",
+  jax: "electric",
   fang_scout: "hungry",
   block_captain: "commanding",
 };
@@ -99,7 +122,7 @@ const SPEAKER_TO_TONE: Record<SpeakerId, Tone> = {
  * Phrases that must NEVER appear in a given speaker's lines.
  * Case-insensitive substring check.
  */
-const FORBIDDEN_PHRASES: Partial<Record<SpeakerId, string[]>> = {
+const FORBIDDEN_PHRASES: Partial<Record<CanonicalSpeakerId, string[]>> = {
   // Boryn carries Pyraxis's sacrifice — never dismissive, never cold.
   boryn: [
     "weakling",
@@ -112,8 +135,8 @@ const FORBIDDEN_PHRASES: Partial<Record<SpeakerId, string[]>> = {
     "lmao",
     "whatever",
   ],
-  // Boryx is Thryxen's echo — never warm, never paternal.
-  boryx: [
+  // Borax is Thryxen's echo — never warm, never paternal.
+  borax: [
     "kid",
     "son",
     "i've got you",
@@ -124,8 +147,8 @@ const FORBIDDEN_PHRASES: Partial<Record<SpeakerId, string[]>> = {
     "buddy",
     "pal",
   ],
-  // Kaison is observant Memory — never bravado, never command.
-  kaison: [
+  // Kai is observant Memory — never bravado, never command.
+  kai: [
     "i'll kill you",
     "easy",
     "weakling",
@@ -152,9 +175,9 @@ const FORBIDDEN_PHRASES: Partial<Record<SpeakerId, string[]>> = {
  * Required canon markers — at least ONE of these must appear across each
  * speaker's lines in the script (so we never lose voice mid-rewrite).
  */
-const REQUIRED_VOICE_MARKERS: Partial<Record<SpeakerId, string[]>> = {
+const REQUIRED_VOICE_MARKERS: Partial<Record<CanonicalSpeakerId, string[]>> = {
   boryn: ["kid", "stay", "block", "remember", "breathe", "tight", "back to back", "good"],
-  kaison: ["something", "above", "angle", "smell", "remember", "off"],
+  kai: ["something", "above", "angle", "smell", "remember", "off"],
   fang_scout: ["meat", "bleed", "fresh", "hunt", "smell", "scrap", "block"],
   block_captain: ["block", "ashblock", "bow", "owns", "syndicate", "fang"],
 };
@@ -188,7 +211,7 @@ const ENC_1_STREET_SWEEP: EncounterScript = {
           text: "Two scouts on the corner, kid. We thin them before more come. Stay tight to me.",
         },
         {
-          speaker: "kaison",
+          speaker: "kai",
           tone: "memory",
           text: "Something's off in the wind. Smells like the ones from last week.",
         },
@@ -249,7 +272,7 @@ const ENC_2_ALLEY_AMBUSH: EncounterScript = {
       step: "objective",
       lines: [
         {
-          speaker: "kaison",
+          speaker: "kai",
           tone: "memory",
           text: "Three of them. One above us. The angle's wrong on the second one.",
         },
@@ -321,7 +344,7 @@ const ENC_3_BLOCK_CAPTAIN: EncounterScript = {
             "He runs Ashblock for the syndicate. We take him, and the block remembers us — not them. That's worth more than any scrap they hoard.",
         },
         {
-          speaker: "kaison",
+          speaker: "kai",
           tone: "memory",
           text: "He's bigger than the others. Something heavier under his coat.",
         },
@@ -361,7 +384,7 @@ const ENC_3_BLOCK_CAPTAIN: EncounterScript = {
             "You stood, kid. On a block that wanted you down. Remember the weight of that. When I'm not here to call it out for you, you'll still know how to stand. That's enough for now.",
         },
         {
-          speaker: "kaison",
+          speaker: "kai",
           tone: "memory",
           text: "I'll remember.",
         },
@@ -422,9 +445,10 @@ export function validateAshblockScript(
   }
 
   // Per-speaker marker tracking
-  const markerHits: Partial<Record<SpeakerId, Set<string>>> = {};
+  const markerHits: Partial<Record<CanonicalSpeakerId, Set<string>>> = {};
 
   for (const script of scripts) {
+    let captainAppears = false;
     if (script.beats.length !== REQUIRED_BEAT_ORDER.length) {
       throw new CanonViolationError(
         `Encounter ${script.encounterId}: expected ${REQUIRED_BEAT_ORDER.length} beats, got ${script.beats.length}.`,
@@ -445,9 +469,19 @@ export function validateAshblockScript(
 
       for (const line of beat.lines) {
         lineCount++;
+        const speaker = normalizeSpeakerId(line.speaker);
+        if (speaker === "borax" || speaker === "jax") {
+          throw new CanonViolationError(`Encounter ${script.encounterId}: speaker '${speaker}' locked out of Act I Ashblock Mission 1.`);
+        }
+        if (speaker === "block_captain") {
+          if (script.encounterId !== "d1-e3") {
+            throw new CanonViolationError(`Encounter ${script.encounterId}: block_captain may only appear in d1-e3.`);
+          }
+          captainAppears = true;
+        }
 
         // 1. Speaker → Tone alignment
-        const expectedTone = SPEAKER_TO_TONE[line.speaker];
+        const expectedTone = SPEAKER_TO_TONE[speaker];
         if (!expectedTone) {
           throw new CanonViolationError(
             `Encounter ${script.encounterId} beat '${beat.step}': unknown speaker '${line.speaker}'.`,
@@ -460,7 +494,7 @@ export function validateAshblockScript(
         }
 
         // 2. Forbidden phrase check (per speaker)
-        const forbidden = FORBIDDEN_PHRASES[line.speaker] ?? [];
+        const forbidden = FORBIDDEN_PHRASES[speaker] ?? [];
         const lower = line.text.toLowerCase();
         for (const phrase of forbidden) {
           if (lower.includes(phrase.toLowerCase())) {
@@ -471,12 +505,12 @@ export function validateAshblockScript(
         }
 
         // 3. Track marker hits (validated after pass)
-        const required = REQUIRED_VOICE_MARKERS[line.speaker];
+        const required = REQUIRED_VOICE_MARKERS[speaker];
         if (required) {
-          if (!markerHits[line.speaker]) markerHits[line.speaker] = new Set<string>();
+          if (!markerHits[speaker]) markerHits[speaker] = new Set<string>();
           for (const marker of required) {
             if (lower.includes(marker.toLowerCase())) {
-              markerHits[line.speaker]!.add(marker);
+              markerHits[speaker]!.add(marker);
             }
           }
         }
@@ -489,13 +523,16 @@ export function validateAshblockScript(
         }
       }
     });
+    if (script.encounterId === "d1-e3" && !captainAppears) {
+      throw new CanonViolationError("Encounter d1-e3: block_captain must appear.");
+    }
   }
 
   // 5. Required-marker coverage (strict mode only)
-  if (opts.strict) {
-    for (const [speaker, requiredList] of Object.entries(REQUIRED_VOICE_MARKERS) as [SpeakerId, string[]][]) {
+  if (opts.strict !== false) {
+    for (const [speaker, requiredList] of Object.entries(REQUIRED_VOICE_MARKERS) as [CanonicalSpeakerId, string[]][]) {
       const speakerAppears = scripts.some((s) =>
-        s.beats.some((b) => b.lines.some((l) => l.speaker === speaker)),
+        s.beats.some((b) => b.lines.some((l) => normalizeSpeakerId(l.speaker) === speaker)),
       );
       if (!speakerAppears) continue; // Speaker isn't in this slice — fine.
       const hits = markerHits[speaker]?.size ?? 0;
@@ -523,15 +560,20 @@ export function getScriptForEncounter(encounterId: string): EncounterScript | un
 }
 
 /** Speaker color band for the cinematic overlay (Sabertooth UI language). */
-export const SPEAKER_COLORS: Record<SpeakerId, { name: string; hex: string }> = {
+export const SPEAKER_COLORS: Readonly<Record<CanonicalSpeakerId, { name: string; hex: string }>> = {
   narrator:      { name: "Narrator",      hex: "#e8e8f5" },
   boryn:         { name: "Boryn",         hex: "#ff8a3d" }, // Pyraxis orange — sacrifice
-  boryx:         { name: "Boryx Zenith",  hex: "#3dd6ff" }, // Thryxen cyan — law (reserved for Book 2)
-  kaison:        { name: "Kaison",        hex: "#b76dff" }, // Myrr'Kai purple — memory
-  jaxon:         { name: "Jaxon",         hex: "#ffd23d" }, // Electric strand
+  borax:         { name: "Borax",  hex: "#3dd6ff" }, // Thryxen cyan — law (reserved for Book 2)
+  kai:        { name: "Kai",        hex: "#b76dff" }, // Myrr'Kai purple — memory
+  jax:         { name: "Jax",         hex: "#ffd23d" }, // Electric strand
   fang_scout:    { name: "Fang Scout",    hex: "#a0a0a8" },
   block_captain: { name: "Block Captain", hex: "#d44a4a" }, // Hungry / commanding red
 };
+
+/** UI consumers must normalize even when rendering legacy saved dialogue. */
+export function getSpeakerColor(id: unknown): { name: string; hex: string } {
+  return SPEAKER_COLORS[normalizeSpeakerId(id)];
+}
 
 export const __TEST_INTERNALS = {
   SPEAKER_TO_TONE,

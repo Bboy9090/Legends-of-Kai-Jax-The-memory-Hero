@@ -1,3 +1,4 @@
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_ARENA, assertAshblockStoryHero, assertAshblockStoryWave, ashblockWaveCleared } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { create } from "zustand";
 import { CombatState } from "../../game/combat/stateEnums";
 import { MISSION6_ID, freshMission6Memories, isMemoryInRange, unlockMission6Memories, type TrappedMemory } from "../mission6";
@@ -584,7 +585,17 @@ export const useAdventure = create<AdventureState>((set, get) => ({
 
   executeDuoFinisher: (targetId) => executeFinisher({ targetId }).fired,
 
-  spawnEnemies: (enemies) => set({ enemies }),
+  spawnEnemies: (enemies) => {
+    const state = get();
+    if (state.missionId !== ASHBLOCK_STORY_ID) { set({ enemies }); return; }
+    assertAshblockStoryHero(state.player.fighterId);
+    if (state.duoEnabled || state.roamDistrictId || !state.isPaused ||
+        (state.waveCount > 0 && !ashblockWaveCleared(state.waveCount - 1, state.enemies))) {
+      throw new Error("Ashblock story wave cannot start in this state.");
+    }
+    assertAshblockStoryWave(state.waveCount, enemies);
+    set({ enemies, encounterIndex: state.waveCount, waveCount: state.waveCount + 1, isPaused: false });
+  },
 
   damageEnemy: (id, amount, heavy = false) => {
     if (!Number.isFinite(amount) || amount <= 0) return 0;
@@ -708,7 +719,12 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     set((s) => ({ enemies: s.enemies.filter((e) => e.id !== id) })),
 
   initAdventure: (characterId, missionId, arenaId) => {
-    const duo = resolveDuoPair(characterId);
+    const ashblock = missionId === ASHBLOCK_STORY_ID;
+    if (ashblock) {
+      assertAshblockStoryHero(characterId);
+      if (arenaId !== ASHBLOCK_STORY_ARENA) throw new Error("Invalid Ashblock story arena.");
+    }
+    const duo = ashblock ? { enabled: false, leadHero: characterId, partnerHero: "jax" as const } : resolveDuoPair(characterId);
     useDuoCombat.getState().reset(duo.leadHero === "jax" ? "jax" : "kai");
     set({
       player: { ...defaultPlayer, fighterId: duo.leadHero },
@@ -733,7 +749,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       arenaId,
       waveCount: 0,
       enemiesDefeated: 0,
-      isPaused: false,
+      isPaused: ashblock,
       roamDistrictId: null,
       roamSessionId: 0,
       encounterIndex: 0,

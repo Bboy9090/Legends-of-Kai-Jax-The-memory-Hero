@@ -1,3 +1,4 @@
+import { verifiedAshblockUrl, type AshblockAssetUrls } from "../cinematic/AshblockAssetGate";
 import { useRef, Suspense, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -31,6 +32,7 @@ import { isCounterWindowOpen } from "../../../game/combat/duoCombat";
 
 interface EnemyMeshProps {
   enemy: AdventureEnemy;
+  ashblockAssets?: AshblockAssetUrls;
 }
 
 const MAX_SIMULTANEOUS_THREATS = 2;
@@ -112,9 +114,9 @@ function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
   );
 }
 
-function EnemyMesh({ enemy }: EnemyMeshProps) {
+function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
   const config = getModelConfig(enemy.fighterId);
-  const modelPath = config?.path || "/models/enemies/hollow_architect_master.glb";
+  const modelPath = ashblockAssets ? verifiedAshblockUrl(ashblockAssets, `/models/enemies/${enemy.fighterId}_master.glb`) : config?.path || "/models/enemies/hollow_architect_master.glb";
   const { scene, animations } = useGLTF(modelPath);
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
 
@@ -262,7 +264,7 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
   );
 }
 
-export default function AdventureEnemyAI() {
+export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls } = {}) {
   const attackTimers = useRef<Record<string, number>>({});
   const attackStateTimers = useRef<Record<string, number>>({});
   const recoveryTimers = useRef<Record<string, number>>({});
@@ -488,7 +490,7 @@ export default function AdventureEnemyAI() {
     <>
       {enemies.map((enemy) => (
         <Suspense key={enemy.id} fallback={null}>
-          <EnemyMesh enemy={enemy} />
+          <EnemyMesh enemy={enemy} ashblockAssets={ashblockAssets} />
           <TelegraphRing enemy={enemy} />
           <CounterCue enemy={enemy} />
         </Suspense>

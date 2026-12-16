@@ -1,3 +1,4 @@
+import { verifiedAshblockUrl, type AshblockAssetUrls } from "../cinematic/AshblockAssetGate";
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useAdventure, type AdventureEnemy } from "../../../lib/stores/useAdventure";
@@ -456,7 +457,7 @@ function Mission6MemoryNodes() {
   );
 }
 
-export default function AdventureArena() {
+export default function AdventureArena({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls; characterId?: string; accentColor?: string } = {}) {
   const arenaId = useAdventure((s) => s.arenaId);
   const roamDistrictId = useAdventure((s) => s.roamDistrictId);
   const roamSessionId = useAdventure((s) => s.roamSessionId);
@@ -470,14 +471,15 @@ export default function AdventureArena() {
       <ArenaLighting config={arena} />
       <ArenaGround config={arena} />
       <ArenaEnvironment config={arena} />
-      <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]} />
-      <AdventureCharacter />
+      <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]}
+        verifiedModelUrl={ashblockAssets && verifiedAshblockUrl(ashblockAssets, "/models/worlds/urban_ashblock.glb")} />
+      <AdventureCharacter verifiedModelUrl={ashblockAssets && verifiedAshblockUrl(ashblockAssets, "/models/characters/kai_master.glb")} />
       <DuoPartnerCharacter />
       <PizzaSliceField />
       <AdventureCamera />
       <AdventureSessionGuard />
       <AdventurePlayerController />
-      <AdventureEnemyAI />
+      <AdventureEnemyAI ashblockAssets={ashblockAssets} />
       {missionId === MISSION6_ID && <Mission6MemoryNodes />}
       {missionId === "mission1" && <Mission1EncounterBridge />}
       {roamDistrictId ? <ScriptedEncounterSpawner roamSessionId={roamSessionId} /> : !missionId && !trainingSession && !isStoryMode ? <WaveSpawner roamSessionId={roamSessionId} /> : null}

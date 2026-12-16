@@ -1,3 +1,5 @@
+import AshblockStoryAdventure from "./cinematic/AshblockStoryAdventure";
+import { ASHBLOCK_STORY_ID } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAdventure } from "../../lib/stores/useAdventure";
 import { evaluateCampaignProgressionGating } from "../../lib/adventureEvaluator";
@@ -300,7 +302,12 @@ function ResultsScreen({ mission, success, onContinue, onRetry }: { mission: Sto
   );
 }
 
-export default function StoryAdventure({ missionId, characterId, onComplete, onBack }: StoryAdventureProps) {
+export default function StoryAdventure(props: StoryAdventureProps) {
+  if (props.missionId === ASHBLOCK_STORY_ID) return <AshblockStoryAdventure onComplete={props.onComplete} onBack={props.onBack} />;
+  return <CampaignStoryAdventure key={props.missionId} {...props} />;
+}
+
+function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: StoryAdventureProps) {
   const mission = getStoryMissionById(missionId);
   const [phase, setPhase] = useState<StoryPhase | "briefing">("briefing");
   const [currentWave, setCurrentWave] = useState(0);

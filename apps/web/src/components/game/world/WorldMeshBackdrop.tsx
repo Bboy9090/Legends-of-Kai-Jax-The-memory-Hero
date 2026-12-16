@@ -5,6 +5,7 @@ import { type BiomeId, getArenaWorldModelPath } from '../../../assets/arenaRegis
 
 interface WorldMeshBackdropProps {
   biome?: BiomeId;
+  verifiedModelUrl?: string;
   arenaId?: string;
   scale?: number;
   position?: [number, number, number];
@@ -62,10 +63,12 @@ function WorldMeshInner({ modelPath, scale = 1, position = [0, -0.02, 0] }: {
  */
 export default function WorldMeshBackdrop({
   biome,
+  verifiedModelUrl,
   arenaId,
   scale = 1,
   position = [0, -0.02, 0],
 }: WorldMeshBackdropProps) {
+  if (verifiedModelUrl) return <WorldMeshInner modelPath={verifiedModelUrl} scale={scale} position={position} />;
   const modelPath = getArenaWorldModelPath(biome ?? arenaId ?? 'urban');
 
   return (

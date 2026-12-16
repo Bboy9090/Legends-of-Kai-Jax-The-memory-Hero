@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CanonFigure, canonArtSrc } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
-import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
+import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
 import { validateMissionUnlockState } from '../../lib/campaignProgression';
 import { ArrowLeft, LockKeyhole, MapPin, Shield, Skull, Sparkles, Zap } from 'lucide-react';
 
@@ -206,6 +206,11 @@ export default function StoryHubScreen() {
 
           <div className="kj-vision-panel max-h-72 overflow-y-auto p-4" data-testid="campaign-mission-list">
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Campaign Missions</div>
+            <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
+              onClick={() => { setActiveStoryMission(ASHBLOCK_STORY_MISSION.id); setGameState("story-mode"); }}>
+              {ASHBLOCK_STORY_MISSION.title}
+            </button>
             {ALL_STORY_MISSIONS.map((mission) => {
               const access = validateMissionUnlockState(mission.id, completedStoryMissionIds);
               return (

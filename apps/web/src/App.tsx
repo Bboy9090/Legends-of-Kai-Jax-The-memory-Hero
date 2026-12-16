@@ -1,3 +1,5 @@
+import AshblockAssetGate, { type AshblockAssetUrls } from "./components/game/cinematic/AshblockAssetGate";
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_HERO } from "./game/world/zones/AshblockHeights/AshblockStoryContext";
 import { Canvas } from "@react-three/fiber";
 import { Suspense, lazy, useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { KeyboardControls } from "@react-three/drei";
@@ -91,13 +93,28 @@ const controls = [
   { name: Controls.ultimate, keys: ["KeyR"] },
 ];
 
+function exitAshblockStory() {
+  useRunner.getState().setActiveStoryMission(null);
+  useRunner.getState().setGameState("story-hub");
+}
+
 function StoryModeScene() {
+  const id = useRunner(s => s.activeStoryMissionId);
+  if (id === ASHBLOCK_STORY_ID) {
+    return <AshblockAssetGate onBack={exitAshblockStory}>
+      {assets => <StoryModeSceneContent key={id} ashblockAssets={assets} />}
+    </AshblockAssetGate>;
+  }
+  return <StoryModeSceneContent key={id ?? "story_act1_m1"} />;
+}
+
+function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls }) {
   const { selectedCharacter, activeStoryMissionId } = useRunner();
   const QUALITY = useMemo(() => getQualitySettings(), []);
-  const charId = selectedCharacter || "kai-jax";
-  const fighter = getFighterById(charId);
+  const charId = ashblockAssets ? ASHBLOCK_STORY_HERO : selectedCharacter || "kai-jax";
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
   const containerRef = useRef<HTMLDivElement>(null);
+  const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
 
   useEffect(() => {
     if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
@@ -169,13 +186,10 @@ function StoryModeScene() {
           }}
         >
           <Suspense fallback={null}>
-            <AdventureArena
-              characterId={charId}
-              accentColor={fighter?.accentColor || "#00f2ff"}
-            />
+            <AdventureArena ashblockAssets={ashblockAssets} />
           </Suspense>
         </Canvas>
-        <AdventureHUD />
+        {(!ashblockAssets || ashblockCombat) && <AdventureHUD />}
         <StoryAdventure
           missionId={storyMissionId}
           characterId={charId}
@@ -188,12 +202,13 @@ function StoryModeScene() {
                 getStoryMissionById(storyMissionId)?.title ?? storyMissionId
               );
             }
-            useRunner.getState().setGameState("campaign-map");
+            if (ashblockAssets) exitAshblockStory();
+            else useRunner.getState().setGameState("campaign-map");
           }}
-          onBack={() => useRunner.getState().setGameState("campaign-map")}
+          onBack={() => ashblockAssets ? exitAshblockStory() : useRunner.getState().setGameState("campaign-map")}
         />
       </div>
-      <AdventureTouchControls />
+      {(!ashblockAssets || ashblockCombat) && <AdventureTouchControls />}
     </>
   );
 }
