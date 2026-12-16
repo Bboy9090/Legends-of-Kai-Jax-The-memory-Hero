@@ -17,6 +17,7 @@ registerHooks({ resolve(specifier, context, next) {
 const root = "../apps/web/src/game/world/zones/AshblockHeights/";
 const script = await import(root + "AshblockHeightsScript.ts");
 const assets = await import(root + "AshblockMission1Assets.ts");
+const { LEGACY_QUARANTINED_MODELS } = await import("../apps/web/scripts/ashblock-legacy-quarantine.ts");
 const encounter = await import(root + "AshblockHeightsEncounters.ts");
 const { CanonViolationError, validateAshblockScript, normalizeSpeakerId, getSpeakerColor, ASHBLOCK_SCRIPTS } = script;
 const clone = () => structuredClone(ASHBLOCK_SCRIPTS);
@@ -85,7 +86,7 @@ test("encounter asset mapping has counts 2,3,3 with a captain only in encounter 
 test("all 23 scoped asset records are unique and malformed or quarantined paths are rejected",()=>{
   assert.equal(Object.keys(assets.ASHBLOCK_MISSION1_ASSETS).length,23);
   for (const a of Object.values(assets.ASHBLOCK_MISSION1_ASSETS)) {assert.ok(a.bytes>20);assert.match(a.sha256,/^[0-9a-f]{64}$/);}
-  for (const a of [...assets.LEGACY_QUARANTINED_MODELS,"constructor","__proto__","/models/characters/jax_master.glb","/models/characters/kaijax_master.glb"]) assert.throws(()=>assets.assertMission1AssetPath(a),CanonViolationError);
+  for (const a of [...LEGACY_QUARANTINED_MODELS,"constructor","__proto__","/models/characters/jax_master.glb","/models/characters/kaijax_master.glb"]) assert.throws(()=>assets.assertMission1AssetPath(a),CanonViolationError);
 });
 test("committed exact GLB passes SHA-256 verification; same-length mutation and truncation fail", async () => {
   const independent = createHash("sha256").update(exact).digest("hex");

@@ -1,10 +1,11 @@
+import { LEGACY_QUARANTINED_MODELS } from "../../../../../scripts/ashblock-legacy-quarantine";
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { ASHBLOCK_ENCOUNTERS } from "./AshblockHeightsEncounters";
 import { CanonViolationError } from "./AshblockHeightsScript";
 import {
-  ASHBLOCK_MISSION1_ASSETS, LEGACY_QUARANTINED_MODELS, assertMission1AssetPath,
+  ASHBLOCK_MISSION1_ASSETS, assertMission1AssetPath,
   getMission1EncounterAssets, getMission1HeroAsset, verifyMission1AssetBytes,
 } from "./AshblockMission1Assets";
 
