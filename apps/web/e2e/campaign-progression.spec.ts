@@ -50,7 +50,8 @@ test('switching save profiles changes mission availability', async ({page}) => {
 const ASHBLOCK_ORIGINAL_LINES: readonly string[] = ["Ashblock Heights bleeds amber at dusk. Smoke threads up the rebar of a half-collapsed walk-up. Neon stutters across cracked asphalt. The block has not been quiet in a long time.", "Two scouts on the corner, kid. We thin them before more come. Stay tight to me.", "Something's off in the wind. Smells like the ones from last week.", "Fresh meat on the block. Look at the small one — barely a scrap on him.", "Stay tight, kid. Show them the memory of this block. Now.", "That's how Ashblock breathes, kid. You did good. Breathe with it.", "The street folds into a service alley. Concrete sweats. Rusted fire escapes hang above like ribs. Three exits — and Ashblock has a way of closing the wrong ones.", "Three of them. One above us. The angle's wrong on the second one.", "Good eyes. Trust them. Always trust the angle, kid.", "Smell that? Old meat and the small one. We bleed the big one first.", "Back to back. I break what they throw — you take what slips through. Now, kid.", "Memory keeps you alive in alleys, kid. Never forget the angles. The block will test you again — it always does.", "Past the alley, Ashblock opens onto a rooftop crown of broken floodlights. Scaffolding clatters in the wind. The Fang Syndicate's block captain holds court here — the kind of man who collects breath as rent.", "He runs Ashblock for the syndicate. We take him, and the block remembers us — not them. That's worth more than any scrap they hoard.", "He's bigger than the others. Something heavier under his coat.", "This block belongs to the Fang. You either bow on it, you bleed on it, or you bury yourself in it. Choose fast.", "Stay behind me until I move, kid. When I move — you go. Show this block who remembers it. Now.", "You stood, kid. On a block that wanted you down. Remember the weight of that. When I'm not here to call it out for you, you'll still know how to stand. That's enough for now.", "I'll remember."];
 
 test('pre-fusion Ashblock story renders the locked dialogue and real encounter transitions', async ({ page }) => {
-  test.setTimeout(240_000);
+  // 19 typed lines and three encounters; CI's software renderer is several times slower than local.
+  test.setTimeout(480_000);
   await enterHub(page, []);
   await page.locator('[data-mission-id="ashblock_story_m1"]').click();
   const overlay = page.getByTestId('ashblock-beat-overlay');
@@ -60,10 +61,14 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   const observed: string[] = [];
   for (const expected of ASHBLOCK_ORIGINAL_LINES) {
     // The typewriter ticks on setInterval, which stalls while software WebGL (CI) holds the
-    // main thread. Wait until this line has started, then finish it the way a player does:
-    // one tap completes the line. Check-and-tap run as one browser task against the committed
-    // DOM, so a line that already finished is never skipped.
-    await expect(line).toContainText(expected.slice(0, 12), { timeout: 30_000 });
+    // main thread. Wait until this line has started (its first typed characters are a prefix
+    // of the expected line), then finish it the way a player does: one tap completes the line.
+    // Check-and-tap run as one browser task against the committed DOM, so a line that already
+    // finished is never skipped.
+    await expect.poll(() => line.evaluate((el, full) => {
+      const typed = (el.textContent ?? '').replace('\u258d', '');
+      return typed.length > 0 && full.startsWith(typed);
+    }, expected), { timeout: 30_000 }).toBe(true);
     await line.evaluate((el, full) => {
       if ((el.textContent ?? '').replace('\u258d', '').trim().length < full.length) {
         (el.closest('[data-testid="ashblock-beat-overlay"]') as HTMLElement).click();
