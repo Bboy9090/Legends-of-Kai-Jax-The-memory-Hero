@@ -22,7 +22,9 @@ const encounter = await import(root + "AshblockHeightsEncounters.ts");
 const { CanonViolationError, validateAshblockScript, normalizeSpeakerId, getSpeakerColor, ASHBLOCK_SCRIPTS } = script;
 const clone = () => structuredClone(ASHBLOCK_SCRIPTS);
 const path = "/models/environments/ashblock/ashblock_market_awning_stall.glb";
-const source = process.env.ASHBLOCK_PROOF_GLB ?? new URL("../evidence-fixtures/ashblock_market_awning_stall.glb", import.meta.url);
+// Default to the committed canonical GLB (the exact bytes the allowlist hashes and the app ships);
+// ASHBLOCK_PROOF_GLB can still point at an external evidence copy, which must hash identically.
+const source = process.env.ASHBLOCK_PROOF_GLB ?? new URL("../apps/web/public" + path, import.meta.url);
 const exact = await readFile(source);
 const toBuffer = bytes => Uint8Array.from(bytes).buffer;
 
