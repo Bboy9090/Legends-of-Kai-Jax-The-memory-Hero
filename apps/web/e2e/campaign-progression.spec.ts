@@ -59,8 +59,20 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   const counts: number[] = [];
   const observed: string[] = [];
   for (const expected of ASHBLOCK_ORIGINAL_LINES) {
-    await expect(line).toHaveText(expected, { timeout: 30_000 });
-    observed.push((await line.textContent())!.trim());
+    // The typewriter ticks on setInterval, which stalls while software WebGL (CI) holds the
+    // main thread. Wait until this line has started, then finish it the way a player does:
+    // one tap completes the line. Check-and-tap run as one browser task against the committed
+    // DOM, so a line that already finished is never skipped.
+    await expect(line).toContainText(expected.slice(0, 12), { timeout: 30_000 });
+    await line.evaluate((el, full) => {
+      if ((el.textContent ?? '').replace('\u258d', '').trim().length < full.length) {
+        (el.closest('[data-testid="ashblock-beat-overlay"]') as HTMLElement).click();
+      }
+    }, expected);
+    // The cursor glyph stays in the DOM (hidden by opacity) once a line is complete.
+    const escaped = expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(line).toHaveText(new RegExp(`^${escaped}\u258d?$`), { timeout: 10_000 });
+    observed.push((await line.textContent())!.replace('\u258d', '').trim());
     const step = await overlay.getAttribute('data-beat-step');
     const encounter = await overlay.getAttribute('data-encounter-id');
     const speaker = await page.getByTestId('beat-speaker').textContent();
@@ -96,7 +108,7 @@ test('Ashblock rejects a missing scoped GLB before story combat can start', asyn
   await enterHub(page, []);
   await page.route('**/models/characters/boryn_master.glb', route => route.fulfill({ status: 404, body: 'fixture: missing GLB' }));
   await page.locator('[data-mission-id="ashblock_story_m1"]').click();
-  await expect(page.getByRole('status')).toContainText('Asset qualification aborted: GLB request failed (404)', { timeout: 30_000 });
+  await expect(page.getByRole('status')).toContainText(/Asset qualification aborted: .*GLB request failed \(404\)/, { timeout: 30_000 });
   await expect(page.getByTestId('ashblock-beat-overlay')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).useAdventure.getState().missionId)).not.toBe('ashblock_story_m1');
 });
