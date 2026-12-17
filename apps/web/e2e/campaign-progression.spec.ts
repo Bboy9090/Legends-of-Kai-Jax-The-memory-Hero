@@ -30,20 +30,62 @@ for (const [name, completed, unlocked, locked] of [
   });
 }
 
-test('switching save profiles changes mission availability', async ({page}) => {
+// Relaunch without injecting progress, mocking storage, or setting the screen.
+// The initial cinematic and title must remain the normal launch authority.
+async function reloadThroughTitle(page: import('@playwright/test').Page) {
+  await page.reload();
+  await page.waitForFunction(() => Boolean((window as any).runnerStore?.persist?.hasHydrated?.()));
+  const runner = await page.evaluate(() => {
+    const state = (window as any).runnerStore.getState();
+    return { gameState: state.gameState, activeStoryMissionId: state.activeStoryMissionId, trainingSession: state.trainingSession };
+  });
+  expect(runner).toEqual({ gameState: 'title', activeStoryMissionId: null, trainingSession: false });
+  await expect(page.getByTestId('title-screen')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Begin Legends of Kai-Jax' }).click();
+  await expect(page.getByRole('button', { name: /^STORY\b/i })).toBeVisible({ timeout: 15_000 });
+}
+
+test('save profile progress survives a browser reload and controls actual mission availability', async ({page}) => {
+  test.setTimeout(120_000);
   await enterHub(page, []);
   const second = page.locator(`[data-mission-id="${missionId(2)}"]`);
   await expect(second).toBeDisabled();
-  await page.evaluate(() => {
-    const store = (window as any).runnerStore;
-    const state = store.getState();
-    const profiles = state.profiles.map((profile: any, i: number) => i === 1 ? {...profile, completedStoryMissionIds: ['story_act1_m1']} : profile);
-    store.setState({ profiles });
-    store.getState().switchProfile(1);
-  });
+  // Deterministic persistence fixture: use the production completion action
+  // in slot 2 rather than directly patching the store or storage bytes.
+  // Actual mission completion is exercised in the Ashblock case below.
+  await page.evaluate((id) => {
+    const state = (window as any).runnerStore.getState();
+    state.switchProfile(1);
+    state.setMissionCompleted(id);
+  }, missionId(1));
   await expect(second).toBeEnabled();
-  await page.evaluate(() => (window as any).runnerStore.getState().switchProfile(0));
+  const persisted = await page.evaluate(() => {
+    const raw = localStorage.getItem('kai-jax-save');
+    return raw ? JSON.parse(raw).state : null;
+  });
+  expect(persisted).toMatchObject({ activeProfileIndex: 1 });
+  expect(persisted.profiles[0].completedStoryMissionIds).toEqual([]);
+  expect(persisted.profiles[1].completedStoryMissionIds).toEqual([missionId(1)]);
+
+  await reloadThroughTitle(page);
+  await expect(page.getByRole('button', { name: /^SLOT 02\b/i })).toBeVisible();
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
+  await expect(second).toBeEnabled();
+  await expect(page.locator(`[data-mission-id="${missionId(3)}"]`)).toBeDisabled();
+
+  // Switch through the shipped UI, not via the store test hook.
+  await page.getByRole('button', { name: 'Back to main menu' }).click();
+  await page.getByRole('button', { name: /^SLOT 02\b/i }).click();
+  await expect(page.getByRole('heading', { name: 'SELECT MEMORY PROFILE' })).toBeVisible();
+  await page.getByRole('button', { name: /^Slot 01\b/i }).click();
+  await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
   await expect(second).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().activeProfileIndex)).toBe(0);
+  const afterSwitch = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state);
+  expect(afterSwitch.activeProfileIndex).toBe(0);
+  expect(afterSwitch.profiles[0].completedStoryMissionIds).toEqual([]);
+  expect(afterSwitch.profiles[1].completedStoryMissionIds).toEqual([missionId(1)]);
 });
 
 // Dialogue oracle captured from the unmodified PR #481 baseline, e318689.
@@ -51,7 +93,7 @@ const ASHBLOCK_ORIGINAL_LINES: readonly string[] = ["Ashblock Heights bleeds amb
 
 test('pre-fusion Ashblock story renders the locked dialogue and real encounter transitions', async ({ page }) => {
   // 19 typed lines and three encounters; CI's software renderer is several times slower than local.
-  test.setTimeout(480_000);
+  test.setTimeout(540_000);
   await enterHub(page, []);
   await page.locator('[data-mission-id="ashblock_story_m1"]').click();
   const overlay = page.getByTestId('ashblock-beat-overlay');
@@ -106,6 +148,19 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   await expect(page.getByText('Ashblock secured', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().completedStoryMissionIds)).toContain('ashblock_story_m1');
+  await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
+
+  // The actual Continue result must reach disk before relaunch. Never insert
+  // a completion ID in this path. A fresh browser document must hydrate it.
+  const persisted = await page.evaluate(() => {
+    const raw = localStorage.getItem('kai-jax-save');
+    return raw ? JSON.parse(raw).state : null;
+  });
+  expect(persisted).not.toBeNull();
+  expect(persisted.profiles[persisted.activeProfileIndex].completedStoryMissionIds.filter((id: string) => id === 'ashblock_story_m1')).toHaveLength(1);
+  await reloadThroughTitle(page);
+  await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().completedStoryMissionIds)).toContain('ashblock_story_m1');
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
 });
 
