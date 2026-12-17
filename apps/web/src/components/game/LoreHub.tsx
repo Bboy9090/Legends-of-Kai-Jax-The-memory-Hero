@@ -84,8 +84,8 @@ const CHARACTERS: CharacterData[] = [
   {
     id: "borax",
     name: "BORAX",
-    title: "The Living Mentor",
-    description: "Boryn's brother and the separately chosen second father. Borax remains alive, surrendering authority without replacing Boryn.",
+    title: "The Returning Fang",
+    description: "Boryn's sworn brother, a Sabertooth lion trained beside him under Vharok, the Elder Fang. In Bloodward, Borax appears through myth, ancestral memories, flashbacks and Boryn's stories; he is alive, not a ghost or an active campaign mentor. Boryn's final telepathic call summons him to return and finish training Kai and Jax. In Storm Ronin: The Age of Law he becomes their chosen second father without replacing Boryn.",
     color: "#BF5AF2",
     image: canonArtSrc("borax"),
     abilities: ["Absolute Authority", "Armor Break", "Mentor's Eye", "Apex Strike"],

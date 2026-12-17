@@ -389,8 +389,8 @@ export const BORAX_DATA: CharacterData = {
   id: 'borax',
   name: 'Borax',
   displayName: 'BORAX',
-  title: 'The Law',
-  description: 'Mentor and guide who enforces balance with clarity and discipline.',
+  title: 'The Returning Fang',
+  description: 'Legendary storm-line warrior of the Age of Law and future chosen second father to Kai and Jax.',
   faction: 'STORM RONIN ORDER',
   role: 'Support',
   tier: 'S',
@@ -417,7 +417,7 @@ export const BORAX_DATA: CharacterData = {
     },
   },
   bio: 'A Sabertooth lion with a full storm mane and Boryn\'s sworn brother, raised beside him under Vharok\'s doctrine. After Boryn\'s death he becomes Kai and Jax\'s chosen second father, bringing household law and discipline, and earning that place without replacing Boryn.',
-  lore: 'Borax enforces the balance between strength and wisdom. "Without order, power is chaos. Without discipline, chaos consumes the strong."',
+  lore: "Alive in Bloodward, Borax is present through myth, ancestral memory, historical flashbacks and Boryn's stories. Boryn's final telepathic transmission calls him to return and complete Kai and Jax's training. His return belongs to Storm Ronin: The Age of Law, not an early Bloodward campaign appearance.",
   portraitPath: '/images/canon/portraits/borax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#4a90e2',
@@ -442,9 +442,9 @@ export const BORAX_DATA: CharacterData = {
 export const VHARCK_DATA: CharacterData = {
   id: 'vharck',
   name: 'Vharok',
-  displayName: 'VHARCK',
+  displayName: 'VHAROK',
   title: 'The Elder Fang',
-  description: 'Ancient teacher and prophet who has witnessed ages. Endurance beyond limits.',
+  description: 'Historical mercenary master behind the coercive child-selection doctrine that Boryn and Borax survived.',
   faction: 'CHRONOS ORDER',
   role: 'Mage',
   tier: 'S',

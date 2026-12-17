@@ -60,7 +60,7 @@ const LEGENDS: LegendCard[] = [
   {
     id: 'borax',
     name: 'BORAX',
-    subtitle: 'THE LAW',
+    subtitle: 'THE RETURNING FANG',
     role: 'SECOND FATHER',
     accent: '#9dc6ff',
     canon: 'borax',

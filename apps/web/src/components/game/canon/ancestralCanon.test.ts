@@ -36,11 +36,18 @@ describe("ancestral canon in player-facing character data", () => {
     expect(b).toMatch(/sworn brother/);
     expect(b).toMatch(/second father/);
     expect(b).not.toMatch(/stripe/i);
+    expect(CHARACTER_DATA_MAP.borax.title).toBe("The Returning Fang");
+    expect(b).toMatch(/Alive in Bloodward/);
+    expect(b).toMatch(/final telepathic transmission/);
+    expect(b).toMatch(/Storm Ronin: The Age of Law/);
   });
 
   it("Vharok is the Elder Fang who ran the child-selection institution, not a prophet", () => {
     const v = CHARACTER_DATA_MAP["vharck"];
     expect(v?.name).toBe("Vharok");
+    expect(v?.displayName).toBe("VHAROK");
+    expect(v?.description).not.toMatch(/prophec|prophet/i);
+    expect(v?.id).not.toBe(CHARACTER_DATA_MAP.borax.id);
     expect(bio("vharck")).toMatch(/Elder Fang/);
     expect(bio("vharck")).not.toMatch(/prophec|transcended normal lifespans/i);
   });

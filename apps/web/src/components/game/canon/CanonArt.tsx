@@ -34,7 +34,7 @@ export const CANON_TURNAROUNDS: { id: CanonId; title: string; url: string }[] = 
   { id: "jax", title: "Jax — Canon Turnaround", url: "/images/canon/turnarounds/jax.webp" },
   { id: "kaijax", title: "Kai-Jax — Three Tails, One Body", url: "/images/canon/turnarounds/kaijax.webp" },
   { id: "boryn", title: "Boryn — Father-Warrior", url: "/images/canon/turnarounds/boryn.webp" },
-  { id: "borax", title: "Borax — The Living Mentor", url: "/images/canon/turnarounds/borax.webp" },
+  { id: "borax", title: "Borax — The Returning Fang", url: "/images/canon/turnarounds/borax.webp" },
 ];
 
 export function canonArtSrc(id: CanonId, view: CanonView = "front"): string {
