@@ -316,6 +316,7 @@ export const useRunner = create<RunnerState>()(
       },
 
       resetProfile: (index) => {
+        if (!Number.isInteger(index) || index < 0 || index >= get().profiles.length) return;
         const newProfiles = [...get().profiles] as [ProfileData, ProfileData, ProfileData];
         newProfiles[index] = { ...DEFAULT_PROFILE };
         
@@ -354,6 +355,7 @@ export const useRunner = create<RunnerState>()(
 
         const activeProfileIndex =
           typeof saved.activeProfileIndex === "number" &&
+          Number.isInteger(saved.activeProfileIndex) &&
           saved.activeProfileIndex >= 0 &&
           saved.activeProfileIndex < profiles.length
             ? saved.activeProfileIndex
