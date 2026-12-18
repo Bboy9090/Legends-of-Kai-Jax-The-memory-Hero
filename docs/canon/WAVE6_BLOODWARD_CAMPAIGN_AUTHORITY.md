@@ -114,3 +114,9 @@ Chapter Six requires the entire predecessor chain on launch, action, retry and h
 Bloodward_Latest_Canon_Manuscript.pdf pages 79–89. The meal, shared cup, hidden food and temporary training agreement preserve the boys’ agency. Boryn names himself without assuming parental authority. Affinities describe potential only. No permanent power grants, fusion or endgame unlocks.
 
 Routekeepers adapts the seven displaced chips among twelve perimeter markers into a nine-swap puzzle. The swap limit and terrain clues are gameplay choices. After restoring the alarm, Jax replaces the red wheel and Kai declines a memory reading. Kai marks the root crawlspace and Jax the uphill brush. Both observations earn Boryn’s praise.
+
+## Wave 6I · The Brother He Does Not Name
+
+Bloodward_Latest_Canon_Manuscript.pdf pages 90–99. Boryn acknowledges striking the boys was wrong. The boys retain refusal, emergency review and bodily boundaries. Vharok’s training and the mill raid explain the division without declaring Borax dead or introducing him physically. The broken ceremonial fang invokes mutual return.
+
+Silent travel starts at the third attempt. Both observations are required in either order. Alarm assembly adapts the cord exercise into six ring placements and adjustable spacing. Full spacing cycles cancel in the recorded history. Successful settlement requires Kai’s wrist line and Jax’s one-finger gap. No fusion, parental authority, permanent mastery or endgame entitlement is awarded.

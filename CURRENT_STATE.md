@@ -95,3 +95,9 @@ Chapter Six requires all five prior receipts. A choice-based pursuit ends after 
 Chapter Seven requires the six preceding receipts. The player must restore the camp alarm, respect the memorial and find both escape routes. The first complete route persists per profile. Replaying saved actions checks consistency but cannot authenticate local saves.
 
 69/69 focused Vitest cases passed. Scoped strict TypeScript passed. Playwright collected 12 campaign cases. Browser execution pending on the new head. No native or full 3D qualification claimed.
+
+## Wave 6I · The Brother He Does Not Name (2026-12-17)
+
+Chapter Eight validates seven earlier receipts before training. Both checkpoint signals, a safe bypass and two distinct working alarms are required. First clearance persists per profile. Local history replay checks consistency only.
+
+74/74 focused Vitest cases passed and scoped strict TypeScript exited 0. Playwright collected 12 cases. Local Chromium binary missing. Exact-head browser and native qualification remain pending.

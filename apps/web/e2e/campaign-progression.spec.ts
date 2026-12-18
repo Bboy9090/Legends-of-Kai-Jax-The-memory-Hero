@@ -291,7 +291,7 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–7 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
+test('Bloodward Chapters 3–8 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -437,6 +437,7 @@ test('Bloodward Chapters 3–7 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(warningLaunch).toContainText('Cleared');
+  const oathLaunch = page.getByTestId("bloodward-chapter-eight-launch"); await expect(oathLaunch).toBeDisabled();
   await campLaunch.click();
   await page.locator('[data-camp-action="serve-risk"]').click();
   await page.getByRole('button',{name:'Retry camp'}).click();
@@ -448,4 +449,15 @@ test('Bloodward Chapters 3–7 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(campLaunch).toContainText('Cleared');
+  await oathLaunch.click();
+  await page.locator('[data-oath-action="account-risk"]').click();
+  await page.getByRole('button',{name:'Retry oath'}).click();
+  for(const action of 'account witness limit review terms oath mirror hinge detour quiet thread hang thread hang thread hang space test'.split(' ')){
+    await page.locator('[data-oath-action="'+action+'"]').click();
+  }
+  await expect(page.getByTestId('bloodward-chapter-eight-cleared')).toBeVisible();
+  await page.getByRole('button',{name:'Finish chapter'}).click();
+  await reloadThroughTitle(page);
+  await page.getByRole('button',{name:/^STORY\b/i}).click();
+  await expect(oathLaunch).toContainText('Cleared');
 });
