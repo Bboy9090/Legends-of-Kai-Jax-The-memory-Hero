@@ -5,6 +5,7 @@ import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapt
 import { CHAPTER_TWO_TITLE, readChapterTwoReceipt } from '../../lib/bloodwardChapterTwo';
 import { CHAPTER_THREE_TITLE, readChapterThreeReceipt } from '../../lib/bloodwardChapterThree';
 import { CHAPTER_FOUR_TITLE, readChapterFourReceipt } from '../../lib/bloodwardChapterFour';
+import { CHAPTER_NINE_TITLE, readChapterNineReceipt } from '../../lib/bloodwardChapterNine';
 import { CHAPTER_EIGHT_TITLE, readChapterEightReceipt } from '../../lib/bloodwardChapterEight';
 import { CHAPTER_SEVEN_TITLE, readChapterSevenReceipt } from '../../lib/bloodwardChapterSeven';
 import { CHAPTER_SIX_TITLE, readChapterSixReceipt } from '../../lib/bloodwardChapterSix';
@@ -47,6 +48,7 @@ export default function StoryHubScreen() {
     startBloodwardChapterTwo,
     startBloodwardChapterThree,
     startBloodwardChapterFour,
+    startBloodwardChapterNine,
     startBloodwardChapterEight,
     startBloodwardChapterSeven,
     startBloodwardChapterSix,
@@ -60,6 +62,7 @@ export default function StoryHubScreen() {
   const chapterSixCleared = chapterFiveCleared && Boolean(readChapterSixReceipt(profiles[activeProfileIndex].bloodwardChapterSixReceipt));
   const chapterSevenCleared = chapterSixCleared && Boolean(readChapterSevenReceipt(profiles[activeProfileIndex].bloodwardChapterSevenReceipt));
   const chapterEightCleared = chapterSevenCleared && Boolean(readChapterEightReceipt(profiles[activeProfileIndex].bloodwardChapterEightReceipt));
+  const chapterNineCleared = chapterEightCleared && Boolean(readChapterNineReceipt(profiles[activeProfileIndex].bloodwardChapterNineReceipt));
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -271,6 +274,11 @@ export default function StoryHubScreen() {
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
               onClick={startBloodwardChapterEight}>
               Chapter 8: {CHAPTER_EIGHT_TITLE}{chapterEightCleared ? " · Cleared — Replay" : !chapterSevenCleared ? " · Complete Chapter 7 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-nine-launch" disabled={!chapterEightCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterNine}>
+              Chapter 9: {CHAPTER_NINE_TITLE}{chapterNineCleared ? " · Cleared — Replay" : !chapterEightCleared ? " · Complete Chapter 8 first" : ""}
             </button>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}

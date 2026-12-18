@@ -291,7 +291,7 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–8 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
+test('Bloodward Chapters 3–9 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -449,6 +449,7 @@ test('Bloodward Chapters 3–8 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(campLaunch).toContainText('Cleared');
+  const drillLaunch = page.getByTestId("bloodward-chapter-nine-launch"); await expect(drillLaunch).toBeDisabled();
   await oathLaunch.click();
   await page.locator('[data-oath-action="account-risk"]').click();
   await page.getByRole('button',{name:'Retry oath'}).click();
@@ -460,4 +461,15 @@ test('Bloodward Chapters 3–8 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(oathLaunch).toContainText('Cleared');
+  await drillLaunch.click();
+  await page.locator('[data-drill-action="branches-risk"]').click();
+  await page.getByRole('button',{name:'Retry drill'}).click();
+  for(const action of 'branches ridge rear left right warm catch current window dust door drive shift food guard lure cut release rope check give plant give climb ease ease debrief'.split(' ')){
+    await page.locator('[data-drill-action="'+action+'"]').click();
+  }
+  await expect(page.getByTestId('bloodward-chapter-nine-cleared')).toBeVisible();
+  await page.getByRole('button',{name:'Finish chapter'}).click();
+  await reloadThroughTitle(page);
+  await page.getByRole('button',{name:/^STORY\b/i}).click();
+  await expect(drillLaunch).toContainText('Cleared');
 });

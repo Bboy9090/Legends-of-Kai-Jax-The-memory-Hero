@@ -120,3 +120,9 @@ Routekeepers adapts the seven displaced chips among twelve perimeter markers int
 Bloodward_Latest_Canon_Manuscript.pdf pages 90–99. Boryn acknowledges striking the boys was wrong. The boys retain refusal, emergency review and bodily boundaries. Vharok’s training and the mill raid explain the division without declaring Borax dead or introducing him physically. The broken ceremonial fang invokes mutual return.
 
 Silent travel starts at the third attempt. Both observations are required in either order. Alarm assembly adapts the cord exercise into six ring placements and adjustable spacing. Full spacing cycles cancel in the recorded history. Successful settlement requires Kai’s wrist line and Jax’s one-finger gap. No fusion, parental authority, permanent mastery or endgame entitlement is awarded.
+
+## Wave 6J · Sharp Early Morning
+
+Bloodward_Latest_Canon_Manuscript.pdf pages 100–110. Kai maintains warmth and independent limb positions. Jax learns to limit displacement. Both scout the toll house and shift Boryn only half a step. Cooperation frees the injured pup without killing a hound. Kai releases Jax after the dream.
+
+The ravine models two handspans and two stages of pressure release. The pressure scale is a gameplay abstraction. Boryn crosses last and acknowledges his assumption. No fusion, permanent mastery, Book I completion or entitlement follows.

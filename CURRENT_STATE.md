@@ -101,3 +101,9 @@ Chapter Seven requires the six preceding receipts. The player must restore the c
 Chapter Eight validates seven earlier receipts before training. Both checkpoint signals, a safe bypass and two distinct working alarms are required. First clearance persists per profile. Local history replay checks consistency only.
 
 74/74 focused Vitest cases passed and scoped strict TypeScript exited 0. Playwright collected 12 cases. Local Chromium binary missing. Exact-head browser and native qualification remain pending.
+
+## Wave 6J · Sharp Early Morning (2026-12-17)
+
+Chapter Nine requires eight preceding receipts and 27 accepted actions through Boryn’s debrief. The tactical drills use choices, contact checks and rope state. No real-time 3D traversal or new assets. The first valid history persists per profile. Local history checks cannot authenticate a save.
+
+79/79 focused tests passed. Scoped strict TypeScript passed. Playwright collected 12 campaign cases. Browser smoke passed on the earlier Chapter Six and Seven commits. Exact Chapter Nine browser and native qualification remain pending.
