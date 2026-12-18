@@ -28,7 +28,7 @@ export default function BloodwardChapterOne() {
             {previous && <p className="text-sm text-emerald-200" role="status">{previous.success}</p>}
             {complete ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-cleared">Chapter 1 cleared</h2>
-              <p className="text-slate-200">Next: The Other Stray. Chapter 2 is not available yet.</p>
+              <p className="text-slate-200">Next: The Other Stray. Return to the Story Hub to begin Chapter 2.</p>
               <button className="kj-vision-button px-5 py-3" onClick={() => exit("story-hub")}>Finish chapter</button>
             </> : run.failure ? <>
               <h2 className="text-xl font-semibold text-rose-300">Objective failed</h2>
@@ -50,3 +50,4 @@ export default function BloodwardChapterOne() {
     </main>
   );
 }
+

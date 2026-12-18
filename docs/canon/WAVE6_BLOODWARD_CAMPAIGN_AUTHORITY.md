@@ -13,7 +13,7 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative encounter implemented; Ch 2–6 not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative and Ch 2 tactical courtyard encounters implemented; Ch 3–6 not implemented |
 | Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
@@ -50,3 +50,15 @@ Manuscript source: Chapter 1, PDF pages 18–26 (printed 14–22), ending before
 The runner owns its transient session and stores a validated ordered choice receipt for Chapter 1 in the active profile only. The existing save envelope is backward compatible; missing or malformed receipts normalize to null. Switching/resetting profiles or leaving the scene invalidates an unfinished session; replay does not add duplicate progress. Local save data is not a tamper-proof server entitlement. Legacy missions, Ashblock preview, campaign nodes, Versus/Training, and character art/rigs are unchanged. No Book I completion marker or Book II/Borax unlock exists yet.
 
 Verification: ten focused unit/store tests passed locally with the exact fetched parent source and reused installed dependencies. Added a Playwright scenario using the shipped title, Story Hub, failure/retry, five successful decisions, finish, and browser reload. Browser execution and full packaged build are not locally qualified; exact-head CI and native qualification remain required. Next content gate: Chapter 2, The Other Stray, including the actual courtyard confrontation and its independently verified objective settlement; preserve Chapter 1 prerequisite and the manuscript's separate cub identities.
+
+
+
+## Wave 6C — The Other Stray (playable courtyard tactics)
+
+Source: manuscript Chapter 2, PDF pp. 27–36 (printed 23–32). Jax is introduced separately, under the service stair. His decision to enter is voluntary. The courtyard has exactly five distinct opponents: Brask, Tell, two shelter hyenas, and the horned cub. Kai and Jax have independent stamina, enemy attacks are telegraphed, and every accepted player action updates the battle state. Kai's silk setup interrupts an incoming attacker and opens a paired counter for Jax. Solo attacks cannot finish Brask's guarded stance. No adult hero models, fused form, advanced domain unlocks, or new mesh are introduced. The fight is nonlethal and turn-based, using the existing Story Hub presentation; this is not a 3D cub arena or a full prose adaptation.
+
+Victory requires all five opponents subdued, both cubs still standing, and at least one paired counter. Losing either cub or walking away fails the attempt and permits a fresh retry. Ossa's separate witness statements settle the chapter only after battle victory; the council judgment is reserved for Chapter 3. A versioned action receipt is replayed against the actual battle reducer on save load and settlement. Invalid actions, out-of-order settlement, defeat, missing Chapter 1 receipt and cross-profile runtime carryover cannot award Chapter 2. Replays preserve existing earned receipt without duplicate rewards. This is local-client progression integrity, not anti-cheat or cryptographic proof of play.
+
+Qualification: exact Wave 6B parent had 8/9 workflows passing; Runtime Smoke Diagnostic still running when checked. Local focused unit/store tests 19/19 (Chapter 1 and 2), strict focused typecheck exit 0, 11 campaign Playwright cases collected. New browser case uses title/Story Hub, actual prerequisite actions, two defeat paths, real combat clicks, witness settlement and reload. Local Chromium executable unavailable; no browser, full build, physical device or release claim on the new head until authoritative evidence exists.
+
+Next content gate: Chapter 3, Shame for Winning (council judgment, consequences, exclusion, consent and shelter). Keep Book I completion and Returning Fang locked; no legacy progression substitutes.

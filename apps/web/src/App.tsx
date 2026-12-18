@@ -35,6 +35,7 @@ import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
 import StoryHubScreen from "./components/game/StoryHubScreen";
 import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
+import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
 import CharacterAbilityScreen from "./components/game/CharacterAbilityScreen";
@@ -411,6 +412,7 @@ function App() {
         {/* Story Hub (Raging City Map) */}
         {phase === "ready" && gameState === "story-hub" && <StoryHubScreen />}
         {phase === "ready" && gameState === "bloodward-chapter-one" && <BloodwardChapterOne />}
+        {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
 
         {/* Story / Adventure Legend Select */}
         {phase === "ready" && gameState === "character-select" && <LegendSelectScreen />}
@@ -540,4 +542,5 @@ function App() {
 }
 
 export default App;
+
 

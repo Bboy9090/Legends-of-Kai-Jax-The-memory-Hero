@@ -46,4 +46,13 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 - Exact Wave 6A parent `f05d82d19f80812ae975f3c5ea242ef47c2dc514`: all nine PR workflows completed successfully, including Runtime Smoke Diagnostic and Build Android APK.
 - Wave 6B: a playable five-objective Chapter 1 narrative encounter, distinct from the Ashblock preview and legacy fifteen-mission route; profile-scoped ordered receipt, replay and retry. Ten focused tests passed locally. Exact new-head CI and browser/native evidence remain pending.
-- Canon source and next gate: `docs/canon/WAVE6_BLOODWARD_CAMPAIGN_AUTHORITY.md`. Chapter 2 onward, genuine Book I completion, Boryn's transmission, Book II transition and Returning Fang endgame access remain unimplemented. Versus/Training are unchanged. No merges, branches, paid generation or fabricated unlocks.
+- Canon source and next gate: `docs/canon/WAVE6_BLOODWARD_CAMPAIGN_AUTHORITY.md`. Chapter 2 was subsequently implemented in Wave 6C below; genuine Book I completion, Boryn's transmission, Book II transition and Returning Fang endgame access remain unimplemented. Versus/Training are unchanged. No merges, branches, paid generation or fabricated unlocks.
+
+
+
+## Wave 6C status (2026-12-17)
+
+- PR #481 parent `ae363ce579873f9d548a33dfac88b578f32e6453`: 8/9 GitHub workflows successful, Runtime Smoke Diagnostic still running when checked. Main observed unchanged at `56a43c6cf458dbc2c4f4885056703f72eb5b52a3`.
+- Chapter Two: The Other Stray now runs as a separate tactical turn-based encounter with five distinct opponents, independent Kai/Jax stamina, telegraphed retaliation, silk setup and paired counter, failure/retry, and post-victory witness settlement. Chapter One receipt is required; Chapter Two receipt validity is replayed on load.
+- Focused checks: 19/19 Vitest, strict scoped typecheck successful, 11 Playwright campaign tests collected (not run locally). New-head full CI/browser/native qualification pending. No 3D cub model or rig claim, asset modifications, Book I completion, Book II transition, Borax endgame unlock, merge, new branch or paid generation.
+- Next: Chapter 3, Shame for Winning. Maintain the chapter-specific progression contract, preserve separate cub identities, and qualify the new exact head before any release.

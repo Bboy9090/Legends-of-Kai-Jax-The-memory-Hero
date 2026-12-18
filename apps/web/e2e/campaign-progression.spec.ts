@@ -230,5 +230,61 @@ test('Bloodward Chapter 1 requires real player choices, persists per profile and
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(launch).toContainText('Cleared');
-  await expect(page.getByText('Chapter 2: The Other Stray · Not available yet')).toBeVisible();
+  await expect(page.getByTestId('bloodward-chapter-two-launch')).toBeEnabled();
+});
+
+
+
+test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and persists after statements', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  const launch = page.getByTestId('bloodward-chapter-two-launch');
+  await expect(launch).toBeDisabled();
+  await page.getByTestId('bloodward-chapter-one-launch').click();
+  for (const id of ['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask']) {
+    await page.locator(`[data-choice-id="${id}"]`).click();
+  }
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toBeEnabled();
+  await launch.click();
+  await page.getByRole('button', { name: 'Walk away' }).click();
+  await expect(page.getByText('Encounter failed')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry courtyard' }).click();
+  await page.getByRole('button', { name: 'Intervene as Jax' }).click();
+  const strike = page.getByRole('button', { name: 'Jax · Strike (15)' });
+  for (let i = 0; i < 20 && await strike.isVisible(); i++) await strike.click();
+  await expect(page.getByText('Encounter failed')).toBeVisible();
+  const receipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterTwoReceipt);
+  expect(await receipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry courtyard' }).click();
+  await page.getByRole('button', { name: 'Intervene as Jax' }).click();
+  const setup = page.getByRole('button', { name: 'Kai · Silk setup (4)' });
+  const counter = page.getByRole('button', { name: 'Jax · Paired counter (36)' });
+  await expect(counter).toBeDisabled();
+  const actions: Array<[string, 'setup' | 'counter']> = [
+    ['brask','setup'],['brask','counter'],['hyena-one','setup'],['hyena-one','counter'],
+    ['brask','setup'],['brask','counter'],['tell','setup'],['tell','counter'],
+    ['hyena-two','setup'],['hyena-two','counter'],['goat','setup'],['goat','counter'],['goat','setup'],
+  ];
+  for (const [enemy, move] of actions) {
+    await page.locator(`[data-enemy-id="${enemy}"]`).click();
+    await (move === 'setup' ? setup : counter).click();
+  }
+  await expect(page.getByTestId('courtyard-victory')).toBeVisible();
+  expect(await receipt()).toBeNull();
+  await page.getByRole('button', { name: 'Give separate statements to Ossa' }).click();
+  await expect(page.getByTestId('bloodward-chapter-two-cleared')).toBeVisible();
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(persisted[0].bloodwardChapterTwoReceipt.ruleset).toBe(1);
+  expect(persisted[0].bloodwardChapterTwoReceipt.actions).toHaveLength(15);
+  expect(persisted[0].completedStoryMissionIds).toEqual([]);
+  expect(persisted[1].bloodwardChapterTwoReceipt).toBeNull();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toContainText('Cleared');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(launch).toContainText('Cleared');
+  await expect(page.getByText('Chapter 3: Shame for Winning · Not available yet')).toBeVisible();
 });
