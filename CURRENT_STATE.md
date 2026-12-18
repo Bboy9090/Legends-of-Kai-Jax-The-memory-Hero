@@ -3,9 +3,9 @@
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
 - **Observed `main` SHA:** `56a43c6cf458dbc2c4f4885056703f72eb5b52a3` (re-verified 2026-12-18). Product CI on it: 13 checks passed; the only two failures are scheduled Dependabot update runs (2026-12-14, 2026-12-16), not code checks. Post-merge CI on the prior baseline `4f5cf2a` (merge of `#482`): 8/8 passed. No new blessing implied.
-- **Open PRs:** `2`.
+- **Open PRs:** `1` (`#481`).
   - `#481` (`feat/single-finisher-authority-and-gold-slice`): head `306cc16` (2026-12-18; this docs commit sits on top), 40 commits / 184 files ahead of `main` before this update, open and unmerged, no merge conflict. CI on `306cc16`: 15 passed, 4 skipped (release bundle, production mobile smoke, iOS; these never run on PRs), Runtime Smoke Diagnostic still running at this update. No merge authorized.
-  - `#484` (`docs/current-state-blessed-56a43c6`): docs-only, edits this file only; it will conflict with this update. Close it or reconcile it into `#481` (single-lane rule 1); not touched by agents.
+  - `#484` (`docs/current-state-blessed-56a43c6`, docs-only, edited only this file) was closed unmerged on 2026-12-18 at the owner's request; `#481` carries the current state. Its branch is kept.
 - **Recent merges:**
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
 - **Playable Build Status:**
@@ -41,8 +41,7 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 ## Next Single Priority Task
 
 1. Native Android/iOS runtime qualification of `#481`'s exact head (Wave 3B.4): Gold Slice and Ashblock story playthroughs, touch controls, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
-2. Resolve `#484` against this file (close it or fold it into `#481`) so one PR remains.
-3. Do not open a second feature PR while `#481` is open. Any fixes land on `#481`'s branch.
+2. Do not open a second feature PR while `#481` is open. Any fixes land on `#481`'s branch.
 - Done since the last version: post-merge CI on `4f5cf2a` passed 8/8. `#481` merges cleanly with `main`. The BattleUI `kj-vision-shell` overlay was fixed in `c55797c` and is covered by `e2e/battle-arena-visibility.spec.ts`.
 
 
