@@ -291,14 +291,16 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–11 earn progression through real interactions and reload', async ({ page }) => {
-  // Existing Chapters 3–10 journey plus Chapter Eleven and its two mobile viewport checks.
-  test.setTimeout(300_000);
+test('Bloodward Chapters 3–12 earn progression through real interactions and reload', async ({ page }) => {
+  // Existing Chapters 3–11 journey plus Chapter Twelve, with real interactions on both mobile viewports.
+  test.setTimeout(360_000);
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   const launch = page.getByTestId('bloodward-chapter-three-launch');
   const householdLaunch = page.getByTestId('bloodward-chapter-eleven-launch');
+  const shelterLaunch = page.getByTestId('bloodward-chapter-twelve-launch');
+  await expect(shelterLaunch).toBeDisabled();
   await expect(householdLaunch).toBeDisabled();
   await expect(launch).toBeDisabled();
   await expect(page.getByTestId('bloodward-chapter-four-launch')).toBeDisabled();
@@ -494,6 +496,7 @@ test('Bloodward Chapters 3–11 earn progression through real interactions and r
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(loftLaunch).toContainText('Cleared');
   await expect(householdLaunch).toBeEnabled();
+  await expect(shelterLaunch).toBeDisabled();
   // The actual shipped path has earned every predecessor. No progress injection.
   const priorProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0]);
   const householdAction = (action: string) => page.locator('[data-household-action="'+action+'"]').click();
@@ -547,14 +550,92 @@ test('Bloodward Chapters 3–11 earn progression through real interactions and r
   expect(afterHousehold[1].bloodwardChapterElevenReceipt).toBeNull();
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(householdLaunch).toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-twelve-launch')).toHaveCount(0);
+  await expect(shelterLaunch).toBeEnabled();
+  await expect(page.getByTestId('bloodward-chapter-thirteen-launch')).toHaveCount(0);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(householdLaunch).toContainText('Cleared');
+  await expect(shelterLaunch).toBeEnabled();
+  expect(await householdReceipt()).toEqual(settlement);
+
+  const shelterAction = (action: string) => page.locator('[data-shelter-action="'+action+'"]').click();
+  const shelterReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterTwelveReceipt);
+  const shelterScreen = page.getByTestId('bloodward-chapter-twelve');
+  const beforeShelter = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shelterLaunch.click();
+  await expect(shelterScreen).toBeVisible();
+  await shelterAction('release-ankle');
+  await shelterAction('leave');
+  expect(await shelterReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'End visit' }).click();
+  await expect(shelterLaunch).not.toContainText('Cleared');
+  await shelterLaunch.click();
+  for (const action of ['release-ankle', 'apologize']) await shelterAction(action);
+  await shelterAction('touch-sleeping');
+  expect(await shelterReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry shelter' }).click();
+
+  // Fixed manuscript-derived sequence, not generated from the production scene table.
+  const shelterPath = 'release-ankle apologize sleep-law nightmares law-wall shared-laws known-blade remove-blades refuse-purpose appeal amber red black knock-wait route-map route-corrections danger-marks admit-tamo ask-tamo explain-care care-law ask-brother question-law apply-to-boryn start-drill household-stay choose-floor mattress-choice bread leave-free roof-note ask-company explain-knock admit-hare cub-consent unlicensed care-cub repair-valve test-valve-1 test-valve-2 test-valve-3 potato-barter share-laws boryn-route boryn-amber request-not-command open-envelope remove-control no-separation sign-envelope return-dinner explain-seams separate-attempt kai-anchor jax-read cooperate first-cup record-results unanimity'.split(' ');
+  for (const action of shelterPath.slice(0, shelterPath.indexOf('amber'))) await shelterAction(action);
+  const routePolicy = page.getByTestId('shelter-route-policy');
+  const beforeRisk = await routePolicy.textContent();
+  await shelterAction('wrong-amber');
+  await expect(routePolicy).toHaveText(beforeRisk!);
+  await expect(shelterScreen.getByRole('status')).toContainText('does not describe the agreed risk');
+  await expect(routePolicy).not.toContainText('Amber');
+  expect(await shelterReceipt()).toBeNull();
+  for (const action of shelterPath.slice(shelterPath.indexOf('amber'), shelterPath.indexOf('admit-tamo'))) await shelterAction(action);
+  await expect(routePolicy).toContainText('Purpose may be requested or refused');
+  await expect(routePolicy).toContainText('Route and expected return are required');
+  await expect(routePolicy).toContainText('Amber · Purpose withheld / uncertain risk');
+  await expect(routePolicy).toContainText('Red · Active pursuit');
+  await expect(routePolicy).toContainText('Black · Covenant surveillance overrides other markings');
+  for (const action of shelterPath.slice(shelterPath.indexOf('admit-tamo'), shelterPath.indexOf('repair-valve'))) await shelterAction(action);
+  const care = page.getByTestId('shelter-care');
+  await expect(care).toContainText('Tamo’s permission received before touch');
+  await expect(care).toContainText('The cub grants permission after waiting');
+  await expect(care).toContainText('Boryn discloses that he is not licensed');
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const action of shelterPath.slice(shelterPath.indexOf('repair-valve'), shelterPath.indexOf('boryn-route'))) await shelterAction(action);
+  await expect(page.getByTestId('shelter-valve-tests')).toContainText('3 / 3');
+  for (const action of shelterPath.slice(shelterPath.indexOf('boryn-route'), shelterPath.indexOf('explain-seams'))) await shelterAction(action);
+  const envelope = page.getByTestId('shelter-envelope');
+  await expect(envelope).toContainText('Controlling instructions removed: 2');
+  await expect(envelope).toContainText('Kai and Jax choose whether to remain together');
+  await expect(envelope).toContainText('No adult gains automatic authority');
+  await expect(envelope).toContainText('Returned at 23:37');
+  for (const action of shelterPath.slice(shelterPath.indexOf('explain-seams'), -1)) await shelterAction(action);
+  const training = page.getByTestId('shelter-training');
+  await expect(training).toContainText('The seam rule has been explained');
+  await expect(training).toContainText('Separate attempts failed');
+  await expect(training).toContainText('Cups reached: 1 / 3');
+  await expect(training).toContainText('Cooperation: inconsistent');
+  await expect(training).toContainText('Teacher explanations: improving');
+  expect(await shelterReceipt()).toBeNull();
+  await shelterAction('unanimity');
+  await expect(page.getByTestId('bloodward-chapter-twelve-cleared')).toBeVisible();
+  const personalRule = page.getByTestId('shelter-personal-rule');
+  await expect(personalRule).toContainText('Personal rules require unanimity to create');
+  await expect(personalRule).toContainText('body, room, memory, name');
+  const shelterSettlement = await shelterReceipt();
+  expect(shelterSettlement).toEqual({ ruleset: 'bloodward-shelter-v1', actions: shelterPath });
+  const afterShelter = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(afterShelter).toEqual([{ ...beforeShelter[0], bloodwardChapterTwelveReceipt: shelterSettlement }, beforeShelter[1], beforeShelter[2]]);
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(shelterLaunch).toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-thirteen-launch')).toHaveCount(0);
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(shelterLaunch).toContainText('Cleared');
+  expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await householdReceipt()).toEqual(settlement);
   await page.getByRole('button', { name: 'Back to main menu' }).click();
   await page.getByRole('button', { name: /^SLOT 01\b/i }).click();
   await page.getByRole('button', { name: /^Slot 02\b/i }).click();
   await expect(householdLaunch).toBeDisabled();
+  await expect(shelterLaunch).toBeDisabled();
   expect(await householdReceipt()).toEqual(settlement);
+  expect(await shelterReceipt()).toEqual(shelterSettlement);
 });

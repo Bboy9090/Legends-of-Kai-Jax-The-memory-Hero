@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Vector3 } from 'three';
 import { CombatState } from './stateEnums';
 import { getMoveFrameTime } from './frameTiming';
 import { MOVES } from './moveData';
 import { bindAdventurePauseKeyboard } from './adventurePauseInput';
 
-let frame: ((state: any, delta: number) => void) | undefined;
+type FrameFixture = { camera: { getWorldDirection: (v: Vector3) => Vector3 } };
+let frame: ((state: FrameFixture, delta: number) => void) | undefined;
 let cleanup: (() => void) | undefined;
 let pauseCleanup: (() => void) | undefined;
 vi.mock('@react-three/fiber', () => ({ useFrame: (fn: typeof frame) => { frame = fn; } }));
@@ -18,12 +20,12 @@ import { useAdventure } from '../../lib/stores/useAdventure';
 import { useTouchInput } from '../../lib/stores/useTouchInput';
 const initial = useAdventure.getState();
 const touchInitial = useTouchInput.getState();
-const camera = { camera: { getWorldDirection: (v: any) => v.set(0, 0, -1) } };
-const press = (code: string) => { const event = new Event('keydown'); Object.defineProperty(event, 'code', { value: code }); (globalThis.window as any).dispatchEvent(event); };
-const release = (code: string) => { const event = new Event('keyup'); Object.defineProperty(event, 'code', { value: code }); (globalThis.window as any).dispatchEvent(event); };
+const camera = { camera: { getWorldDirection: (v: Vector3) => v.set(0, 0, -1) } };
+const press = (code: string) => { const event = new Event('keydown'); Object.defineProperty(event, 'code', { value: code }); globalThis.window.dispatchEvent(event); };
+const release = (code: string) => { const event = new Event('keyup'); Object.defineProperty(event, 'code', { value: code }); globalThis.window.dispatchEvent(event); };
 
 beforeEach(() => {
-  const win = new EventTarget() as any;
+  const win = new EventTarget();
   win.addEventListener = win.addEventListener.bind(win);
   win.removeEventListener = win.removeEventListener.bind(win);
   win.dispatchEvent = win.dispatchEvent.bind(win);
@@ -33,7 +35,7 @@ beforeEach(() => {
   useAdventure.setState({ ...initial, isPaused: false, enemies: [], player: { ...initial.player, stamina: 0, combatState: CombatState.FREE, timeScale: 1 } });
   useTouchInput.setState({ ...touchInitial, pendingAttacks: [] });
   frame = undefined; cleanup = undefined;
-  pauseCleanup = bindAdventurePauseKeyboard(win);
+  pauseCleanup = bindAdventurePauseKeyboard(win as unknown as Window); // DOM event-target fixture, not a physical browser window.
   AdventurePlayerController();
 });
 afterEach(() => { pauseCleanup?.(); cleanup?.(); useAdventure.setState(initial, true); useTouchInput.setState(touchInitial, true); });
