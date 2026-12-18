@@ -38,7 +38,7 @@ export default function BloodwardChapterFour() {
               <button className="kj-vision-button p-4" onClick={retry}>Retry Low Hearth</button>
             </> : rescueComplete(run) ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-four-cleared">Chapter 4 cleared</h2>
-              <p className="text-slate-200">Next: Take the High Road. Chapter 5 is not available yet.</p>
+              <p className="text-slate-200">Next: Take the High Road. Return to the Story Hub to begin Chapter 5.</p>
               <button className="kj-vision-button p-4" onClick={()=>exit("story-hub")}>Finish chapter</button>
             </> : scene && <>
               <h2 className="text-xl font-semibold text-amber-200">{scene.place}</h2>
@@ -54,3 +54,4 @@ export default function BloodwardChapterFour() {
     </main>
   );
 }
+

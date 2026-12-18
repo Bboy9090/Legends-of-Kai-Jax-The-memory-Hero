@@ -1,3 +1,4 @@
+import { advanceHighRoad, newHighRoadRun, highRoadComplete, readChapterFiveReceipt, HIGH_ROAD_RULESET, type HighRoadRun, type ChapterFiveReceipt } from "../bloodwardChapterFive";
 import { advanceRescue, newRescueRun, rescueComplete, readChapterFourReceipt, RESCUE_RULESET, type RescueRun, type ChapterFourReceipt } from "../bloodwardChapterFour";
 import { advanceHearing, newHearingRun, hearingComplete, readChapterThreeReceipt, HEARING_RULESET, type HearingRun, type ChapterThreeReceipt } from "../bloodwardChapterThree";
 import { advanceCourtyard, newCourtyardRun, readChapterTwoReceipt, COURTYARD_RULESET, type CourtyardRun, type BattleAction, type ChapterTwoReceipt } from "../bloodwardChapterTwo";
@@ -17,6 +18,7 @@ export type GameState =
   | "bloodward-chapter-two"
   | "bloodward-chapter-three"
   | "bloodward-chapter-four"
+  | "bloodward-chapter-five"
   | "campaign-map"
   | "district-select"
   | "story-mode-select"
@@ -59,6 +61,7 @@ interface ProfileData {
   bloodwardChapterTwoReceipt: ChapterTwoReceipt | null;
   bloodwardChapterThreeReceipt: ChapterThreeReceipt | null;
   bloodwardChapterFourReceipt: ChapterFourReceipt | null;
+  bloodwardChapterFiveReceipt: ChapterFiveReceipt | null;
 }
 
 interface RunnerState {
@@ -71,6 +74,10 @@ interface RunnerState {
   bloodwardChapterTwoRun: CourtyardRun | null;
   bloodwardChapterThreeRun: HearingRun | null;
   bloodwardChapterFourRun: RescueRun | null;
+  bloodwardChapterFiveRun: HighRoadRun | null;
+  startBloodwardChapterFive: () => void;
+  actBloodwardChapterFive: (action: string) => void;
+  retryBloodwardChapterFive: () => void;
   startBloodwardChapterFour: () => void;
   actBloodwardChapterFour: (action: string) => void;
   retryBloodwardChapterFour: () => void;
@@ -125,6 +132,7 @@ const DEFAULT_PROFILE: ProfileData = {
   bloodwardChapterTwoReceipt: null,
   bloodwardChapterThreeReceipt: null,
   bloodwardChapterFourReceipt: null,
+  bloodwardChapterFiveReceipt: null,
 };
 
 const RUNNER_SAVE_VERSION = 1;
@@ -200,6 +208,7 @@ function normalizeProfile(profile?: Partial<ProfileData>): ProfileData {
     bloodwardChapterTwoReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) ? readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) : null,
     bloodwardChapterThreeReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) ? readChapterThreeReceipt(profile?.bloodwardChapterThreeReceipt) : null,
     bloodwardChapterFourReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) && readChapterThreeReceipt(profile?.bloodwardChapterThreeReceipt) ? readChapterFourReceipt(profile?.bloodwardChapterFourReceipt) : null,
+    bloodwardChapterFiveReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) && readChapterThreeReceipt(profile?.bloodwardChapterThreeReceipt) && readChapterFourReceipt(profile?.bloodwardChapterFourReceipt) ? readChapterFiveReceipt(profile?.bloodwardChapterFiveReceipt) : null,
     lastPlayedTitle: typeof profile?.lastPlayedTitle === "string" ? profile.lastPlayedTitle : null,
   };
 }
@@ -240,6 +249,7 @@ export const useRunner = create<RunnerState>()(
       bloodwardChapterTwoRun: null,
       bloodwardChapterThreeRun: null,
       bloodwardChapterFourRun: null,
+      bloodwardChapterFiveRun: null,
       
       // Profiles Initial
       activeProfileIndex: 0,
@@ -264,8 +274,36 @@ export const useRunner = create<RunnerState>()(
           ...(gameState !== "bloodward-chapter-two" ? { bloodwardChapterTwoRun: null } : {}),
           ...(gameState !== "bloodward-chapter-three" ? { bloodwardChapterThreeRun: null } : {}),
           ...(gameState !== "bloodward-chapter-four" ? { bloodwardChapterFourRun: null } : {}),
+          ...(gameState !== "bloodward-chapter-five" ? { bloodwardChapterFiveRun: null } : {}),
           ...(!["playing", "adventure"].includes(gameState) ? { trainingSession: false } : {}),
         }),
+      startBloodwardChapterFive: () => {
+        const { gameState, profiles, activeProfileIndex } = get();
+        const profile = profiles[activeProfileIndex];
+        if (gameState !== "story-hub" || !isChapterOneReceipt(profile.bloodwardChapterOneReceipt) || !readChapterTwoReceipt(profile.bloodwardChapterTwoReceipt) || !readChapterThreeReceipt(profile.bloodwardChapterThreeReceipt) || !readChapterFourReceipt(profile.bloodwardChapterFourReceipt)) return;
+        set({ gameState: "bloodward-chapter-five", bloodwardChapterFiveRun: newHighRoadRun(),
+          selectedCharacter: "kai", activeStoryMissionId: null, trainingSession: false });
+      },
+      actBloodwardChapterFive: (action) => {
+        const { gameState, bloodwardChapterFiveRun: run, profiles, activeProfileIndex } = get();
+        const profile = profiles[activeProfileIndex];
+        if (gameState !== "bloodward-chapter-five" || !run || !isChapterOneReceipt(profile.bloodwardChapterOneReceipt) || !readChapterTwoReceipt(profile.bloodwardChapterTwoReceipt) || !readChapterThreeReceipt(profile.bloodwardChapterThreeReceipt) || !readChapterFourReceipt(profile.bloodwardChapterFourReceipt)) return;
+        const next = advanceHighRoad(run, action);
+        if (next === run) return;
+        if (highRoadComplete(next) && !profile.bloodwardChapterFiveReceipt) {
+          const receipt = readChapterFiveReceipt({ ruleset: HIGH_ROAD_RULESET, actions: next.actions });
+          if (!receipt) return;
+          const updated = [...profiles] as RunnerState["profiles"];
+          updated[activeProfileIndex] = { ...profile, bloodwardChapterFiveReceipt: receipt };
+          set({ profiles: updated, bloodwardChapterFiveRun: next });
+        } else set({ bloodwardChapterFiveRun: next });
+      },
+      retryBloodwardChapterFive: () => {
+        const { gameState, bloodwardChapterFiveRun, profiles, activeProfileIndex } = get();
+        const profile = profiles[activeProfileIndex];
+        if (gameState === "bloodward-chapter-five" && bloodwardChapterFiveRun?.phase === "defeat" &&
+          isChapterOneReceipt(profile.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile.bloodwardChapterTwoReceipt) && readChapterThreeReceipt(profile.bloodwardChapterThreeReceipt) && readChapterFourReceipt(profile.bloodwardChapterFourReceipt)) set({ bloodwardChapterFiveRun: newHighRoadRun() });
+      },
       startBloodwardChapterFour: () => {
         const { gameState, profiles, activeProfileIndex } = get();
         const profile = profiles[activeProfileIndex];
@@ -451,7 +489,8 @@ export const useRunner = create<RunnerState>()(
           bloodwardChapterTwoRun: null,
           bloodwardChapterThreeRun: null,
           bloodwardChapterFourRun: null,
-          ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
+          bloodwardChapterFiveRun: null,
+          ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
           totalScore: targetProfile.totalScore,
           campaignCompletedNodes: targetProfile.campaignCompletedNodes,
           completedStoryMissionIds: targetProfile.completedStoryMissionIds || [],
@@ -477,7 +516,8 @@ export const useRunner = create<RunnerState>()(
             bloodwardChapterTwoRun: null,
             bloodwardChapterThreeRun: null,
             bloodwardChapterFourRun: null,
-            ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
+            bloodwardChapterFiveRun: null,
+            ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
             totalScore: DEFAULT_PROFILE.totalScore,
             campaignCompletedNodes: DEFAULT_PROFILE.campaignCompletedNodes,
             completedStoryMissionIds: DEFAULT_PROFILE.completedStoryMissionIds,
@@ -535,6 +575,7 @@ export const useRunner = create<RunnerState>()(
           bloodwardChapterTwoRun: null,
           bloodwardChapterThreeRun: null,
           bloodwardChapterFourRun: null,
+          bloodwardChapterFiveRun: null,
           selectedCharacter: "kai-jax",
           activeStoryMissionId: null,
           trainingSession: false,
@@ -548,6 +589,7 @@ export const useRunner = create<RunnerState>()(
 if (typeof window !== 'undefined') {
   (window as any).runnerStore = useRunner;
 }
+
 
 
 

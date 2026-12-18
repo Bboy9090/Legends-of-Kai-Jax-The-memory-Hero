@@ -13,7 +13,7 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative and Ch 4 Low Hearth tactical rescue implemented; Ch 5–6 not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative, Ch 4 Low Hearth tactical rescue and Ch 5 protection/containment implemented; Ch 6 not implemented |
 | Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
@@ -88,3 +88,17 @@ A versioned action receipt is replayed at settlement and on save load. Both cubs
 Verification: parent `db72c5d714c273d8e3c4b1825c6cf3b9515e3bde` 8/9 workflows success with Runtime Smoke Diagnostic still in progress at check. Local 51/51 Vitest cases across Chapters 1–4, strict scoped typecheck exit 0. Extended the existing genuine Chapter 3 browser playthrough through Chapter 4 with lock, defeat/retry, all 25 actions, independent known-answer stamina (Kai 24/82, Jax 29/88), outcome, and reload checks; 12 campaign cases collected, local Chromium unavailable. New exact-head runtime, full CI and native qualification pending. No spending, new branches, merges or asset changes.
 
 Next: Chapter 5, Take the High Road — the warrior intervenes, the family must actually clear the drainage opening, and the cubs' high-road escape remains independently earned.
+
+
+
+## Wave 6F — Take the High Road (Boryn intervention and containment)
+
+Source: manuscript Chapter 5, PDF pp. 58–68 (printed 54–64). The tiger interrupts the giant, then the cubs see the still-endangered family. Tactical actions actually reduce giant guard and collector balance, anchor the cart, bind the collector, protect the failing masonry, intercept hooks instead of chasing a finishing strike, and combine separate silk/ember and pressure support. The family physically clears the drainage opening in the encounter state only when joint support reaches the required threshold. Mara's passage is covered, the hinge is observed without following the intrusive memory, Boryn strikes the seam, and Kai/Jax must contain the names and blast before the giant falls. Each hero has an independently calculated chapter-local effort reserve; it is not healed stamina, a new permanent move unlock, domain mastery, or a global combat change.
+
+The hunter signal is unavoidable and not presented as prevented. Mara identifies Boryn; names and boundaries remain distinct. The manuscript's refusal and coerced northbound departure are explicitly preserved in the narrative settlement; the user cannot choose or score violence against the cubs, and rescue does not equal consent, trust, adoption or completed escape from the next hunting party. The chapter ends on Boryn's northbound departure, not a new traversable high-road map. The childhood rooftop-game coda is summarized as a memory, not a new playable mode. No fusion, new tails or unapproved models.
+
+The successful known-answer route has 22 accepted actions and independent effort 18/44 Kai, 19/48 Jax, 50/100 Boryn. Ch 1–4 receipts are required; the fifth versioned receipt replays actual actions at settlement and hydration. Premature actions, pursuit, partial outcomes, missing prior receipts, failure and cross-profile carryover cannot clear the chapter. Retry, reload and replay are supported without legacy rewards or fabricated Book I/Book II entitlement.
+
+Verification: parent `9f02ee99ebacc5c9a149e2acf67248e8e4ac6420` 8/9 workflows success with Runtime Smoke Diagnostic in progress at check. Local 62/62 focused Vitest across Chapters 1–5, strict scoped typecheck exit 0, 12 campaign Playwright cases collected. Extended existing genuine chapter browser route through defeat/retry, dual wall support, family clearance, containment, earned northbound settlement and reload. Local Chromium unavailable; exact new-head browser/full CI/native qualification pending. No new branches, merges, spending or assets.
+
+Next: Chapter 6, The Last Warning. Preserve the unresolved pursuit and the boys' distrust; no premature fatherhood or manufactured campaign completion.

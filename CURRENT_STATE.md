@@ -74,3 +74,12 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 - Chapter Four: The Village That Screamed Once is a turn-based tactical rescue with independent stamina, collector balance, bracing, civilian liberation/direction, coordination, defeat/retry and last stand. It preserves the manuscript's unresolved evacuation and giant encounter; the orange-white intervention closes the chapter, not a cub victory over the giant. Completion requires three valid predecessor receipts; new receipt replayed on hydration.
 - Local 51/51 focused tests, scoped strict typecheck exit 0; 12 campaign browser cases collected (extended real progression through Chapter 4). Chromium unavailable locally. No new-head runtime/full CI or native qualification yet; no 3D village/model claim, new assets, merges, branches, paid generation, or fabricated Book I/Borax unlock.
 - Next: Chapter 5, Take the High Road. Separate docs-only PR #484 remains untouched.
+
+
+
+## Wave 6F status (2026-12-17)
+
+- Exact parent `9f02ee99ebacc5c9a149e2acf67248e8e4ac6420`: 8/9 workflows succeeded; Runtime Smoke Diagnostic running at verification.
+- Chapter Five: Take the High Road now supports a 22-action tactical protection/containment route, independent Kai/Jax/Boryn effort, joint wall support and family clearance, giant containment, unavoidable hunter signal, Boryn's introduction and canonical coerced northbound departure. No full high-road 3D traversal, trust/adoption, fusion or domain mastery claimed. Four predecessor receipts are required; the fifth receipt replays accepted actions on hydration.
+- Local 62/62 focused tests, scoped typecheck exit 0; 12 campaign browser cases collected (extended real progression through Chapter 5). Local Chromium unavailable. New exact-head CI, browser and native qualification pending; no new assets, merge, branch, spending or fabricated unlock.
+- Next: Chapter 6, The Last Warning. Separate docs-only PR #484 untouched.

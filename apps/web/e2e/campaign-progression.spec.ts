@@ -291,14 +291,15 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3 and 4 earn council and rescue progression through real interactions and reload', async ({ page }) => {
-  test.setTimeout(180_000);
+test('Bloodward Chapters 3–5 earn council, rescue and protection progression through real interactions and reload', async ({ page }) => {
+  test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   const launch = page.getByTestId('bloodward-chapter-three-launch');
   await expect(launch).toBeDisabled();
   await expect(page.getByTestId('bloodward-chapter-four-launch')).toBeDisabled();
+  await expect(page.getByTestId('bloodward-chapter-five-launch')).toBeDisabled();
   await page.getByTestId('bloodward-chapter-one-launch').click();
   for (const id of ['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask'])
     await page.locator(`[data-choice-id="${id}"]`).click();
@@ -319,6 +320,7 @@ test('Bloodward Chapters 3 and 4 earn council and rescue progression through rea
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(launch).toBeEnabled();
   await expect(page.getByTestId('bloodward-chapter-four-launch')).toBeDisabled();
+  await expect(page.getByTestId('bloodward-chapter-five-launch')).toBeDisabled();
   await launch.click();
   const clickChoice = (id: string) => page.locator(`[data-hearing-choice="${id}"]`).click();
   await clickChoice('claim-memory-proof');
@@ -355,6 +357,7 @@ test('Bloodward Chapters 3 and 4 earn council and rescue progression through rea
   await expect(launch).toContainText('Cleared');
   const rescueLaunch = page.getByTestId('bloodward-chapter-four-launch');
   await expect(rescueLaunch).toBeEnabled();
+  await expect(page.getByTestId('bloodward-chapter-five-launch')).toBeDisabled();
   await rescueLaunch.click();
   const rescueAction = (id: string) => page.locator(`[data-rescue-action="${id}"]`).click();
   await rescueAction('main-road');
@@ -383,6 +386,45 @@ test('Bloodward Chapters 3 and 4 earn council and rescue progression through rea
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(rescueLaunch).toContainText('Cleared');
-  await expect(page.getByText('Chapter 5: Take the High Road · Not available yet')).toBeVisible();
+  const highRoadLaunch = page.getByTestId('bloodward-chapter-five-launch');
+  await expect(highRoadLaunch).toBeEnabled();
+  await highRoadLaunch.click();
+  const highRoadAction = (id: string) => page.locator(`[data-high-road-action="${id}"]`).click();
+  for (let i=0;i<4;i++) await highRoadAction('chase');
+  await expect(page.getByText('Protection attempt failed')).toBeVisible();
+  const highRoadReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterFiveReceipt);
+  expect(await highRoadReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry high road' }).click();
+  await highRoadAction('intercept-guard');
+  await expect(page.getByTestId('giant-guard')).toContainText('3 / 6');
+  for (const action of ['intercept-guard','anchor-cart','disrupt-collector','bind-wrist','pressure-counter','guide-family','ember-support','intercept-hooks','pressure-hold']) await highRoadAction(action);
+  await expect(page.getByTestId('wall-support')).toContainText('2 / 4');
+  await highRoadAction('redirect-silk');
+  await expect(page.getByTestId('wall-support')).toContainText('4 / 4');
+  await highRoadAction('clear-family');
+  await expect(page.getByTestId('high-road-outcomes')).toContainText('Cleared drainage opening');
+  for (const action of ['cover-mara','observe-hinge','strike-hinge','protect-names','compress-blast']) await highRoadAction(action);
+  await expect(page.getByTestId('blast-pressure')).toContainText('3 / 6');
+  await highRoadAction('compress-blast'); await highRoadAction('contain');
+  await expect(page.getByTestId('high-road-outcomes')).toContainText('Containment: Secured');
+  await highRoadAction('recognize-signal'); await highRoadAction('introductions');
+  expect(await highRoadReceipt()).toBeNull();
+  await expect(page.getByTestId('high-road-kai-effort')).toContainText('18 / 44');
+  await expect(page.getByTestId('high-road-jax-effort')).toContainText('19 / 48');
+  await expect(page.getByTestId('high-road-boryn-effort')).toContainText('50 / 100');
+  await highRoadAction('record-departure');
+  await expect(page.getByTestId('bloodward-chapter-five-cleared')).toBeVisible();
+  await expect(page.getByTestId('high-road-outcomes')).toContainText('Refusal recorded');
+  expect((await highRoadReceipt()).actions).toHaveLength(22);
+  const finalProfiles = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(finalProfiles[0].completedStoryMissionIds).toEqual([]);
+  expect(finalProfiles[1].bloodwardChapterFiveReceipt).toBeNull();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(highRoadLaunch).toContainText('Cleared');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(highRoadLaunch).toContainText('Cleared');
+  await expect(page.getByText('Chapter 6: The Last Warning · Not available yet')).toBeVisible();
 });
+
 
