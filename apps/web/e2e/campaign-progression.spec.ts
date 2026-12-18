@@ -291,12 +291,15 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–10 earn progression through real interactions and reload', async ({ page }) => {
-  test.setTimeout(240_000);
+test('Bloodward Chapters 3–11 earn progression through real interactions and reload', async ({ page }) => {
+  // Existing Chapters 3–10 journey plus Chapter Eleven and its two mobile viewport checks.
+  test.setTimeout(300_000);
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   const launch = page.getByTestId('bloodward-chapter-three-launch');
+  const householdLaunch = page.getByTestId('bloodward-chapter-eleven-launch');
+  await expect(householdLaunch).toBeDisabled();
   await expect(launch).toBeDisabled();
   await expect(page.getByTestId('bloodward-chapter-four-launch')).toBeDisabled();
   await expect(page.getByTestId('bloodward-chapter-five-launch')).toBeDisabled();
@@ -473,6 +476,7 @@ test('Bloodward Chapters 3–10 earn progression through real interactions and r
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(drillLaunch).toContainText('Cleared');
+  await expect(householdLaunch).toBeDisabled();
   const loftAction = (action:string) => page.locator('[data-loft-action="'+action+'"]').click();
   const arrival = 'seal kai jax token cup collars shoes roof aid boards rooms voice consent stop'.split(' ');
   await loftLaunch.click();
@@ -489,4 +493,68 @@ test('Bloodward Chapters 3–10 earn progression through real interactions and r
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(loftLaunch).toContainText('Cleared');
+  await expect(householdLaunch).toBeEnabled();
+  // The actual shipped path has earned every predecessor. No progress injection.
+  const priorProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0]);
+  const householdAction = (action: string) => page.locator('[data-household-action="'+action+'"]').click();
+  const householdReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterElevenReceipt);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await householdLaunch.click();
+  await expect(page.getByTestId('bloodward-chapter-eleven')).toBeVisible();
+  await householdAction('door');
+  await householdAction('leave');
+  expect(await householdReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'End visit' }).click();
+  await expect(householdLaunch).not.toContainText('Cleared');
+  await householdLaunch.click();
+  for (const action of ['door', 'cup', 'roof', 'free-return']) await householdAction(action);
+  await householdAction('force-breakfast');
+  expect(await householdReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry household' }).click();
+  for (const action of 'door cup roof free-return breakfast offer-spoon first-bite second-bite other-side wait jax-eat kai-eat venn fish-bowl green-bowl flower-bowl wash clean-cloth ask-token respect-drawer window route-board'.split(' ')) await householdAction(action);
+  await householdAction('wrong-green');
+  await expect(page.getByTestId('bloodward-chapter-eleven').getByRole('status')).toContainText('does not describe the agreed risk');
+  await expect(page.getByTestId('household-route-green')).toHaveCount(0);
+  for (const [mark, label] of [['green', 'Ordinary travel'], ['amber', 'Uncertain danger'], ['red', 'Active pursuit'], ['black', 'Covenant surveillance']]) {
+    await householdAction(mark);
+    await expect(page.getByTestId('household-route-'+mark)).toContainText(label);
+  }
+  for (const action of ['reinforcement', 'recognize-effort', 'credits']) await householdAction(action);
+  await expect(page.getByTestId('household-kai-credits')).toHaveText('8');
+  await expect(page.getByTestId('household-jax-credits')).toHaveText('8');
+  await page.setViewportSize({ width: 412, height: 915 });
+  await householdAction('train');
+  await expect(page.getByTestId('household-jax-credits')).toHaveText('4');
+  await householdAction('glass');
+  await expect(page.getByTestId('household-kai-credits')).toHaveText('6');
+  for (const action of ['respect-memory', 'bell']) await householdAction(action);
+  await expect(page.getByTestId('household-luro-bell-spent')).toHaveText('Brass bell · 1 previously earned Luro credit (separate from household credits)');
+  await expect(page.getByTestId('household-kai-credits')).toHaveText('6');
+  await householdAction('lockboxes');
+  await expect(page.getByRole('region', {name: 'Private lockbox controls'})).toContainText("Kai's lockbox · controlled by Kai");
+  await expect(page.getByRole('region', {name: 'Private lockbox controls'})).toContainText("Jax's lockbox · controlled by Jax");
+  for (const action of 'kai-private jax-private place-train place-glass knock separate-meal sleep-free reject-gray kai-cup jax-cup boryn-cup'.split(' ')) await householdAction(action);
+  expect(await householdReceipt()).toBeNull();
+  await householdAction('acknowledge-own');
+  await expect(page.getByTestId('bloodward-chapter-eleven-cleared')).toBeVisible();
+  const settlement = await householdReceipt();
+  expect(settlement).toEqual({
+    ruleset: 'bloodward-household-v1',
+    actions: 'door cup roof free-return breakfast offer-spoon first-bite second-bite other-side wait jax-eat kai-eat venn fish-bowl green-bowl flower-bowl wash clean-cloth ask-token respect-drawer window route-board green amber red black reinforcement recognize-effort credits train glass respect-memory bell lockboxes kai-private jax-private place-train place-glass knock separate-meal sleep-free reject-gray kai-cup jax-cup boryn-cup acknowledge-own'.split(' '),
+  });
+  const afterHousehold = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(afterHousehold[0]).toEqual({ ...priorProfile, bloodwardChapterElevenReceipt: settlement });
+  expect(afterHousehold[1].bloodwardChapterElevenReceipt).toBeNull();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(householdLaunch).toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-twelve-launch')).toHaveCount(0);
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(householdLaunch).toContainText('Cleared');
+  expect(await householdReceipt()).toEqual(settlement);
+  await page.getByRole('button', { name: 'Back to main menu' }).click();
+  await page.getByRole('button', { name: /^SLOT 01\b/i }).click();
+  await page.getByRole('button', { name: /^Slot 02\b/i }).click();
+  await expect(householdLaunch).toBeDisabled();
+  expect(await householdReceipt()).toEqual(settlement);
 });

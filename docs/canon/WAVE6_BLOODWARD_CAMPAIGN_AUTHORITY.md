@@ -13,8 +13,8 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative, Ch 4 Low Hearth tactical rescue and Ch 5 protection/containment implemented; Ch 6 not implemented |
-| Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapters 1–6 implemented as scoped interactive narrative/tactical encounters (see Wave 6B–6G below) |
+| Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's developing caregiver relationship and household | Chapters 7–11 interactive encounters implemented; Chapter 12 not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
 | Ch 31–39: The Covenant Names Them → The Message Inside the Fang | Covenant pressure, refuge, convergence threat and the message | Not implemented |
@@ -132,3 +132,13 @@ The ravine models two handspans and two stages of pressure release. The pressure
 Bloodward_Latest_Canon_Manuscript.pdf pages 111–121. Kai and Jax give their own names and withhold lineage. Venn reports thirty-two survivors. Clothing choices are narrative interactions with no replacement assets. The loft visit requires a safety survey and household rules covering privacy, waking, consent and stopping training.
 
 Kai can leave without penalty or a new receipt. To follow the manuscript, return voluntarily, admit Venn, engage the bolt, verify it holds and release it. Each boy arranges his belongings. Kai checks the exit again before moving his blanket six inches closer. No formal adoption, campaign completion or endgame unlock.
+
+## Wave 6L · One Bowl, Three Spoons
+
+Source: creator's October 13, 2026 `Bloodward_Latest_Canon_Manuscript.pdf`, PDF pp. 123–133 (printed pp. 119–129). Part II (p. 122) remains within Book I. Chapter 12 begins on p. 134 and is outside this adaptation.
+
+The encounter makes the unlocked exit, voluntary shared breakfast, Venn's help, individual bowls, the locked drawer, route-board agreement, jacket reinforcement, personal market purchases, private lockboxes, room arrangements, separate evening meal and further cup-selection coda interactive. Boryn's food tasting is a narrative reassurance request, not a proof of safety. His brother's storm-marked token remains inside the locked drawer; no identity or historical revelation is accelerated. The Covenant marking is a household agreement, not simulated surveillance.
+
+Kai and Jax independently receive eight fictional household credits. Jax spends four on his toy train; Kai spends two on violet glass. The brass bell costs one previously earned Luro credit, tracked separately without inventing a prior balance. Personal items and locks belong to the separate boys; Boryn does not inspect the boxes or seize belongings. Jax's unidentified object remains unidentified. The final cup choices and Kai's recognition of ownership conclude the chapter without formal adoption, fusion, domain mastery or a Book I/endgame unlock.
+
+The chapter uses the existing Bloodward 2D interactive narrative presentation and existing background. Chapter-local state is not a persistent global inventory, economy or 3D market simulation. Launch, action, retry, settlement and hydration replay all ten preceding same-profile receipts. Leaving, failure, malformed histories, missing predecessors, replay and profile transitions cannot create new credit or transfer progress. Local receipt replay verifies consistency, not authenticity. The next gate is Chapter 12: Terms of Shelter, only after validation of its source; no Chapter 12 content or launch is added here.
