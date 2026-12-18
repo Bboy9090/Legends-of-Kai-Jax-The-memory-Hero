@@ -83,3 +83,9 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 - Chapter Five: Take the High Road now supports a 22-action tactical protection/containment route, independent Kai/Jax/Boryn effort, joint wall support and family clearance, giant containment, unavoidable hunter signal, Boryn's introduction and canonical coerced northbound departure. No full high-road 3D traversal, trust/adoption, fusion or domain mastery claimed. Four predecessor receipts are required; the fifth receipt replays accepted actions on hydration.
 - Local 62/62 focused tests, scoped typecheck exit 0; 12 campaign browser cases collected (extended real progression through Chapter 5). Local Chromium unavailable. New exact-head CI, browser and native qualification pending; no new assets, merge, branch, spending or fabricated unlock.
 - Next: Chapter 6, The Last Warning. Separate docs-only PR #484 untouched.
+
+## Wave 6G · The Last Warning (2026-12-17)
+
+Chapter Six requires all five prior receipts. A choice-based pursuit ends after 18 accepted actions including defense of three lanes, memory boundaries and the northbound escape. Reload replays the saved route. Local saves provide consistency checks only and cannot authenticate who supplied a valid action history.
+
+65 focused tests passed and scoped strict TypeScript passed. Playwright collected 12 cases. Local Chromium executable missing. Full browser, CI and native qualification pending. No new assets or campaign entitlement.

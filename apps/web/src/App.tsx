@@ -38,6 +38,7 @@ import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
 import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
 import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
 import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
+import BloodwardChapterSix from "./components/game/BloodwardChapterSix";
 import BloodwardChapterFive from "./components/game/BloodwardChapterFive";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
@@ -420,6 +421,7 @@ function App() {
         {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
         {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
         {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
+        {phase === "ready" && gameState === "bloodward-chapter-six" && <BloodwardChapterSix />}
         {phase === "ready" && gameState === "bloodward-chapter-five" && <BloodwardChapterFive />}
 
         {/* Story / Adventure Legend Select */}

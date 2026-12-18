@@ -291,7 +291,7 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–5 earn council, rescue and protection progression through real interactions and reload', async ({ page }) => {
+test('Bloodward Chapters 3–6 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -424,7 +424,16 @@ test('Bloodward Chapters 3–5 earn council, rescue and protection progression t
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(highRoadLaunch).toContainText('Cleared');
-  await expect(page.getByText('Chapter 6: The Last Warning · Not available yet')).toBeVisible();
+  const warningLaunch = page.getByTestId('bloodward-chapter-six-launch');
+  await warningLaunch.click();
+  await page.locator('[data-warning-action="web-risk"]').click();
+  await page.getByRole('button', {name:'Retry pursuit'}).click();
+  for (const action of 'web jaw heel restraint sacks hook north silk/left pulse/centre pulse/right bandage seam boundary taps chalk glass fire pace'.split(' ')) {
+    await page.locator('[data-warning-action="'+action+'"]').click();
+  }
+  await expect(page.getByTestId('bloodward-chapter-six-cleared')).toBeVisible();
+  await page.getByRole('button', {name:'Finish chapter'}).click();
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(warningLaunch).toContainText('Cleared');
 });
-
-

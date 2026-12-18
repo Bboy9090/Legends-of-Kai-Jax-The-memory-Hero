@@ -5,6 +5,7 @@ import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapt
 import { CHAPTER_TWO_TITLE, readChapterTwoReceipt } from '../../lib/bloodwardChapterTwo';
 import { CHAPTER_THREE_TITLE, readChapterThreeReceipt } from '../../lib/bloodwardChapterThree';
 import { CHAPTER_FOUR_TITLE, readChapterFourReceipt } from '../../lib/bloodwardChapterFour';
+import { CHAPTER_SIX_TITLE, readChapterSixReceipt } from '../../lib/bloodwardChapterSix';
 import { CHAPTER_FIVE_TITLE, readChapterFiveReceipt } from '../../lib/bloodwardChapterFive';
 import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
 import { normalizeStoryCompletionIds, validateMissionUnlockState } from '../../lib/campaignProgression';
@@ -44,6 +45,7 @@ export default function StoryHubScreen() {
     startBloodwardChapterTwo,
     startBloodwardChapterThree,
     startBloodwardChapterFour,
+    startBloodwardChapterSix,
     startBloodwardChapterFive,
   } = useRunner();
   const chapterOneCleared = isChapterOneReceipt(profiles[activeProfileIndex].bloodwardChapterOneReceipt);
@@ -51,6 +53,7 @@ export default function StoryHubScreen() {
   const chapterThreeCleared = chapterTwoCleared && Boolean(readChapterThreeReceipt(profiles[activeProfileIndex].bloodwardChapterThreeReceipt));
   const chapterFourCleared = chapterThreeCleared && Boolean(readChapterFourReceipt(profiles[activeProfileIndex].bloodwardChapterFourReceipt));
   const chapterFiveCleared = chapterFourCleared && Boolean(readChapterFiveReceipt(profiles[activeProfileIndex].bloodwardChapterFiveReceipt));
+  const chapterSixCleared = chapterFiveCleared && Boolean(readChapterSixReceipt(profiles[activeProfileIndex].bloodwardChapterSixReceipt));
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -248,7 +251,11 @@ export default function StoryHubScreen() {
               onClick={startBloodwardChapterFive}>
               Chapter 5: {CHAPTER_FIVE_TITLE}{chapterFiveCleared ? " · Cleared — Replay" : !chapterFourCleared ? " · Complete Chapter 4 first" : ""}
             </button>
-            <p className="mb-3 text-xs text-[#a48c65]">Chapter 6: The Last Warning · Not available yet</p>
+            <button type="button" data-testid="bloodward-chapter-six-launch" disabled={!chapterFiveCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterSix}>
+              Chapter 6: {CHAPTER_SIX_TITLE}{chapterSixCleared ? " · Cleared — Replay" : !chapterFiveCleared ? " · Complete Chapter 5 first" : ""}
+            </button>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"

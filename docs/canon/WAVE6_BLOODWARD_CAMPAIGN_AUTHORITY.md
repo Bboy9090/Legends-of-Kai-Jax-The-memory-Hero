@@ -102,3 +102,9 @@ The successful known-answer route has 22 accepted actions and independent effort
 Verification: parent `9f02ee99ebacc5c9a149e2acf67248e8e4ac6420` 8/9 workflows success with Runtime Smoke Diagnostic in progress at check. Local 62/62 focused Vitest across Chapters 1–5, strict scoped typecheck exit 0, 12 campaign Playwright cases collected. Extended existing genuine chapter browser route through defeat/retry, dual wall support, family clearance, containment, earned northbound settlement and reload. Local Chromium unavailable; exact new-head browser/full CI/native qualification pending. No new branches, merges, spending or assets.
 
 Next: Chapter 6, The Last Warning. Preserve the unresolved pursuit and the boys' distrust; no premature fatherhood or manufactured campaign completion.
+
+## Wave 6G · The Last Warning
+
+Bloodward manuscript PDF pages 69–78. Sixty breaths signal the boys to leave before Boryn returns. The junction uses an adapted tactical allocation of one web and two pressure bursts. The deadline is narrative, not a real-time timer. Borax appears only through imitation and memory. The coat lesson frames the limits of Kai’s reading. Jax identifies the chalk and challenges Boryn’s authority. The rear guard assignment lasts until the chamber. Boryn shields both boys and matches their pace without gaining parental authority.
+
+Chapter Six requires the entire predecessor chain on launch, action, retry and hydration. The first successful route persists per profile. Interrupted and defeated attempts award nothing. No fusion, new domains, Book I completion or Returning Fang unlock.
