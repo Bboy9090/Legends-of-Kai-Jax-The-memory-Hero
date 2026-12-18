@@ -65,3 +65,12 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 - Chapter Three: Shame for Winning is a 12-objective interactive narrative encounter requiring genuine Chapter 1 and 2 receipts. Council exclusion, wrapped tooth, uncertain memory, shared route and rations, and the approach to Low Hearth are preserved. A versioned per-profile receipt is replay-validated; no global 3D shelter simulation, domain mastery or full Book I completion is claimed.
 - Local focused checks: 40/40 tests across Chapters 1–3; scoped strict typecheck successful; 12 campaign browser cases collected (local Chromium unavailable). New exact-head full CI, browser and native qualification pending.
 - Next: Chapter 4, The Village That Screamed Once. No merge, new branch, paid generation or unauthorized asset changes.
+
+
+
+## Wave 6E status (2026-12-17)
+
+- Exact parent `db72c5d714c273d8e3c4b1825c6cf3b9515e3bde`: 8/9 workflows succeeded; Runtime Smoke Diagnostic running at verification.
+- Chapter Four: The Village That Screamed Once is a turn-based tactical rescue with independent stamina, collector balance, bracing, civilian liberation/direction, coordination, defeat/retry and last stand. It preserves the manuscript's unresolved evacuation and giant encounter; the orange-white intervention closes the chapter, not a cub victory over the giant. Completion requires three valid predecessor receipts; new receipt replayed on hydration.
+- Local 51/51 focused tests, scoped strict typecheck exit 0; 12 campaign browser cases collected (extended real progression through Chapter 4). Chromium unavailable locally. No new-head runtime/full CI or native qualification yet; no 3D village/model claim, new assets, merges, branches, paid generation, or fabricated Book I/Borax unlock.
+- Next: Chapter 5, Take the High Road. Separate docs-only PR #484 remains untouched.

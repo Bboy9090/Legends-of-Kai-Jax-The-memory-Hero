@@ -13,7 +13,7 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative implemented; Ch 4–6 not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative and Ch 4 Low Hearth tactical rescue implemented; Ch 5–6 not implemented |
 | Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
@@ -74,3 +74,17 @@ The Story Hub and runner require valid Chapter 1 and replay-validated Chapter 2 
 Qualification: exact parent `38ea6a6e7394829fe651a9427ea2361802b0aa08` (the other agent's touch-overlay fixes, direct descendant of Wave 6C) had 9/9 PR workflows successful. Local focused tests 40/40 across Chapters 1–3, strict scoped typecheck exit 0, 12 campaign Playwright cases collected; new case uses actual title and all three chapter interactions, verifies failure, resonance, exclusion, rations and reload. Local Chromium unavailable, so new exact-head browser/CI and native qualification remain pending. No full Book I flag, Returning Fang unlock, new branches, merges or paid generation.
 
 Next: Chapter 4, The Village That Screamed Once. Begin at Low Hearth's crest and independently qualify its survivor-oriented encounter. Do not equate the Chapter 3 approach with rescue or village completion.
+
+
+
+## Wave 6E — The Village That Screamed Once (Low Hearth rescue)
+
+Source: manuscript Chapter 4, PDF pp. 48–57 (printed 44–53); Chapter 5 opening PDF pp. 58–60 confirms that final family evacuation is still unresolved. This tactical encounter begins at the overlook, introduces the white-masked collectors and grafted rhinoceros/reptilian/fang-mantled giants in narrative, and implements independent Kai/Jax stamina, collector balance and restraint, beam bracing/lifting, route marking, decoy/chain redirection, support and escort mechanics, Tamo's release, cart liberation, enforcer chain disruption, and the last defensive stand. The normal route requires 25 accepted actions; premature lifts or escorts cannot progress, direct giant attacks deplete stamina rather than win, and either cub's exhaustion fails the attempt. No unapproved adult or substitute meshes are used. This is turn-based rescue within the existing Story Hub, not a new fully animated 3D village.
+
+The encounter distinguishes four family members freed and moved toward the channel, three waiting survivors directed south, three stall children escorted to the channel, Tamo freed and directed, and three cart children freed. These are discrete encounter objectives, not a claim that fourteen distinct villagers survived or that the evacuation finished; individual overlap and final outcomes are not confirmed by Chapter 4. The orange-white intervention ends the danger beat; the cubs cannot defeat the giant, and the warrior's identity/battle and the family's final evacuation remain for Chapter 5. No premature fusion or domain mastery.
+
+A versioned action receipt is replayed at settlement and on save load. Both cubs must remain standing and all rescue/coordination objectives and intervention must be reached. Chapter 1–3 receipts are required; isolated, malformed, partial, defeated, reordered and trailing actions cannot settle. Exit, profile switch and reset invalidate transient runs; replay preserves existing progress. No legacy completion, full Book I completion, or Returning Fang unlock is conferred.
+
+Verification: parent `db72c5d714c273d8e3c4b1825c6cf3b9515e3bde` 8/9 workflows success with Runtime Smoke Diagnostic still in progress at check. Local 51/51 Vitest cases across Chapters 1–4, strict scoped typecheck exit 0. Extended the existing genuine Chapter 3 browser playthrough through Chapter 4 with lock, defeat/retry, all 25 actions, independent known-answer stamina (Kai 24/82, Jax 29/88), outcome, and reload checks; 12 campaign cases collected, local Chromium unavailable. New exact-head runtime, full CI and native qualification pending. No spending, new branches, merges or asset changes.
+
+Next: Chapter 5, Take the High Road — the warrior intervenes, the family must actually clear the drainage opening, and the cubs' high-road escape remains independently earned.

@@ -4,6 +4,7 @@ import { useRunner } from '../../lib/stores/useRunner';
 import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapterOne';
 import { CHAPTER_TWO_TITLE, readChapterTwoReceipt } from '../../lib/bloodwardChapterTwo';
 import { CHAPTER_THREE_TITLE, readChapterThreeReceipt } from '../../lib/bloodwardChapterThree';
+import { CHAPTER_FOUR_TITLE, readChapterFourReceipt } from '../../lib/bloodwardChapterFour';
 import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
 import { normalizeStoryCompletionIds, validateMissionUnlockState } from '../../lib/campaignProgression';
 import { ArrowLeft, LockKeyhole, MapPin, Shield, Skull, Sparkles, Zap } from 'lucide-react';
@@ -41,10 +42,12 @@ export default function StoryHubScreen() {
     startBloodwardChapterOne,
     startBloodwardChapterTwo,
     startBloodwardChapterThree,
+    startBloodwardChapterFour,
   } = useRunner();
   const chapterOneCleared = isChapterOneReceipt(profiles[activeProfileIndex].bloodwardChapterOneReceipt);
   const chapterTwoCleared = chapterOneCleared && Boolean(readChapterTwoReceipt(profiles[activeProfileIndex].bloodwardChapterTwoReceipt));
   const chapterThreeCleared = chapterTwoCleared && Boolean(readChapterThreeReceipt(profiles[activeProfileIndex].bloodwardChapterThreeReceipt));
+  const chapterFourCleared = chapterThreeCleared && Boolean(readChapterFourReceipt(profiles[activeProfileIndex].bloodwardChapterFourReceipt));
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -232,7 +235,12 @@ export default function StoryHubScreen() {
               onClick={startBloodwardChapterThree}>
               Chapter 3: {CHAPTER_THREE_TITLE}{chapterThreeCleared ? " · Cleared — Replay" : !chapterTwoCleared ? " · Complete Chapter 2 first" : ""}
             </button>
-            <p className="mb-3 text-xs text-[#a48c65]">Chapter 4: The Village That Screamed Once · Not available yet</p>
+            <button type="button" data-testid="bloodward-chapter-four-launch" disabled={!chapterThreeCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFour}>
+              Chapter 4: {CHAPTER_FOUR_TITLE}{chapterFourCleared ? " · Cleared — Replay" : !chapterThreeCleared ? " · Complete Chapter 3 first" : ""}
+            </button>
+            <p className="mb-3 text-xs text-[#a48c65]">Chapter 5: Take the High Road · Not available yet</p>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
@@ -269,6 +277,7 @@ export default function StoryHubScreen() {
     </div>
   );
 }
+
 
 
 

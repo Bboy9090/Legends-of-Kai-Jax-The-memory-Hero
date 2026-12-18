@@ -36,7 +36,7 @@ export default function BloodwardChapterThree() {
             {run.kaiRolls > 0 && <p className="text-sm text-slate-200" data-testid="shared-provisions">Rolls shared: Kai {run.kaiRolls} · Jax {run.jaxRolls} · Remaining {run.rolls}</p>}
             {complete ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-three-cleared">Chapter 3 cleared</h2>
-              <p className="text-slate-200">Next: The Village That Screamed Once. Chapter 4 is not available yet.</p>
+              <p className="text-slate-200">Next: The Village That Screamed Once. Return to the Story Hub to begin Chapter 4.</p>
               <button className="kj-vision-button p-4" onClick={() => exit("story-hub")}>Finish chapter</button>
             </> : run.failure ? <>
               <h2 className="text-xl font-semibold text-rose-300">Objective failed</h2>
@@ -57,3 +57,4 @@ export default function BloodwardChapterThree() {
     </main>
   );
 }
+
