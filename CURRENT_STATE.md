@@ -56,3 +56,12 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 - Chapter Two: The Other Stray now runs as a separate tactical turn-based encounter with five distinct opponents, independent Kai/Jax stamina, telegraphed retaliation, silk setup and paired counter, failure/retry, and post-victory witness settlement. Chapter One receipt is required; Chapter Two receipt validity is replayed on load.
 - Focused checks: 19/19 Vitest, strict scoped typecheck successful, 11 Playwright campaign tests collected (not run locally). New-head full CI/browser/native qualification pending. No 3D cub model or rig claim, asset modifications, Book I completion, Book II transition, Borax endgame unlock, merge, new branch or paid generation.
 - Next: Chapter 3, Shame for Winning. Maintain the chapter-specific progression contract, preserve separate cub identities, and qualify the new exact head before any release.
+
+
+
+## Wave 6D status (2026-12-17)
+
+- Exact parent `38ea6a6e7394829fe651a9427ea2361802b0aa08`: 9/9 PR workflows succeeded; retains another agent's mobile story-overlay/short-screen improvements atop Wave 6C. Separate docs-only PR #484 exists; no merge or branch operation performed on it.
+- Chapter Three: Shame for Winning is a 12-objective interactive narrative encounter requiring genuine Chapter 1 and 2 receipts. Council exclusion, wrapped tooth, uncertain memory, shared route and rations, and the approach to Low Hearth are preserved. A versioned per-profile receipt is replay-validated; no global 3D shelter simulation, domain mastery or full Book I completion is claimed.
+- Local focused checks: 40/40 tests across Chapters 1–3; scoped strict typecheck successful; 12 campaign browser cases collected (local Chromium unavailable). New exact-head full CI, browser and native qualification pending.
+- Next: Chapter 4, The Village That Screamed Once. No merge, new branch, paid generation or unauthorized asset changes.

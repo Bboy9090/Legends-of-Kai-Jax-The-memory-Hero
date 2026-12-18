@@ -286,5 +286,70 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(launch).toContainText('Cleared');
-  await expect(page.getByText('Chapter 3: Shame for Winning · Not available yet')).toBeVisible();
+  await expect(page.getByTestId('bloodward-chapter-three-launch')).toBeEnabled();
+});
+
+
+
+test('Bloodward Chapter 3 earns council and exile progression through real interactions and reload', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  const launch = page.getByTestId('bloodward-chapter-three-launch');
+  await expect(launch).toBeDisabled();
+  await page.getByTestId('bloodward-chapter-one-launch').click();
+  for (const id of ['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask'])
+    await page.locator(`[data-choice-id="${id}"]`).click();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toBeDisabled();
+  await page.getByTestId('bloodward-chapter-two-launch').click();
+  await page.getByRole('button', { name: 'Intervene as Jax' }).click();
+  const actions: Array<[string, 'setup' | 'counter']> = [
+    ['brask','setup'],['brask','counter'],['hyena-one','setup'],['hyena-one','counter'],
+    ['brask','setup'],['brask','counter'],['tell','setup'],['tell','counter'],
+    ['hyena-two','setup'],['hyena-two','counter'],['goat','setup'],['goat','counter'],['goat','setup'],
+  ];
+  for (const [enemy, move] of actions) {
+    await page.locator(`[data-enemy-id="${enemy}"]`).click();
+    await page.getByRole('button', { name: move === 'setup' ? 'Kai · Silk setup (4)' : 'Jax · Paired counter (36)' }).click();
+  }
+  await page.getByRole('button', { name: 'Give separate statements to Ossa' }).click();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toBeEnabled();
+  await launch.click();
+  const clickChoice = (id: string) => page.locator(`[data-hearing-choice="${id}"]`).click();
+  await clickChoice('claim-memory-proof');
+  await expect(page.getByText('Objective failed')).toBeVisible();
+  const receipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterThreeReceipt);
+  expect(await receipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry hearing' }).click();
+  await clickChoice('separate-testimony'); await clickChoice('permit-care'); await clickChoice('wrap-tooth');
+  await expect(page.getByTestId('shelter-exclusion')).toContainText('Shelter access suspended');
+  await clickChoice('leave-together'); await clickChoice('low-hearth');
+  await expect(page.getByTestId('fang-resonance')).toContainText('Faint glow');
+  await clickChoice('step-apart');
+  await expect(page.getByTestId('fang-resonance')).toContainText('No glow');
+  await clickChoice('step-closer');
+  await expect(page.getByTestId('fang-resonance')).toContainText('Faint glow');
+  await clickChoice('confirm-distance');
+  await expect(page.getByTestId('fang-resonance')).toContainText('No glow');
+  await clickChoice('cross-chalk');
+  await expect(page.getByTestId('brother-route-mark')).toBeVisible();
+  await clickChoice('share-rolls');
+  await expect(page.getByTestId('shared-provisions')).toContainText('Kai 2 · Jax 2 · Remaining 0');
+  await clickChoice('mark-and-follow');
+  expect(await receipt()).toBeNull();
+  await clickChoice('approach-together');
+  await expect(page.getByTestId('bloodward-chapter-three-cleared')).toBeVisible();
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(persisted[0].bloodwardChapterThreeReceipt.actions).toHaveLength(12);
+  expect(persisted[0].completedStoryMissionIds).toEqual([]);
+  expect(persisted[1].bloodwardChapterThreeReceipt).toBeNull();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toContainText('Cleared');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(launch).toContainText('Cleared');
+  await expect(page.getByText('Chapter 4: The Village That Screamed Once · Not available yet')).toBeVisible();
 });

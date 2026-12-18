@@ -13,7 +13,7 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative and Ch 2 tactical courtyard encounters implemented; Ch 3–6 not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative, Ch 2 tactical courtyard, Ch 3 hearing/exile narrative implemented; Ch 4–6 not implemented |
 | Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
@@ -62,3 +62,15 @@ Victory requires all five opponents subdued, both cubs still standing, and at le
 Qualification: exact Wave 6B parent had 8/9 workflows passing; Runtime Smoke Diagnostic still running when checked. Local focused unit/store tests 19/19 (Chapter 1 and 2), strict focused typecheck exit 0, 11 campaign Playwright cases collected. New browser case uses title/Story Hub, actual prerequisite actions, two defeat paths, real combat clicks, witness settlement and reload. Local Chromium executable unavailable; no browser, full build, physical device or release claim on the new head until authoritative evidence exists.
 
 Next content gate: Chapter 3, Shame for Winning (council judgment, consequences, exclusion, consent and shelter). Keep Book I completion and Returning Fang locked; no legacy progression substitutes.
+
+
+
+## Wave 6D — Shame for Winning (council hearing and exile)
+
+Source: manuscript Chapter 3, PDF pp. 37–47 (printed 33–43). This playable 12-objective narrative encounter follows the shelter council, Pell's consent-based care, Officer Dren's disputed account, Matron Ossa's ruling, the wrapped tooth and licensed-examiner requirement, departure together, Low Hearth route selection, proximity resonance observations, the shared chalk route mark, equal division of four remaining rolls, uncertain scarf/track search, and the smoke at Low Hearth. The council exclusion is unavoidable in the canon route: there is no invented legal victory or reversal. Memory impressions are distinguished from direct testimony; no domain mastery, fused form, additional tails, physical adult-model substitutions, or confirmed child rescue is awarded.
+
+The Story Hub and runner require valid Chapter 1 and replay-validated Chapter 2 receipts. Chapter 3 has a versioned ordered interaction receipt, replayed at settlement and on profile hydration. It cannot be earned by incomplete, malformed, out-of-order, failed or predecessor-less actions. Exit, active reset and profile switch invalidate transient attempts; replay retains the earned receipt. Exclusion, custody, route agreement, distance observation and provisions are in the chapter's own interaction state, not a new global 3D shelter-access/inventory simulation. The chapter receipt records the outcome for later continuity; no global world mutation is claimed.
+
+Qualification: exact parent `38ea6a6e7394829fe651a9427ea2361802b0aa08` (the other agent's touch-overlay fixes, direct descendant of Wave 6C) had 9/9 PR workflows successful. Local focused tests 40/40 across Chapters 1–3, strict scoped typecheck exit 0, 12 campaign Playwright cases collected; new case uses actual title and all three chapter interactions, verifies failure, resonance, exclusion, rations and reload. Local Chromium unavailable, so new exact-head browser/CI and native qualification remain pending. No full Book I flag, Returning Fang unlock, new branches, merges or paid generation.
+
+Next: Chapter 4, The Village That Screamed Once. Begin at Low Hearth's crest and independently qualify its survivor-oriented encounter. Do not equate the Chapter 3 approach with rescue or village completion.

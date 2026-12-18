@@ -83,7 +83,7 @@ export default function BloodwardChapterTwo() {
             </>}
             {run.phase === "complete" && <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-two-cleared">Chapter 2 cleared</h2>
-              <p className="text-slate-200">Next: Shame for Winning. Chapter 3 is not available yet.</p>
+              <p className="text-slate-200">Next: Shame for Winning. Return to the Story Hub to begin Chapter 3.</p>
               <button className="kj-vision-button p-4" onClick={() => exit("story-hub")}>Finish chapter</button>
             </>}
           </section>}
@@ -91,3 +91,4 @@ export default function BloodwardChapterTwo() {
     </main>
   );
 }
+
