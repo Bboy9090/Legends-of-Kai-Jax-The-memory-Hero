@@ -2,8 +2,10 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Observed `main` SHA:** `56a43c6cf458dbc2c4f4885056703f72eb5b52a3` (2026-12-17 verification). Prior documented blessed baseline: `4f5cf2a` (merge of `#482`). No new blessing implied.
-- **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, Wave 6B follows `f05d82d19f80812ae975f3c5ea242ef47c2dc514`), open and unmerged. GitHub reported mergeable at the Wave 6A parent; no merge authorized.
+- **Observed `main` SHA:** `56a43c6cf458dbc2c4f4885056703f72eb5b52a3` (re-verified 2026-12-18). Product CI on it: 13 checks passed; the only two failures are scheduled Dependabot update runs (2026-12-14, 2026-12-16), not code checks. Post-merge CI on the prior baseline `4f5cf2a` (merge of `#482`): 8/8 passed. No new blessing implied.
+- **Open PRs:** `2`.
+  - `#481` (`feat/single-finisher-authority-and-gold-slice`): head `306cc16` (2026-12-18; this docs commit sits on top), 40 commits / 184 files ahead of `main` before this update, open and unmerged, no merge conflict. CI on `306cc16`: 15 passed, 4 skipped (release bundle, production mobile smoke, iOS; these never run on PRs), Runtime Smoke Diagnostic still running at this update. No merge authorized.
+  - `#484` (`docs/current-state-blessed-56a43c6`): docs-only, edits this file only; it will conflict with this update. Close it or reconcile it into `#481` (single-lane rule 1); not touched by agents.
 - **Recent merges:**
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
 - **Playable Build Status:**
@@ -27,18 +29,21 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 ## Active PR #481 — QA evidence
 
-- Original exact head `52b270dc`: combat release certification passed, but runtime smoke failed on Training Escape resume (16/17 browser cases passed; subsequent Mission 6 run skipped).
-- Reviewer changes move keyboard pause/resume to the mounted HUD, independent of canvas frames; retain gamepad Start and nearby pizza key routing. Finisher hit reporting now includes only accepted damage, without overwriting director-owned reactions.
-- Local evidence on the corrected candidate: both targeted baseline regressions reproduced before repair; 31 combat/store test files, 226 tests passed; original combat validator and phase-0 typecheck passed.
-- **Pending:** exact-head browser smoke, full Mission 6 completion, full packaged build and native device/runtime qualification. No new release claim.
+- History: the original head `52b270dc` passed combat release certification but failed runtime smoke on Training Escape resume. The keyboard pause/resume moved to the mounted HUD, and finisher hit reporting now counts accepted damage only. Both are covered by the green CI below.
+- **Scope beyond combat (all on this branch):** canon fixes (Lore Hub "Three Tails" / Nine Energy Domains wording, canon portraits, ancestral bios), BattleUI and HUD overlay fixes, the headless-Blender environment pipeline (Ashblock Heights arena, Raging City sky dome and cloud ring), the four non-playable First Sabertooth God beast spirits and symbols (flashback, battle invocation, beast preview), the Wave 3B pre-fusion Ashblock story with a hash-bound Mission 1 asset gate, and the owner's Bloodward Chapters 1-10 (Waves 6A-6K, sections below).
+- **Wave 3B qualification (2026-12-18, Chromium + SwiftShader; not a physical device or native WebView):**
+  - 3B.1: `proof/wave3-ashblock.node.test.mjs` now reads the committed `ashblock_market_awning_stall.glb` (it used to need an uncommitted `evidence-fixtures/` copy). It runs in `pnpm validate:release` (`validate:proof`) and in the Release Certification job (`proof/` added to its sparse checkout): 15/15, with a negative control.
+  - 3B.2: the release build ships large (> 5 MB) GLBs only for exact runtime paths and checks subfolders: 72 -> 60 packaged models, `dist/models` 242 MB -> 69 MB. Jaxon, Kaison and all 48 required registry references still ship; source assets untouched. A regression test is included.
+  - 3B.3: re-ran the 12 e2e specs CI does not run at `660803d`, then fixed what they found: story overlays now take touch priority over gameplay controls; the briefing and results scroll on short screens; Mission 6 test drift fixed. All 12 pass. Mission 6 touch went 2/3 -> 3/3 and Mission 6 Ashblock 0/1 -> pass, against `main`. Phase B2 mobile performance passes 4/4 against a production preview build.
+  - Known, not fixed: the `M6-D` gamepad rescue devtest fails on `main` too and is not in CI. `index.html` declares no favicon, so full browsers log a `/favicon.ico` 404 (CI's headless shell does not request it).
+- **Pending:** native Android/iOS runtime qualification on real devices (Wave 3B.4) and final convergence (3B.5: exact merge candidate and artifact hashes). No release claim.
 
 ## Next Single Priority Task
 
-1. Check post-merge CI on `main` at `4f5cf2a`.
-2. Reconcile `#481` with `main` (merge `main` into its branch or close it). Do not open a second feature PR while `#481` is open.
-3. Native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`. Owner's MacBook check at 390x844 and 412x915 is still pending.
-4. Known same-pattern issue, not yet verified or fixed: `apps/web/src/components/game/BattleUI.tsx` (around line 915) uses `kj-vision-shell fixed inset-0` over the battle canvas. Check it with the same probe before changing it.
-5. Any fixes found land on **one** PR branch off `origin/main` (no parallel branches).
+1. Native Android/iOS runtime qualification of `#481`'s exact head (Wave 3B.4): Gold Slice and Ashblock story playthroughs, touch controls, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
+2. Resolve `#484` against this file (close it or fold it into `#481`) so one PR remains.
+3. Do not open a second feature PR while `#481` is open. Any fixes land on `#481`'s branch.
+- Done since the last version: post-merge CI on `4f5cf2a` passed 8/8. `#481` merges cleanly with `main`. The BattleUI `kj-vision-shell` overlay was fixed in `c55797c` and is covered by `e2e/battle-arena-visibility.spec.ts`.
 
 
 
