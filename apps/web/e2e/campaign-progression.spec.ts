@@ -291,7 +291,7 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–6 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
+test('Bloodward Chapters 3–7 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -425,6 +425,7 @@ test('Bloodward Chapters 3–6 earn council, rescue, protection and pursuit prog
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(highRoadLaunch).toContainText('Cleared');
   const warningLaunch = page.getByTestId('bloodward-chapter-six-launch');
+  const campLaunch = page.getByTestId("bloodward-chapter-seven-launch"); await expect(campLaunch).toBeDisabled();
   await warningLaunch.click();
   await page.locator('[data-warning-action="web-risk"]').click();
   await page.getByRole('button', {name:'Retry pursuit'}).click();
@@ -436,4 +437,15 @@ test('Bloodward Chapters 3–6 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(warningLaunch).toContainText('Cleared');
+  await campLaunch.click();
+  await page.locator('[data-camp-action="serve-risk"]').click();
+  await page.getByRole('button',{name:'Retry camp'}).click();
+  for(const action of 'serve storm balance cup reserve train terms swap-road swap-ridge swap-stream swap-tree swap-shale wheel privacy roots brush'.split(' ')){
+    await page.locator('[data-camp-action="'+action+'"]').click();
+  }
+  await expect(page.getByTestId('bloodward-chapter-seven-cleared')).toBeVisible();
+  await page.getByRole('button',{name:'Finish chapter'}).click();
+  await reloadThroughTitle(page);
+  await page.getByRole('button',{name:/^STORY\b/i}).click();
+  await expect(campLaunch).toContainText('Cleared');
 });

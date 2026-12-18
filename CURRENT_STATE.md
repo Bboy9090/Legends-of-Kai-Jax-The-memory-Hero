@@ -89,3 +89,9 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 Chapter Six requires all five prior receipts. A choice-based pursuit ends after 18 accepted actions including defense of three lanes, memory boundaries and the northbound escape. Reload replays the saved route. Local saves provide consistency checks only and cannot authenticate who supplied a valid action history.
 
 65 focused tests passed and scoped strict TypeScript passed. Playwright collected 12 cases. Local Chromium executable missing. Full browser, CI and native qualification pending. No new assets or campaign entitlement.
+
+## Wave 6H · Fire, Food, and Fangs (2026-12-17)
+
+Chapter Seven requires the six preceding receipts. The player must restore the camp alarm, respect the memorial and find both escape routes. The first complete route persists per profile. Replaying saved actions checks consistency but cannot authenticate local saves.
+
+69/69 focused Vitest cases passed. Scoped strict TypeScript passed. Playwright collected 12 campaign cases. Browser execution pending on the new head. No native or full 3D qualification claimed.

@@ -108,3 +108,9 @@ Next: Chapter 6, The Last Warning. Preserve the unresolved pursuit and the boys'
 Bloodward manuscript PDF pages 69–78. Sixty breaths signal the boys to leave before Boryn returns. The junction uses an adapted tactical allocation of one web and two pressure bursts. The deadline is narrative, not a real-time timer. Borax appears only through imitation and memory. The coat lesson frames the limits of Kai’s reading. Jax identifies the chalk and challenges Boryn’s authority. The rear guard assignment lasts until the chamber. Boryn shields both boys and matches their pace without gaining parental authority.
 
 Chapter Six requires the entire predecessor chain on launch, action, retry and hydration. The first successful route persists per profile. Interrupted and defeated attempts award nothing. No fusion, new domains, Book I completion or Returning Fang unlock.
+
+## Wave 6H · Fire, Food, and Fangs
+
+Bloodward_Latest_Canon_Manuscript.pdf pages 79–89. The meal, shared cup, hidden food and temporary training agreement preserve the boys’ agency. Boryn names himself without assuming parental authority. Affinities describe potential only. No permanent power grants, fusion or endgame unlocks.
+
+Routekeepers adapts the seven displaced chips among twelve perimeter markers into a nine-swap puzzle. The swap limit and terrain clues are gameplay choices. After restoring the alarm, Jax replaces the red wheel and Kai declines a memory reading. Kai marks the root crawlspace and Jax the uphill brush. Both observations earn Boryn’s praise.
