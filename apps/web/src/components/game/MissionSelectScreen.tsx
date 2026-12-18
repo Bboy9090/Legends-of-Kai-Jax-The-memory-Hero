@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { useRunner } from '../../lib/stores/useRunner';
-import { validateMissionUnlockState } from '../../lib/campaignProgression';
+import { getLegacyStoryEntry } from '../../lib/campaignProgression';
 import { ArrowLeft, Target, Award, Play, ShieldAlert, Zap } from 'lucide-react';
 
 export default function MissionSelectScreen() {
-  const { setGameState, activeStoryMissionId, completedStoryMissionIds } = useRunner();
-  const access = validateMissionUnlockState(activeStoryMissionId ?? 'story_act1_m1', completedStoryMissionIds);
+  const { setGameState, activeStoryMissionId, completedStoryMissionIds, selectedCharacter, setActiveStoryMission } = useRunner();
+  const access = getLegacyStoryEntry(activeStoryMissionId ?? 'story_act1_m1', completedStoryMissionIds, selectedCharacter);
   const mission = access.mission;
   const [difficulty, setDifficulty] = useState<'story' | 'ronin' | 'nightmare'>('ronin');
 
   const handleStartMission = () => {
     if (!access.isUnlocked || !mission) return;
+    setActiveStoryMission(mission.id);
     setGameState('story-mode');
   };
 
@@ -44,6 +45,7 @@ export default function MissionSelectScreen() {
           <h2 className="text-4xl font-black italic tracking-wide uppercase mt-2">{mission?.title ?? 'MISSION UNAVAILABLE'}</h2>
           <p className="text-slate-300 text-sm mt-2">
             {mission?.description ?? access.reason}
+            {mission && !access.isUnlocked && <span role="alert" className="block text-amber-300 mt-2">{access.reason}</span>}
           </p>
         </div>
 

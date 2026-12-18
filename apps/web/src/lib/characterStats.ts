@@ -79,7 +79,7 @@ export const KAI_JAX_DATA: CharacterData = {
       'Physical': 20,
     },
   },
-  bio: 'Kai-Jax is the third person who emerged when Kai and Jax became one body: one shared life with three distinct identities, Kai, Jax and Kai-Jax, and exactly three tails (Bloodward, Storm Current and Memory Weave). As the Memory Hero he carries independent memory and shared responsibility without erasing either brother.',
+  bio: 'Kai-Jax is the third person who emerged when Kai and Jax became one body: one shared life with three distinct identities, Kai, Jax and Kai-Jax, and exactly three tails (Bloodward, Storm Current and Memory Weave). As the Memory Hero he carries independent memory and shared responsibility without erasing either brother. The Nine Energy Domains describe progression, not additional physical tails.',
   lore: 'When two heroes become one, the world trembles. Kai-Jax emerged during the darkest hour of the Rift invasion, his existence a beacon of hope that unity could triumph over division.',
   portraitPath: '/images/canon/portraits/kai-jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {

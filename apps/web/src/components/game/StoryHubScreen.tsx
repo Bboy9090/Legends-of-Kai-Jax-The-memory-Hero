@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CanonFigure, canonArtSrc } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
 import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
-import { validateMissionUnlockState } from '../../lib/campaignProgression';
+import { normalizeStoryCompletionIds, validateMissionUnlockState } from '../../lib/campaignProgression';
 import { ArrowLeft, LockKeyhole, MapPin, Shield, Skull, Sparkles, Zap } from 'lucide-react';
 
 interface DistrictInfo {
@@ -50,9 +50,10 @@ export default function StoryHubScreen() {
     setGameState('character-select');
   };
 
+  const completed = normalizeStoryCompletionIds(completedStoryMissionIds);
   const nextMission = ALL_STORY_MISSIONS.find((mission) =>
     validateMissionUnlockState(mission.id, completedStoryMissionIds).isUnlocked &&
-    !completedStoryMissionIds.includes(mission.id)
+    !completed.has(mission.id)
   ) ?? ALL_STORY_MISSIONS[0];
 
   return (
@@ -205,12 +206,14 @@ export default function StoryHubScreen() {
           </div>
 
           <div className="kj-vision-panel max-h-72 overflow-y-auto p-4" data-testid="campaign-mission-list">
-            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Campaign Missions</div>
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
               onClick={() => { setActiveStoryMission(ASHBLOCK_STORY_MISSION.id); setGameState("story-mode"); }}>
-              {ASHBLOCK_STORY_MISSION.title}
+              {ASHBLOCK_STORY_MISSION.title}{completed.has(ASHBLOCK_STORY_MISSION.id) ? " · Cleared" : ""}
             </button>
+            <p className="mb-3 text-xs text-[#a48c65]">Full Book I campaign is not yet available.</p>
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Legacy Campaign Missions</div>
             {ALL_STORY_MISSIONS.map((mission) => {
               const access = validateMissionUnlockState(mission.id, completedStoryMissionIds);
               return (

@@ -80,7 +80,7 @@ const LegendaryMainMenu: React.FC = () => {
     {
       id: 'missions',
       label: 'MISSIONS',
-      sublabel: 'Browse the canonical campaign',
+      sublabel: 'Browse the legacy 15-mission adventure',
       action: () => setGameState('campaign-map')
     },
     {

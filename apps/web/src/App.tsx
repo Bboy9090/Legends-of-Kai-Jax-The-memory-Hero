@@ -51,6 +51,7 @@ import { useAdventure } from "./lib/stores/useAdventure";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { FIGHTERS, getFighterById } from "./lib/characters";
 import { getStoryMissionById } from "./lib/story_missions";
+import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
 import { getQualitySettings } from "./lib/threejs/PerformanceOptimizer";
@@ -99,13 +100,20 @@ function exitAshblockStory() {
 }
 
 function StoryModeScene() {
-  const id = useRunner(s => s.activeStoryMissionId);
+  const { activeStoryMissionId: id, completedStoryMissionIds, selectedCharacter } = useRunner();
   if (id === ASHBLOCK_STORY_ID) {
     return <AshblockAssetGate onBack={exitAshblockStory}>
       {assets => <StoryModeSceneContent key={id} ashblockAssets={assets} />}
     </AshblockAssetGate>;
   }
-  return <StoryModeSceneContent key={id ?? "story_act1_m1"} />;
+  const access = getLegacyStoryEntry(id ?? "story_act1_m1", completedStoryMissionIds, selectedCharacter);
+  if (!access.isUnlocked) {
+    return <div className="fixed inset-0 z-50 grid place-content-center gap-4 bg-black text-white p-6 text-center">
+      <p role="alert">{access.reason}</p>
+      <button className="kj-vision-button px-4 py-3" onClick={exitAshblockStory}>Return to story hub</button>
+    </div>;
+  }
+  return <StoryModeSceneContent key={access.mission!.id} />;
 }
 
 function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls }) {
@@ -197,7 +205,6 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
             if (success) {
               useMissions.getState().startMission("story", storyMissionId);
               useMissions.getState().completeMission(true);
-              useRunner.getState().setMissionCompleted(storyMissionId);
               useRunner.getState().setLastPlayedTitle(
                 getStoryMissionById(storyMissionId)?.title ?? storyMissionId
               );

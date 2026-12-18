@@ -20,6 +20,8 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
     runner.resetProfile(0);
     runner.switchProfile(0);
     runner.setCharacter("kai-jax");
+    // Explicit test fixture: legacy missions 1–5 are prerequisites for M6.
+    for (let n = 1; n <= 5; n++) runner.setMissionCompleted(`story_act1_m${n}`);
     runner.setActiveStoryMission("story_act2_m6");
     runner.setGameState("story-mode");
   });
@@ -153,6 +155,8 @@ test("M6-D virtual standard gamepad LB/L1 rescues unlocked memory through the li
   await page.evaluate(() => {
     const runner = (window as any).runnerStore.getState();
     runner.setCharacter("kai-jax");
+    // Explicit test fixture: legacy missions 1–5 are prerequisites for M6.
+    for (let n = 1; n <= 5; n++) runner.setMissionCompleted(`story_act1_m${n}`);
     runner.setActiveStoryMission("story_act2_m6");
     runner.setGameState("story-mode");
   });

@@ -83,6 +83,7 @@ export default function LegendSelectScreen() {
 
   const confirm = () => {
     if (active.locked) return;
+    setCharacter(active.id);
     setGameState('mission-select');
   };
 
@@ -160,7 +161,7 @@ export default function LegendSelectScreen() {
                   {legend.locked ? (
                     <div className="absolute left-1/2 top-[54%] flex -translate-x-1/2 items-center gap-2 border border-[#9d835b]/50 bg-black/75 px-3 py-1.5 text-[9px] uppercase tracking-[0.22em] text-[#b7a17d]">
                       <LockKeyhole className="h-3 w-3" />
-                      Story Mentor
+                      {legend.id === "borax" ? "Campaign locked" : "Story Mentor"}
                     </div>
                   ) : null}
                 </div>

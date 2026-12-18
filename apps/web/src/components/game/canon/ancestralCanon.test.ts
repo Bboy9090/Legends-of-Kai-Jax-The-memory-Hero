@@ -19,7 +19,8 @@ describe("ancestral canon in player-facing character data", () => {
   it("Kai-Jax is formed from Kai and Jax, with three tails", () => {
     expect(bio("kai-jax")).not.toMatch(/Kaison|Jaxon/);
     expect(bio("kai-jax")).toMatch(/Kai and Jax/);
-    expect(bio("kai-jax")).toMatch(/three tails/);
+    expect(bio("kai-jax")).toMatch(/exactly three tails/);
+    expect(bio("kai-jax")).toMatch(/Nine Energy Domains describe progression, not additional physical tails/);
   });
 
   it("Boryn: Sabertooth tiger, raised under Vharok, father by choice, permanently dead", () => {

@@ -14,6 +14,8 @@ test("M6: briefing enters real Ashblock arena with six active Void grunts and th
   await page.evaluate(() => {
     const store = (window as any).runnerStore.getState();
     store.setCharacter("kai-jax");
+    // Explicit test fixture: legacy missions 1–5 are prerequisites for M6.
+    for (let n = 1; n <= 5; n++) store.setMissionCompleted(`story_act1_m${n}`);
     store.setActiveStoryMission("story_act2_m6");
     store.setGameState("story-mode");
   });
