@@ -2,8 +2,8 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Blessed `main` SHA:** `4f5cf2a` (merge of `#482`, 2026-12-11). Previously `56138626` (2026-12-07, after `#478` and `#479`).
-- **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, head `ddb8efe`), open and unmerged. It does not include `#482`, so it may need a merge of `main` before it can merge cleanly.
+- **Observed `main` SHA:** `56a43c6cf458dbc2c4f4885056703f72eb5b52a3` (2026-12-17 verification). Prior documented blessed baseline: `4f5cf2a` (merge of `#482`). No new blessing implied.
+- **Open Feature/Fix PRs:** `1` — `#481` (`feat/single-finisher-authority-and-gold-slice`, Wave 6B follows `f05d82d19f80812ae975f3c5ea242ef47c2dc514`), open and unmerged. GitHub reported mergeable at the Wave 6A parent; no merge authorized.
 - **Recent merges:**
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay`. Adds `apps/web/e2e/mission6-arena-visibility.spec.ts`. Verified in headless Chromium at 390x844 and 412x915 with the counter cue open. Not verified on native WebView or touch devices. `pnpm build` and `pnpm test` (478/478) passed on the branch head. Post-merge CI on `main` has not been checked yet.
 - **Playable Build Status:**
@@ -39,3 +39,11 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 3. Native Android/iOS runtime qualification (`Gold Slice` playthrough + HUD/combat capture) directly off `origin/main`. Owner's MacBook check at 390x844 and 412x915 is still pending.
 4. Known same-pattern issue, not yet verified or fixed: `apps/web/src/components/game/BattleUI.tsx` (around line 915) uses `kj-vision-shell fixed inset-0` over the battle canvas. Check it with the same probe before changing it.
 5. Any fixes found land on **one** PR branch off `origin/main` (no parallel branches).
+
+
+
+## Wave 6 status (2026-12-17)
+
+- Exact Wave 6A parent `f05d82d19f80812ae975f3c5ea242ef47c2dc514`: all nine PR workflows completed successfully, including Runtime Smoke Diagnostic and Build Android APK.
+- Wave 6B: a playable five-objective Chapter 1 narrative encounter, distinct from the Ashblock preview and legacy fifteen-mission route; profile-scoped ordered receipt, replay and retry. Ten focused tests passed locally. Exact new-head CI and browser/native evidence remain pending.
+- Canon source and next gate: `docs/canon/WAVE6_BLOODWARD_CAMPAIGN_AUTHORITY.md`. Chapter 2 onward, genuine Book I completion, Boryn's transmission, Book II transition and Returning Fang endgame access remain unimplemented. Versus/Training are unchanged. No merges, branches, paid generation or fabricated unlocks.

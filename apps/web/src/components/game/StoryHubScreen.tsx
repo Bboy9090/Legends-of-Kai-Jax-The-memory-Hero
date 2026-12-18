@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CanonFigure, canonArtSrc } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
+import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapterOne';
 import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
 import { normalizeStoryCompletionIds, validateMissionUnlockState } from '../../lib/campaignProgression';
 import { ArrowLeft, LockKeyhole, MapPin, Shield, Skull, Sparkles, Zap } from 'lucide-react';
@@ -34,7 +35,10 @@ export default function StoryHubScreen() {
     totalScore,
     activeProfileIndex,
     completedStoryMissionIds,
+    profiles,
+    startBloodwardChapterOne,
   } = useRunner();
+  const chapterOneCleared = isChapterOneReceipt(profiles[activeProfileIndex].bloodwardChapterOneReceipt);
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -206,6 +210,13 @@ export default function StoryHubScreen() {
           </div>
 
           <div className="kj-vision-panel max-h-72 overflow-y-auto p-4" data-testid="campaign-mission-list">
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Book I</div>
+            <button type="button" data-testid="bloodward-chapter-one-launch"
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
+              onClick={startBloodwardChapterOne}>
+              Chapter 1: {CHAPTER_ONE_TITLE}{chapterOneCleared ? " · Cleared — Replay" : ""}
+            </button>
+            <p className="mb-3 text-xs text-[#a48c65]">Chapter 2: The Other Stray · Not available yet</p>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
@@ -242,3 +253,4 @@ export default function StoryHubScreen() {
     </div>
   );
 }
+

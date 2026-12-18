@@ -205,3 +205,30 @@ test('Ashblock rejects a missing scoped GLB before story combat can start', asyn
   await expect(page.getByTestId('ashblock-beat-overlay')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).useAdventure.getState().missionId)).not.toBe('ashblock_story_m1');
 });
+
+
+test('Bloodward Chapter 1 requires real player choices, persists per profile and never clears legacy campaign', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  const launch = page.getByTestId('bloodward-chapter-one-launch');
+  await launch.click();
+  await page.locator('[data-choice-id="raise-pressure"]').click();
+  await expect(page.getByText('Objective failed')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterOneReceipt)).toBeNull();
+  await page.getByRole('button', { name: 'Retry chapter' }).click();
+  const path = ['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask'];
+  for (const id of path) await page.locator(`[data-choice-id="${id}"]`).click();
+  await expect(page.getByTestId('bloodward-chapter-cleared')).toBeVisible();
+  const profiles = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(profiles[0].bloodwardChapterOneReceipt).toEqual(path);
+  expect(profiles[0].completedStoryMissionIds).toEqual([]);
+  expect(profiles[1].bloodwardChapterOneReceipt).toBeNull();
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(launch).toContainText('Cleared');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(launch).toContainText('Cleared');
+  await expect(page.getByText('Chapter 2: The Other Stray · Not available yet')).toBeVisible();
+});

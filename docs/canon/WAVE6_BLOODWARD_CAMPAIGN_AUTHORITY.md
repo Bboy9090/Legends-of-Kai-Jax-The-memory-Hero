@@ -13,7 +13,7 @@ These ranges follow the actual 50-chapter manuscript contents. Grouping is a pro
 | Source sequence | Adaptation scope | Status |
 |---|---|---|
 | Prologue: When the Gods Still Had Bodies | Ulgorr, the Architect and First Sabertooths establish the ancient threat | Not qualified as campaign |
-| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Not implemented |
+| Ch 1–6: Two Cubs Nobody Claimed → The Last Warning | Separate Kai and Jax, early survival and Boryn's involvement | Chapter 1 narrative encounter implemented; Ch 2–6 not implemented |
 | Ch 7–12: Fire, Food, and Fangs → Terms of Shelter | Boryn's chosen parenthood and household | Not implemented |
 | Ch 13–20: School for Registered Blood → Father Is a Daily Verb | School, individual powers, Fang Syndicate pressure, family | Not implemented as a full sequence |
 | Ch 21–30: Rumor of the Storm Ronin → The Lie Boryn Can No Longer Carry | Myth, memories, Vharok, Night of Broken Fangs, Boryn's past | Not implemented |
@@ -40,3 +40,13 @@ Anatomy lock: exactly three physical/translucent tails; Nine Energy Domains are 
 ## Required next gate
 
 Author and qualify playable Book I mission content against this sequence, including actual finale objectives and the transmission. Build a separate profile-scoped Bloodward progression contract using real mission identities and outcomes; negative tests must reject preview/legacy completion, unknown/out-of-order IDs, failure, cross-profile leakage and duplicate settlement. Only then implement and qualify Book II and campaign Borax access. Native and full exact-head browser qualification remain mandatory.
+
+
+
+## Wave 6B — Chapter 1 playable narrative encounter
+
+Manuscript source: Chapter 1, PDF pages 18–26 (printed 14–22), ending before the courtyard confrontation in Chapter 2. The shipped Story Hub now offers a separate Chapter 1 encounter: clean the blocked third-line pump filter, repair the seal and pressure mechanism, return Tamar's bracelet through Luro, use the exterior route to recover belongings, then follow Brask toward the courtyard. Each decision has an objective and a failure state; failures require retry, and unknown or out-of-order choices do not advance. This is a compact interactive narrative adaptation using existing background art, not a 3D cub combat level, not the complete chapter prose, and not a fully implemented campaign.
+
+The runner owns its transient session and stores a validated ordered choice receipt for Chapter 1 in the active profile only. The existing save envelope is backward compatible; missing or malformed receipts normalize to null. Switching/resetting profiles or leaving the scene invalidates an unfinished session; replay does not add duplicate progress. Local save data is not a tamper-proof server entitlement. Legacy missions, Ashblock preview, campaign nodes, Versus/Training, and character art/rigs are unchanged. No Book I completion marker or Book II/Borax unlock exists yet.
+
+Verification: ten focused unit/store tests passed locally with the exact fetched parent source and reused installed dependencies. Added a Playwright scenario using the shipped title, Story Hub, failure/retry, five successful decisions, finish, and browser reload. Browser execution and full packaged build are not locally qualified; exact-head CI and native qualification remain required. Next content gate: Chapter 2, The Other Stray, including the actual courtyard confrontation and its independently verified objective settlement; preserve Chapter 1 prerequisite and the manuscript's separate cub identities.
