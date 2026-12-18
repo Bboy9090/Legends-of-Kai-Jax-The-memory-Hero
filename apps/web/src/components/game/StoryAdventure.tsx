@@ -2,6 +2,7 @@ import AshblockStoryAdventure from "./cinematic/AshblockStoryAdventure";
 import { ASHBLOCK_STORY_ID } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAdventure } from "../../lib/stores/useAdventure";
+import { useStoryOverlay, isTapOverlayPhase } from "../../lib/stores/useStoryOverlay";
 import { evaluateCampaignProgressionGating } from "../../lib/adventureEvaluator";
 import { MISSION6_ID } from "../../lib/mission6";
 import { normalizeWaveEnemies, getWaveDelaySeconds, advanceWaveDelayMs } from "../../lib/storyWaveRuntime";
@@ -178,8 +179,10 @@ function WaveTransition({ waveNum, total }: { waveNum: number; total: number }) 
 
 function MissionBriefing({ mission, onStart, onBack }: { mission: StoryMission; onStart: () => void; onBack: () => void }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-6 backdrop-blur-xl" style={{ background: "radial-gradient(circle at center, rgba(10,15,30,0.9), rgba(2,2,5,0.98))" }}>
-      <div className="max-w-xl w-full animate-in zoom-in-95 duration-500">
+    <div className="fixed inset-0 z-[60] flex overflow-y-auto p-6 backdrop-blur-xl" data-testid="mission-briefing" style={{ background: "radial-gradient(circle at center, rgba(10,15,30,0.9), rgba(2,2,5,0.98))" }}>
+      {/* m-auto centres the card when it fits and lets it scroll from the top when it does not
+          (short landscape phones); flex centring would clip both ends with no way to scroll. */}
+      <div className="m-auto max-w-xl w-full animate-in zoom-in-95 duration-500">
         <div className="relative p-8 rounded-3xl border border-white/10 bg-black/40 overflow-hidden">
           {/* Animated Background Shards */}
           <div className="absolute inset-0 pointer-events-none opacity-20">
@@ -258,8 +261,8 @@ function MissionBriefing({ mission, onStart, onBack }: { mission: StoryMission; 
 
 function ResultsScreen({ mission, success, onContinue, onRetry }: { mission: StoryMission; success: boolean; onContinue: () => void; onRetry: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "radial-gradient(ellipse at center, rgba(10,10,30,0.95), rgba(0,0,0,0.98))" }}>
-      <div className="max-w-md w-full text-center">
+    <div className="fixed inset-0 z-50 flex overflow-y-auto p-4" style={{ background: "radial-gradient(ellipse at center, rgba(10,10,30,0.95), rgba(0,0,0,0.98))" }}>
+      <div className="m-auto max-w-md w-full text-center">
         <h1 className={`text-4xl font-black mb-4 ${success ? "text-green-400" : "text-red-400"}`}>
           {success ? "Mission Complete" : "Mission Failed"}
         </h1>
@@ -310,6 +313,11 @@ export default function StoryAdventure(props: StoryAdventureProps) {
 function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: StoryAdventureProps) {
   const mission = getStoryMissionById(missionId);
   const [phase, setPhase] = useState<StoryPhase | "briefing">("briefing");
+  // Let App hide the gameplay touch controls while a tap-driven overlay is open.
+  useEffect(() => {
+    useStoryOverlay.getState().setOpen(isTapOverlayPhase(phase));
+  }, [phase]);
+  useEffect(() => () => useStoryOverlay.getState().setOpen(false), []);
   const [currentWave, setCurrentWave] = useState(0);
   const [success, setSuccess] = useState(false);
   const spawnedWaves = useRef(new Set<number>());

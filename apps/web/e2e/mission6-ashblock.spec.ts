@@ -21,8 +21,17 @@ test("M6: briefing enters real Ashblock arena with six active Void grunts and th
   });
   await expect(page.getByRole("heading", { name: "Shadows of the Ashblock" })).toBeVisible({ timeout: 25_000 });
   await page.getByRole("button", { name: "Engage Mission" }).click();
-  await expect(page.getByText("I can feel another shard nearby.", { exact: false })).toBeVisible({ timeout: 20_000 });
+  // The intro opens with the Narrator's Cross Point retreat line (added in 630fcc19), then
+  // Kai-Jax's shard line. Enter finishes the typewriter; Enter again advances.
+  // Wait for the prompt to change between presses: a second press that lands before React
+  // re-renders still sees the line as typing and would only finish it again.
+  await expect(page.getByText("Cross Point has fallen.", { exact: false })).toBeVisible({ timeout: 20_000 });
   await page.keyboard.press("Enter");
+  await expect(page.getByText("Ready for next phase", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("I can feel another shard nearby.", { exact: false })).toBeVisible({ timeout: 20_000 });
+  // Let the last line finish typing, then one press engages the mission.
+  await expect(page.getByText("Click to engage", { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.keyboard.press("Enter");
   const hud = page.getByTestId("mission6-memory-hud");
   await expect(hud).toBeVisible({ timeout: 50_000 });

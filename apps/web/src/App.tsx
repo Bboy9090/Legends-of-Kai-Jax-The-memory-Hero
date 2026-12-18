@@ -50,6 +50,7 @@ import { useAudio } from "./lib/stores/useAudio";
 import { useMissions } from "./lib/stores/useMissions";
 import { useProgression } from "./lib/stores/useProgression";
 import { useAdventure } from "./lib/stores/useAdventure";
+import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { FIGHTERS, getFighterById } from "./lib/characters";
 import { getStoryMissionById } from "./lib/story_missions";
@@ -125,6 +126,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
   const containerRef = useRef<HTMLDivElement>(null);
   const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
+  const storyOverlayOpen = useStoryOverlay(s => s.open);
 
   useEffect(() => {
     if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
@@ -217,7 +219,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
           onBack={() => ashblockAssets ? exitAshblockStory() : useRunner.getState().setGameState("campaign-map")}
         />
       </div>
-      {(!ashblockAssets || ashblockCombat) && <AdventureTouchControls />}
+      {(!ashblockAssets || ashblockCombat) && !storyOverlayOpen && <AdventureTouchControls />}
     </>
   );
 }
