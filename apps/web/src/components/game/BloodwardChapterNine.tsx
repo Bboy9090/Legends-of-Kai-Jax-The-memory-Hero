@@ -35,7 +35,7 @@ export default function BloodwardChapterNine() {
             {CHAPTER_NINE_TITLE}
           </h1>
           <p className="mt-2 text-sm text-slate-300">
-            Silent travel · The paired drill
+            Ridge training · Control and cooperation
           </p>
         </header>
         {!run ? (

@@ -291,7 +291,7 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–9 earn council, rescue, protection and pursuit progression through real interactions and reload', async ({ page }) => {
+test('Bloodward Chapters 3–10 earn progression through real interactions and reload', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -461,6 +461,7 @@ test('Bloodward Chapters 3–9 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(oathLaunch).toContainText('Cleared');
+  const loftLaunch = page.getByTestId("bloodward-chapter-ten-launch"); await expect(loftLaunch).toBeDisabled(); await expect(loftLaunch).toContainText("Complete Chapter 9 first");
   await drillLaunch.click();
   await page.locator('[data-drill-action="branches-risk"]').click();
   await page.getByRole('button',{name:'Retry drill'}).click();
@@ -472,4 +473,20 @@ test('Bloodward Chapters 3–9 earn council, rescue, protection and pursuit prog
   await reloadThroughTitle(page);
   await page.getByRole('button',{name:/^STORY\b/i}).click();
   await expect(drillLaunch).toContainText('Cleared');
+  const loftAction = (action:string) => page.locator('[data-loft-action="'+action+'"]').click();
+  const arrival = 'seal kai jax token cup collars shoes roof aid boards rooms voice consent stop'.split(' ');
+  await loftLaunch.click();
+  for (const action of arrival) await loftAction(action);
+  await loftAction('leave');
+  await page.getByRole('button',{name:'End visit'}).click();
+  await expect(loftLaunch).not.toContainText('Cleared');
+  await loftLaunch.click();
+  await loftAction('drawer');
+  await page.getByRole('button',{name:'Retry loft'}).click();
+  for(const action of [...arrival,...'stay invite bolt handle unlock tools maps open closer'.split(' ')]) await loftAction(action);
+  await expect(page.getByTestId('bloodward-chapter-ten-cleared')).toBeVisible();
+  await page.getByRole('button',{name:'Finish chapter'}).click();
+  await reloadThroughTitle(page);
+  await page.getByRole('button',{name:/^STORY\b/i}).click();
+  await expect(loftLaunch).toContainText('Cleared');
 });

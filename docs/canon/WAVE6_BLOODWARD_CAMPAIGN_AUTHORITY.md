@@ -126,3 +126,9 @@ Silent travel starts at the third attempt. Both observations are required in eit
 Bloodward_Latest_Canon_Manuscript.pdf pages 100–110. Kai maintains warmth and independent limb positions. Jax learns to limit displacement. Both scout the toll house and shift Boryn only half a step. Cooperation frees the injured pup without killing a hound. Kai releases Jax after the dream.
 
 The ravine models two handspans and two stages of pressure release. The pressure scale is a gameplay abstraction. Boryn crosses last and acknowledges his assumption. No fusion, permanent mastery, Book I completion or entitlement follows.
+
+## Wave 6K · The Loft With an Unlocked Door
+
+Bloodward_Latest_Canon_Manuscript.pdf pages 111–121. Kai and Jax give their own names and withhold lineage. Venn reports thirty-two survivors. Clothing choices are narrative interactions with no replacement assets. The loft visit requires a safety survey and household rules covering privacy, waking, consent and stopping training.
+
+Kai can leave without penalty or a new receipt. To follow the manuscript, return voluntarily, admit Venn, engage the bolt, verify it holds and release it. Each boy arranges his belongings. Kai checks the exit again before moving his blanket six inches closer. No formal adoption, campaign completion or endgame unlock.

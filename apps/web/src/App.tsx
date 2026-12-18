@@ -38,6 +38,7 @@ import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
 import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
 import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
 import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
+import BloodwardChapterTen from "./components/game/BloodwardChapterTen";
 import BloodwardChapterNine from "./components/game/BloodwardChapterNine";
 import BloodwardChapterEight from "./components/game/BloodwardChapterEight";
 import BloodwardChapterSeven from "./components/game/BloodwardChapterSeven";
@@ -424,6 +425,7 @@ function App() {
         {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
         {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
         {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
+        {phase === "ready" && gameState === "bloodward-chapter-ten" && <BloodwardChapterTen />}
         {phase === "ready" && gameState === "bloodward-chapter-nine" && <BloodwardChapterNine />}
         {phase === "ready" && gameState === "bloodward-chapter-eight" && <BloodwardChapterEight />}
         {phase === "ready" && gameState === "bloodward-chapter-seven" && <BloodwardChapterSeven />}

@@ -107,3 +107,9 @@ Chapter Eight validates seven earlier receipts before training. Both checkpoint 
 Chapter Nine requires eight preceding receipts and 27 accepted actions through Boryn’s debrief. The tactical drills use choices, contact checks and rope state. No real-time 3D traversal or new assets. The first valid history persists per profile. Local history checks cannot authenticate a save.
 
 79/79 focused tests passed. Scoped strict TypeScript passed. Playwright collected 12 campaign cases. Browser smoke passed on the earlier Chapter Six and Seven commits. Exact Chapter Nine browser and native qualification remain pending.
+
+## Wave 6K · The Loft With an Unlocked Door (2026-12-17)
+
+Chapter Ten requires all nine earlier receipts. The visit ends separately on voluntary departure, a broken agreement or completion. Only the 23-action completed route earns the first per-profile receipt. Local replay verifies consistency, not save authenticity.
+
+85/85 focused chapter tests passed. Scoped strict TypeScript exited 0. Playwright collected 12 campaign cases including the extended through-Chapter-Ten journey. Local Chromium binary missing. New-head runtime and native verification pending.
