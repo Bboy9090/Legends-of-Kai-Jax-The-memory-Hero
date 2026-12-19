@@ -291,8 +291,8 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–12 earn progression through real interactions and reload', async ({ page }) => {
-  // Existing Chapters 3–11 journey plus Chapter Twelve, with real interactions on both mobile viewports.
+test('Bloodward Chapters 3–13 earn progression through real interactions and reload', async ({ page }) => {
+  // Existing Chapters 3–12 journey plus Chapter Thirteen, with real interactions on both mobile viewports.
   test.setTimeout(360_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -300,6 +300,9 @@ test('Bloodward Chapters 3–12 earn progression through real interactions and r
   const launch = page.getByTestId('bloodward-chapter-three-launch');
   const householdLaunch = page.getByTestId('bloodward-chapter-eleven-launch');
   const shelterLaunch = page.getByTestId('bloodward-chapter-twelve-launch');
+  const schoolLaunch = page.getByTestId('bloodward-chapter-thirteen-launch');
+  await expect(schoolLaunch).toBeDisabled();
+  await expect(schoolLaunch).toContainText('Complete Chapter 12 first');
   await expect(shelterLaunch).toBeDisabled();
   await expect(householdLaunch).toBeDisabled();
   await expect(launch).toBeDisabled();
@@ -551,7 +554,7 @@ test('Bloodward Chapters 3–12 earn progression through real interactions and r
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(householdLaunch).toContainText('Cleared');
   await expect(shelterLaunch).toBeEnabled();
-  await expect(page.getByTestId('bloodward-chapter-thirteen-launch')).toHaveCount(0);
+  await expect(schoolLaunch).toBeDisabled();
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(householdLaunch).toContainText('Cleared');
@@ -625,10 +628,87 @@ test('Bloodward Chapters 3–12 earn progression through real interactions and r
   expect(afterShelter).toEqual([{ ...beforeShelter[0], bloodwardChapterTwelveReceipt: shelterSettlement }, beforeShelter[1], beforeShelter[2]]);
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(shelterLaunch).toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-thirteen-launch')).toHaveCount(0);
+  await expect(schoolLaunch).toBeEnabled();
+  await expect(schoolLaunch).not.toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-fourteen-launch')).toHaveCount(0);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(shelterLaunch).toContainText('Cleared');
+  expect(await shelterReceipt()).toEqual(shelterSettlement);
+  expect(await householdReceipt()).toEqual(settlement);
+  await expect(schoolLaunch).toBeEnabled();
+
+  const schoolAction = (action: string) => page.locator('[data-school-action="'+action+'"]').click();
+  const schoolReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterThirteenReceipt);
+  const schoolScreen = page.getByTestId('bloodward-chapter-thirteen');
+  const beforeSchool = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(await schoolReceipt()).toBeNull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await schoolLaunch.click();
+  await expect(schoolScreen).toBeVisible();
+  await schoolAction('read-records');
+  await schoolAction('leave');
+  expect(await schoolReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'End visit' }).click();
+  await expect(schoolLaunch).not.toContainText('Cleared');
+  await schoolLaunch.click();
+  await schoolAction('claim-cover-truth');
+  await expect(schoolScreen.getByRole('heading', { name: 'Attempt failed' })).toBeVisible();
+  expect(await schoolReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry school' }).click();
+
+  // A manuscript-derived route, deliberately independent of the production scene table.
+  const schoolPath = 'read-records permission-record front-arch intake-amber kai-provisional jax-reader nemi-intervenes respect-student-only question-assignment appeal-unreliable kai-reading jax-assessment meal-segregation nemi-list memory-contact acknowledge-reading refuse-1 refuse-2 refuse-3 refuse-4 refuse-5 refuse-6 reject-resolution scanner-current stop-celebration boryn-enters show-list surveillance-black remove-relay teach-public lock-mechanism release-spark residents empty-van fourth-bell lunch-table orri-question tray-codes confirm-rations reject-compliance kai-dl jax-dl keep-trays hollen-volunteers senn-volunteers orri-volunteers collect-trays names-not-labels reports memory-law name-game kai-refuses seli-entry kai-edit objects-assignment jax-refuses kai-cup end-assignment'.split(' ');
+  for (const action of schoolPath.slice(0, schoolPath.indexOf('surveillance-black'))) await schoolAction(action);
+  await expect(schoolScreen.getByRole('region', { name: 'Intake and memory evidence' })).toContainText('Kai read memory without permission. The knowledge does not excuse the breach.');
+  const compliance = page.getByTestId('school-compliance');
+  await expect(compliance).toContainText('Compliance refusals: 6 / 6');
+  await expect(compliance).toContainText('Jax refused lineage resolution.');
+  // A wrong risk label must not advance, mutate the risk state or earn a receipt.
+  const complianceBeforeRisk = await compliance.textContent();
+  await schoolAction('wrong-risk');
+  await expect(compliance).toHaveText(complianceBeforeRisk!);
+  await expect(compliance).not.toContainText('Black · Covenant surveillance');
+  await expect(schoolScreen.getByRole('status')).toContainText('Observed Covenant surveillance overrides amber. Record black before continuing.');
+  await expect(page.locator('[data-school-action="surveillance-black"]')).toBeVisible();
+  expect(await schoolReceipt()).toBeNull();
+  await schoolAction('surveillance-black');
+  await expect(compliance).toContainText('Black · Covenant surveillance');
+  for (const action of schoolPath.slice(schoolPath.indexOf('surveillance-black') + 1, schoolPath.indexOf('fourth-bell'))) await schoolAction(action);
+  const schoolRescue = page.getByTestId('school-rescue');
+  await expect(schoolRescue).toContainText('Kai: memory of the mechanism, not the children.');
+  await expect(schoolRescue).toContainText('Jax: a separate, precise spark.');
+  await expect(schoolRescue).toContainText('Children rescued: 7 / 7');
+  await expect(schoolRescue).toContainText('Seven children reached the market crowd.');
+  await expect(schoolRescue).toContainText('Van left empty.');
+  expect(await schoolReceipt()).toBeNull();
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const action of schoolPath.slice(schoolPath.indexOf('fourth-bell'), schoolPath.indexOf('memory-law'))) await schoolAction(action);
+  const schoolEvidence = page.getByTestId('school-evidence');
+  await expect(schoolEvidence).toContainText('26 voluntary trays preserved.');
+  await expect(schoolEvidence).toContainText('Kai: D-L');
+  await expect(schoolEvidence).toContainText('Jax: D-L');
+  await expect(schoolEvidence).toContainText('Hollen rejects that a compliance label represents consent.');
+  await schoolAction('memory-law');
+  await expect(page.getByTestId('school-memory-law')).toContainText('NECESSITY MUST BE EXPLAINED. GOOD RESULTS DO NOT ERASE THE COST.');
+  for (const action of schoolPath.slice(schoolPath.indexOf('name-game'), -1)) await schoolAction(action);
+  const objectChoices = page.getByTestId('school-object-choices');
+  await expect(objectChoices).toContainText('Jax refused the assignment.');
+  await expect(objectChoices).toContainText('Kai shared his repaired blue cup by choice.');
+  expect(await schoolReceipt()).toBeNull();
+  await schoolAction('end-assignment');
+  await expect(page.getByTestId('bloodward-chapter-thirteen-cleared')).toBeVisible();
+  const schoolSettlement = await schoolReceipt();
+  expect(schoolSettlement).toEqual({ ruleset: 'bloodward-school-v1', actions: schoolPath });
+  const afterSchool = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(afterSchool).toEqual([{ ...beforeSchool[0], bloodwardChapterThirteenReceipt: schoolSettlement }, beforeSchool[1], beforeSchool[2]]);
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(schoolLaunch).toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-fourteen-launch')).toHaveCount(0);
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(schoolLaunch).toContainText('Cleared');
+  expect(await schoolReceipt()).toEqual(schoolSettlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await householdReceipt()).toEqual(settlement);
   await page.getByRole('button', { name: 'Back to main menu' }).click();
@@ -636,6 +716,9 @@ test('Bloodward Chapters 3–12 earn progression through real interactions and r
   await page.getByRole('button', { name: /^Slot 02\b/i }).click();
   await expect(householdLaunch).toBeDisabled();
   await expect(shelterLaunch).toBeDisabled();
+  await expect(schoolLaunch).toBeDisabled();
   expect(await householdReceipt()).toEqual(settlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
+  expect(await schoolReceipt()).toEqual(schoolSettlement);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterThirteenReceipt)).toBeNull();
 });

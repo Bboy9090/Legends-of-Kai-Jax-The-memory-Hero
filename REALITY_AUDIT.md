@@ -14,3 +14,9 @@
 - **[LIMITATION / PARTIAL / UNVERIFIED]** Full interactive gameplay QA across all 3D arenas, frame rates, and controller mappings requires manual playtesting on target GPU
 - **[LIMITATION / PARTIAL / UNVERIFIED]** 857 MB 3D model directory served from local apps/web/dist (not embedded inside the 14 MB .exe bootloader; portable distribution requires shipping apps/web/dist alongside .exe)
 
+
+## 2026-12-18 — Bloodward Wave 6N scope
+
+- Parent f9b3542918987913628c1b29f950d9d9a8c5f295: REAL — AUTOMATED TESTED for the previous nine PR workflow gates, including Chapter 3–12 and separate nonphysical Mission 6 browser execution. Evidence does not transfer to the successor artifact.
+- Chapter 13: a chapter-local interactive narrative reducer, profile receipt and UI. Not a 3D school, new game-wide abilities, actual institutional/device operations, or authenticated entitlement. New-head browser and native qualification separate.
+- Core character release authority: PARTIAL / BLOCKED. Standalone validator reports all three final approved GLBs not imported. Preserve existing original artwork and require owner approval and provenance. Native production jobs, hardware and exact release candidate remain unqualified.
