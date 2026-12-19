@@ -20,3 +20,9 @@
 - Parent f9b3542918987913628c1b29f950d9d9a8c5f295: REAL — AUTOMATED TESTED for the previous nine PR workflow gates, including Chapter 3–12 and separate nonphysical Mission 6 browser execution. Evidence does not transfer to the successor artifact.
 - Chapter 13: a chapter-local interactive narrative reducer, profile receipt and UI. Not a 3D school, new game-wide abilities, actual institutional/device operations, or authenticated entitlement. New-head browser and native qualification separate.
 - Core character release authority: PARTIAL / BLOCKED. Standalone validator reports all three final approved GLBs not imported. Preserve existing original artwork and require owner approval and provenance. Native production jobs, hardware and exact release candidate remain unqualified.
+
+## 2026-12-18 — Bloodward Wave 6O scope
+
+- Wave 6N `bf2724c817b7161b2f23528d75a646e8a2b83014` and direct successor `286c175da7338e5e68c67564ea93c18431c6154b`: REAL — AUTOMATED TESTED, each 9/9 hosted workflows, 24/24 browser smoke cases (Chapters 3–13), separate M6-C 1/1. No qualification transfer to new code.
+- Wave 6O: chapter-local training and repair encounter, four separately tracked Kai dorsal-limb roles, Jax's independent refusal and stop/resume, student-led rescue and limited evidence consent. No real-time chain physics or new rig, global ability, fusion or authenticated entitlement.
+- APK build and private draft evidence succeeded for parent `286c175d` (debug APK SHA-256 `59c1a03f422d579eaf18e1dc0be89b085080495c28f885f7ae5cf2f5c9d6f63d`, workflow checksum verified; not independently downloaded or installed here). Production Android/iOS, signed release, physical-device/controller/MacBook gates and final approved core character GLBs remain blocked. A successful pending-approval sentinel job is not asset approval.

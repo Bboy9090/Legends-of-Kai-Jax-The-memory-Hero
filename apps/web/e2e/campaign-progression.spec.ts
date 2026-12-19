@@ -291,9 +291,9 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–13 earn progression through real interactions and reload', async ({ page }) => {
-  // Existing Chapters 3–12 journey plus Chapter Thirteen, with real interactions on both mobile viewports.
-  test.setTimeout(360_000);
+test('Bloodward Chapters 3–14 earn progression through real interactions and reload', async ({ page }) => {
+  // Genuine Chapters 3–14 progression, including mobile viewports and reloads.
+  test.setTimeout(480_000);
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
@@ -301,6 +301,9 @@ test('Bloodward Chapters 3–13 earn progression through real interactions and r
   const householdLaunch = page.getByTestId('bloodward-chapter-eleven-launch');
   const shelterLaunch = page.getByTestId('bloodward-chapter-twelve-launch');
   const schoolLaunch = page.getByTestId('bloodward-chapter-thirteen-launch');
+  const trainingLaunch = page.getByTestId('bloodward-chapter-fourteen-launch');
+  await expect(trainingLaunch).toBeDisabled();
+  await expect(trainingLaunch).toContainText('Complete Chapter 13 first');
   await expect(schoolLaunch).toBeDisabled();
   await expect(schoolLaunch).toContainText('Complete Chapter 12 first');
   await expect(shelterLaunch).toBeDisabled();
@@ -630,7 +633,7 @@ test('Bloodward Chapters 3–13 earn progression through real interactions and r
   await expect(shelterLaunch).toContainText('Cleared');
   await expect(schoolLaunch).toBeEnabled();
   await expect(schoolLaunch).not.toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-fourteen-launch')).toHaveCount(0);
+  await expect(trainingLaunch).toBeDisabled();
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(shelterLaunch).toContainText('Cleared');
@@ -704,10 +707,116 @@ test('Bloodward Chapters 3–13 earn progression through real interactions and r
   expect(afterSchool).toEqual([{ ...beforeSchool[0], bloodwardChapterThirteenReceipt: schoolSettlement }, beforeSchool[1], beforeSchool[2]]);
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(schoolLaunch).toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-fourteen-launch')).toHaveCount(0);
+  await expect(trainingLaunch).toBeEnabled();
+  await expect(trainingLaunch).not.toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-fifteen-launch')).toHaveCount(0);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(schoolLaunch).toContainText('Cleared');
+  expect(await schoolReceipt()).toEqual(schoolSettlement);
+  expect(await shelterReceipt()).toEqual(shelterSettlement);
+  expect(await householdReceipt()).toEqual(settlement);
+  await expect(trainingLaunch).toBeEnabled();
+
+  const trainingAction = (action: string) => page.locator('[data-training-action="'+action+'"]').click();
+  const trainingReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterFourteenReceipt);
+  const trainingScreen = page.getByTestId('bloodward-chapter-fourteen');
+  const beforeTraining = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(await trainingReceipt()).toBeNull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trainingLaunch.click();
+  await expect(trainingScreen).toBeVisible();
+  await expect(trainingScreen.getByRole('heading', { name: 'Eight Limbs, No Mercy' })).toBeVisible();
+  await trainingAction('inspect-chains');
+  await trainingAction('leave');
+  expect(await trainingReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'End visit' }).click();
+  await expect(trainingLaunch).not.toContainText('Cleared');
+
+  // Manuscript-derived, fixed player input sequence; not obtained from the scene table.
+  const trainingPath = 'inspect-chains jax-first-crossing appeal-changed-rule jax-displacement kai-blocks kai-stop jax-supports-stop anchor-first anchor-second shield-jax catch-chain release-lever name-failure transfer-sessions explain-doctrine end-day repair-mechanism hear-venn preserve-loft-choice public-admission no-winner shared-load ask-before-web jax-refuses-web find-alternative jax-stop halt-immediately jax-continue cross-together hear-history terms-of-practice test-beam distribute-four-limbs jax-anchor-route free-boryn record-law donate-spring contextualize-evidence object-scope move-table stabilize-table rescue-six finish-lesson'.split(' ');
+  // The two refusals are actual failure gates, not optional dialogue for a receipt.
+  await trainingLaunch.click();
+  for (const action of trainingPath.slice(0, trainingPath.indexOf('jax-refuses-web'))) await trainingAction(action);
+  await trainingAction('force-web');
+  await expect(trainingScreen.getByRole('heading', { name: 'Attempt failed' })).toBeVisible();
+  expect(await trainingReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry training' }).click();
+  for (const action of trainingPath.slice(0, trainingPath.indexOf('jax-continue'))) await trainingAction(action);
+  await trainingAction('continue-without-jax');
+  await expect(trainingScreen.getByRole('heading', { name: 'Attempt failed' })).toBeVisible();
+  expect(await trainingReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry training' }).click();
+
+  for (const action of trainingPath.slice(0, trainingPath.indexOf('anchor-first'))) await trainingAction(action);
+  const limbs = page.getByTestId('training-limbs');
+  await trainingAction('anchor-first');
+  await expect(limbs.getByRole('listitem')).toHaveCount(4);
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: anchor$/ })).toHaveCount(1);
+  await trainingAction('anchor-second');
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: anchor$/ })).toHaveCount(2);
+  await trainingAction('shield-jax');
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: shield$/ })).toHaveCount(1);
+  await trainingAction('catch-chain');
+  await expect(limbs.getByRole('listitem')).toHaveCount(4);
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: anchor$/ })).toHaveCount(2);
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: shield$/ })).toHaveCount(1);
+  await expect(limbs.getByRole('listitem').filter({ hasText: /: catch$/ })).toHaveCount(1);
+  await expect(limbs).toContainText('Chapter-local control, not permanent mastery.');
+  expect(await trainingReceipt()).toBeNull();
+  for (const action of trainingPath.slice(trainingPath.indexOf('release-lever'), trainingPath.indexOf('jax-refuses-web'))) await trainingAction(action);
+  const accountability = page.getByTestId('training-accountability');
+  await expect(accountability).toContainText("Boryn ignored Kai's stop call.");
+  await expect(accountability).toContainText('Instructor failure recorded.');
+  await expect(accountability).toContainText('Student-controlled sessions granted: 3 / 3');
+  await expect(accountability).toContainText('Hidden acceleration spring removed.');
+  await expect(accountability).toContainText('Visible signals replace misleading bells.');
+  await trainingAction('jax-refuses-web');
+  const consent = page.getByTestId('training-consent');
+  await expect(consent).toContainText('Jax refused web assistance.');
+  await expect(consent).not.toContainText('Alternative route chosen.');
+  expect(await trainingReceipt()).toBeNull();
+  await trainingAction('find-alternative');
+  await expect(consent).toContainText('Alternative route chosen.');
+  for (const action of ['jax-stop', 'halt-immediately']) await trainingAction(action);
+  await expect(consent).toContainText('Drill stopped immediately.');
+  await expect(consent).not.toContainText('Jax chose to continue.');
+  await expect(page.locator('[data-training-action="jax-continue"]')).toBeVisible();
+  await expect(page.locator('[data-training-action="cross-together"]')).toHaveCount(0);
+  expect(await trainingReceipt()).toBeNull();
+  await trainingAction('jax-continue');
+  await expect(consent).toContainText('Drill stopped immediately.');
+  await expect(consent).toContainText('Jax chose to continue.');
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const action of trainingPath.slice(trainingPath.indexOf('cross-together'), trainingPath.indexOf('donate-spring'))) await trainingAction(action);
+  await expect(consent).toContainText('All three crossed together.');
+  const trainingRescue = page.getByTestId('training-rescue');
+  await expect(trainingRescue).toContainText('Beam tested: 2 / 2');
+  await expect(trainingRescue).toContainText('Kai distributes the load across four dorsal limbs.');
+  await expect(trainingRescue).toContainText('Jax moves between the anchors rather than sprinting.');
+  await expect(trainingRescue).toContainText('Boryn freed; both rescuers safe.');
+  await expect(trainingRescue).toContainText('Simulated civilians rescued: 0 / 6');
+  for (const action of trainingPath.slice(trainingPath.indexOf('donate-spring'), -1)) await trainingAction(action);
+  const trainingEvidence = page.getByTestId('training-evidence');
+  await expect(trainingEvidence).toContainText('Kai gave the spring to Nemi.');
+  await expect(trainingEvidence).toContainText('Boryn recorded what happened and what changed.');
+  await expect(trainingEvidence).toContainText('Permission applies to this object, not every story about Kai.');
+  await expect(trainingRescue).toContainText('Classroom table moved to reveal a safe route.');
+  await expect(trainingRescue).toContainText('Simulated civilians rescued: 6 / 6');
+  expect(await trainingReceipt()).toBeNull();
+  await trainingAction('finish-lesson');
+  await expect(page.getByTestId('bloodward-chapter-fourteen-cleared')).toBeVisible();
+  const trainingSettlement = await trainingReceipt();
+  expect(trainingSettlement).toEqual({ ruleset: 'bloodward-training-v1', actions: trainingPath });
+  const afterTraining = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(afterTraining).toEqual([{ ...beforeTraining[0], bloodwardChapterFourteenReceipt: trainingSettlement }, beforeTraining[1], beforeTraining[2]]);
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(trainingLaunch).toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-fifteen-launch')).toHaveCount(0);
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(trainingLaunch).toContainText('Cleared');
+  expect(await trainingReceipt()).toEqual(trainingSettlement);
   expect(await schoolReceipt()).toEqual(schoolSettlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await householdReceipt()).toEqual(settlement);
@@ -717,8 +826,11 @@ test('Bloodward Chapters 3–13 earn progression through real interactions and r
   await expect(householdLaunch).toBeDisabled();
   await expect(shelterLaunch).toBeDisabled();
   await expect(schoolLaunch).toBeDisabled();
+  await expect(trainingLaunch).toBeDisabled();
+  expect(await trainingReceipt()).toEqual(trainingSettlement);
   expect(await householdReceipt()).toEqual(settlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await schoolReceipt()).toEqual(schoolSettlement);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterThirteenReceipt)).toBeNull();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterFourteenReceipt)).toBeNull();
 });
