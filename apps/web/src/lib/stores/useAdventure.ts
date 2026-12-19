@@ -523,16 +523,25 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     const s = get();
     if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
         s.nearbyPizzaId !== id || s.collectedPizzaIds.includes(id)) return false;
-    const banter = s.player.fighterId === "jax"
-      ? "KAI: You said you were saving that for me."
-      : "JAX: Hot slice. Cold enemies. Perfect.";
-    const nextMeter = useDuoCombat.getState().addMeter(DUO_METER_PER_PIZZA);
+    // Keep the existing health + Duo award. Roll only after a valid pickup.
+    const p = s.player;
+    const hp = Math.min(25, p.maxHealth - p.health);
+    const stamina = p.stamina < p.maxStamina && Math.random() < 0.5
+      ? Math.min(40, p.maxStamina - p.stamina) : 0;
+    const duo = useDuoCombat.getState();
+    const before = duo.meter;
+    const nextMeter = duo.addMeter(DUO_METER_PER_PIZZA);
+    const guard = stamina ? 0 : (Math.random() < 0.5 ? 2 : 3);
+    const reward = [hp ? "+" + hp + " HP" : "HP full",
+      stamina ? "+" + Math.round(stamina) + " SP" : guard + "s shield",
+      nextMeter > before ? "+" + Math.round(nextMeter - before) + " Duo" : "Duo full"];
     set((current) => ({
-      player: { ...current.player, health: Math.min(current.player.maxHealth, current.player.health + 25) },
+      player: { ...current.player, health: p.health + hp,
+        stamina: p.stamina + stamina, invulnTimer: Math.max(p.invulnTimer, guard) },
       duoMeter: nextMeter,
       collectedPizzaIds: [...current.collectedPizzaIds, id],
       nearbyPizzaId: null,
-      duoBanter: banter,
+      duoBanter: "Pizza  ·  " + reward.join("  ·  "),
       duoBanterTimer: 3.1,
     }));
     return true;

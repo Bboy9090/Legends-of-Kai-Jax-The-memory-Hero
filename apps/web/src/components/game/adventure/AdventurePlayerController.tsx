@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useAdventure } from "../../../lib/stores/useAdventure";
+import { soundManager } from "../../../lib/soundEffects";
 import { useAudio, isStatueFighter } from "../../../lib/stores/useAudio";
 import { useTouchInput } from "../../../lib/stores/useTouchInput";
 import { CombatState } from "../../../game/combat/stateEnums";
@@ -256,7 +257,7 @@ export default function AdventurePlayerController() {
 
     // Hot Pizza Slice pickup (Ashblock encounter)
     if ((justPressed("KeyP") || touchAttacks.includes("pizza")) && store.nearbyPizzaId) {
-      store.collectPizzaSlice(store.nearbyPizzaId);
+      if (store.collectPizzaSlice(store.nearbyPizzaId)) useAudio.getState().playVictory();
     }
 
     // Elemental force: 1-4 select directly; G / V / View / touch cycles cleanly through unified store.
@@ -271,13 +272,14 @@ export default function AdventurePlayerController() {
 
     // Kai/Jax tag: swap the active brother (short invulnerability on tag-in).
     if ((justPressed("KeyT") || justPressed("KeyQ") || padJustPressed(PAD_TAG) || touchAttacks.includes("tag")) && store.switchLeadHero()) {
-      store.setInvulnTimer(Math.max(p.invulnTimer, TAG_INVULN_SEC));
+      store.setInvulnTimer(Math.max(useAdventure.getState().player.invulnTimer, TAG_INVULN_SEC));
     }
 
     // Overhead counter: answers an enemy wind-up via unified duoRuntime; may cancel the player's own attack.
     if (justPressed("KeyF") || padJustPressed(PAD_COUNTER) || touchAttacks.includes("counter") || touchAttacks.includes("parry")) {
       const counter = executeCounter();
       if (counter.verdict === "success") {
+        if (!useAudio.getState().isMuted) soundManager.play("block");
         if (p.combatState === CombatState.ATTACKING) store.clearAttack();
         attackTimerRef.current = 0;
         attackHitRef.current = false;
@@ -292,6 +294,7 @@ export default function AdventurePlayerController() {
     if (p.combatState === CombatState.FREE &&
         (justPressed("KeyR") || padJustPressed(PAD_FINISHER) || touchAttacks.includes("finisher")) &&
         executeFinisher().fired) {
+      if (!useAudio.getState().isMuted) soundManager.play("fusion");
       velSmoothRef.current = { x: 0, z: 0 };
       store.setPlayerVelocity(0, 0);
       rememberInputs();
@@ -314,6 +317,7 @@ export default function AdventurePlayerController() {
             // Combo-string, element and partner scaling are applied here (duoRuntime).
             const outcome = applyDuoAttackHits(currentMove.damage, p.attackType, PLAYER_HIT_RANGE);
             if (outcome.hitIds.length > 0) {
+              useAudio.getState().playHit();
               for (const enemy of enemies) {
                 if (outcome.hitIds.includes(enemy.id) && isStatueFighter(enemy.fighterId)) useAudio.getState().playStoneHit();
               }
@@ -354,7 +358,7 @@ export default function AdventurePlayerController() {
             attackTimerRef.current = getMoveFrameTime(move).totalTime;
             attackHitRef.current = false;
             store.setComboStep(nextStep);
-            store.setSuperArmor(!!move.superArmor);
+            store.setSuperArmor("superArmor" in move && !!move.superArmor);
             if (targetId) {
               const target = enemies.find((e) => e.id === targetId);
               if (target) store.setPlayerRot(Math.atan2(target.posX - p.posX, target.posZ - p.posZ));
@@ -373,7 +377,8 @@ export default function AdventurePlayerController() {
       store.setPlayerVelocity(0, 0);
       store.setCombatState(CombatState.DODGING);
       store.setDodgeTimer(DODGE.duration);
-      store.setInvulnTimer(DODGE.iFrames / 60);
+      store.setInvulnTimer(Math.max(useAdventure.getState().player.invulnTimer, DODGE.iFrames / 60));
+      useAudio.getState().playDodge();
       dodgeDirRef.current = hasInput ? { x: worldX, z: worldZ } : { x: -Math.sin(p.rotY), z: -Math.cos(p.rotY) };
       rememberInputs();
       return;
@@ -389,6 +394,9 @@ export default function AdventurePlayerController() {
       const moveData = MOVES[attackInput];
       if (moveData && store.useStamina(moveData.staminaCost)) {
         store.playerAttack(attackInput as any);
+        if (!useAudio.getState().isMuted) soundManager.play(
+          attackInput === "skill" ? "special" : attackInput === "heavy" ? "kick" : "punch"
+        );
         attackTimerRef.current = getMoveFrameTime(moveData).totalTime;
         attackHitRef.current = false;
         store.setComboStep(0);

@@ -54,7 +54,7 @@ interface OptimizedBeastModelProps {
   isRunning?: boolean;
   /** Actual world-units/sec so animation cadence can match translation speed. */
   locomotionSpeed?: number;
-  attackType?: 'light1' | 'light2' | 'light3' | 'heavy' | 'skill' | 'punch' | 'kick' | 'special' | 'ultimate' | null;
+  attackType?: 'light1' | 'light2' | 'light3' | 'heavy' | 'uppercut' | 'skill' | 'punch' | 'kick' | 'special' | 'ultimate' | null;
   locomotionState?: 'neutral' | 'dodge' | 'block' | 'parry' | 'hitstun' | 'airborne';
   /** Plays the victory / defeat clip on rigged models. */
   pose?: 'victory' | 'defeat' | null;

@@ -3,10 +3,13 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useAdventure } from "../../../lib/stores/useAdventure";
 
-const PIZZA_SPAWNS = [
+const CANDIDATES = [
   { id: "ashblock-pizza-01", position: [-3.5, 0, 5.5] as [number, number, number] },
   { id: "ashblock-pizza-02", position: [6.5, 0, -2.5] as [number, number, number] },
   { id: "ashblock-pizza-03", position: [1.5, 0, -9] as [number, number, number] },
+  { id: "ashblock-pizza-04", position: [4, 0, 7] as [number,number,number] },
+  { id: "ashblock-pizza-05", position: [-6, 0, -3] as [number,number,number] },
+  { id: "ashblock-pizza-06", position: [-4, 0, -8] as [number,number,number] },
 ];
 
 function PizzaSlice({ id, position, nearby }: { id: string; position: [number, number, number]; nearby: boolean }) {
@@ -32,7 +35,7 @@ function PizzaSlice({ id, position, nearby }: { id: string; position: [number, n
     const group = groupRef.current;
     if (!group) return;
     group.position.y = 0.62 + Math.sin(state.clock.elapsedTime * 2.8 + position[0]) * 0.12;
-    group.rotation.y += 0.008;
+    group.rotation.z = state.clock.elapsedTime * 0.8;
     group.scale.setScalar(nearby ? 1.13 : 1);
   });
 
@@ -60,14 +63,19 @@ function PizzaSlice({ id, position, nearby }: { id: string; position: [number, n
 }
 
 export default function PizzaSliceField() {
+  const session = useAdventure(s=>s.roamSessionId);
+  const slices = useMemo(() => {
+    const pool = [...CANDIDATES];
+    return Array.from({length:3},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }, [session]);
   const enabled = useAdventure((s) => s.duoEnabled);
   const collectedPizzaIds = useAdventure((s) => s.collectedPizzaIds);
   const nearbyPizzaId = useAdventure((s) => s.nearbyPizzaId);
 
   useFrame(() => {
-    if (!enabled) return;
+    if (!enabled || useAdventure.getState().isPaused) return;
     const state = useAdventure.getState();
-    const available = PIZZA_SPAWNS
+    const available = slices
       .filter((slice) => !state.collectedPizzaIds.includes(slice.id))
       .map((slice) => ({
         id: slice.id,
@@ -82,7 +90,7 @@ export default function PizzaSliceField() {
   if (!enabled) return null;
   return (
     <group name="ashblock-hot-pizza-pickups">
-      {PIZZA_SPAWNS.filter((slice) => !collectedPizzaIds.includes(slice.id)).map((slice) => (
+      {slices.filter((slice) => !collectedPizzaIds.includes(slice.id)).map((slice) => (
         <PizzaSlice key={slice.id} id={slice.id} position={slice.position} nearby={nearbyPizzaId === slice.id} />
       ))}
     </group>

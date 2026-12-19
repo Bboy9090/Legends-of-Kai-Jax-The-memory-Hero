@@ -486,7 +486,7 @@ function App() {
                 <Canvas
                   style={{ width: '100%', height: '100%', display: 'block' }}
                   shadows={QUALITY.shadowMap.enabled}
-                  dpr={QUALITY.pixelRatio}
+                  dpr={QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio}
                   camera={{
                     position: [0, 4, 7],
                     fov: 50,
@@ -494,7 +494,7 @@ function App() {
                     far: 200,
                   }}
                   onCreated={({ gl }) => {
-                    gl.setPixelRatio(QUALITY.pixelRatio);
+                    gl.setPixelRatio(QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio);
                     gl.outputColorSpace = THREE.SRGBColorSpace;
                     gl.toneMapping = QUALITY.toneMapping;
                     gl.toneMappingExposure = QUALITY.isMobile ? 1.0 : 0.85;

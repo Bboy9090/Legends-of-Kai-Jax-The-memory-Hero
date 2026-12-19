@@ -67,6 +67,7 @@ export default function DuoPartnerCharacter() {
       </mesh>
       <Suspense fallback={null}>
         <OptimizedBeastModel
+          key={partnerHero}
           beast={beast}
           isAttacking={duoFinisherTimer > 0}
           isMoving={isMoving || isRunning}

@@ -15,6 +15,11 @@ import DuoCombatHUD from "./DuoCombatHUD";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { bindAdventurePauseKeyboard } from "../../../game/combat/adventurePauseInput";
 
+import { useAudio } from "../../../lib/stores/useAudio";
+import { ELEMENT_PROFILES } from "../../../game/combat/duoCombat";
+import { signatureAbilityFor } from "../../../game/combat/duoAbilities";
+import "./mobileDuel.css";
+
 function HealthBar({
   current,
   max,
@@ -271,6 +276,18 @@ export default function AdventureHUD() {
   const nearbyPizzaId = useAdventure((s) => s.nearbyPizzaId);
   const parryWindowTimer = useAdventure((s) => s.parryWindowTimer);
   const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
+  const meter=useDuoCombat(s=>s.meter);
+  const hits=useDuoCombat(s=>s.comboCount);
+  const muted = useAudio(s=>s.isMuted);
+  useEffect(()=>{
+    const audio=useAudio.getState();
+    if (isPaused || muted) return;
+    const start=()=>{if(audio.battleMusic?.paused && !document.hidden) audio.startBattleMusic();};
+    start();
+    window.addEventListener("touchend",start);
+    window.addEventListener("keydown",start);
+    return ()=>{ window.removeEventListener("touchend",start);window.removeEventListener("keydown",start);audio.stopBattleMusic(); };
+  },[isPaused,muted]);
   const [showMoves, setShowMoves] = useState(trainingSession);
   const [touchCapable] = useState(() => isTouchDevice());
 
@@ -326,10 +343,11 @@ export default function AdventureHUD() {
   if (isPaused) {
     return (
       <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-[9999] pointer-events-auto">
-        <div className="text-center space-y-6 pointer-events-auto">
+        <div className="text-center space-y-4 pointer-events-auto duel-pause">
           <h2 className="text-4xl font-black text-white tracking-tight">
             PAUSED
           </h2>
+          <p>{heroName} · {enemiesDefeated} KO · {Math.ceil(player.health)} HP</p>
           <div className="space-y-3">
             <button
               onClick={() => useAdventure.getState().togglePause()}
@@ -350,10 +368,11 @@ export default function AdventureHUD() {
               }}
               className="block w-56 mx-auto px-6 py-4 rounded-2xl bg-red-600 border-2 border-red-400 text-white font-black hover:bg-red-700 active:bg-red-800 transition-all shadow-lg shadow-red-600/50 hover:shadow-red-600/75 min-h-12"
             >
-              Force Quit to Hub
+              Return to Hub
             </button>
+            <button type="button" onClick={()=>useAudio.getState().setMuted(!muted)} className="min-h-12 text-amber-200">{muted ? "Enable audio" : "Mute audio"}</button>
             <p className="text-xs text-slate-400 max-w-xs mx-auto">
-              Press Q or Backspace here if the button refuses to behave.
+              Returning ends this encounter.
             </p>
           </div>
         </div>
@@ -363,6 +382,44 @@ export default function AdventureHUD() {
 
   const playerHpPct = player.maxHealth > 0 ? (player.health / player.maxHealth) * 100 : 100;
   const isCritical = !trainingSession && playerHpPct > 0 && playerHpPct < 25;
+
+  if (touchCapable) {
+    const target=enemies.find(e=>!e.isDead && e.id===player.autoTargetId);
+    const incoming=enemies.some(e=>!e.isDead && e.aiState==="telegraph" &&
+      (e===target || Math.hypot(e.posX-player.posX,e.posZ-player.posZ)<6));
+    const lead=player.fighterId==="jax" ? "jax":"kai";
+    const rescue=missionId===MISSION6_ID ? findRecoverableMemory(objectives.memoryRescues,player.posX,player.posZ) : undefined;
+    return <div className="duel-screen">
+      <ImpactFlash color={player.impactFlash} />
+      <div className="duel-stats">
+        <div className="duel-row"><strong style={{color:isCritical?"#ff8982":"#ffdc95"}}>{heroName}</strong>
+          <span>{trainingSession?"Training":districtCompleted?"Cleared":districtMeta?.name||"Wave "+waveCount}</span>
+          <span data-testid="story-active-enemy-count">{aliveEnemies} {aliveEnemies===1?"foe":"foes"}</span></div>
+        <div className="duel-row">
+          <span>HP {Math.ceil(player.health)}</span><progress value={player.health} max={player.maxHealth}/>
+          <span>SP {Math.ceil(player.stamina)}</span><progress className="duel-sp" value={player.stamina} max={player.maxStamina}/>
+        </div>
+        {duoEnabled && <div className="duel-row" data-testid="duo-combat-hud">
+          <span data-testid="duo-active-partner">{lead.toUpperCase()} · {ELEMENT_PROFILES[duoElement].label}</span>
+          <span data-testid="duo-signature-ability">{signatureAbilityFor(lead,duoElement).name}</span>
+          <span>Duo {Math.round(meter)}%</span></div>}
+        <div className="duel-row">
+          {target && <span>Target {Math.ceil(target.health)} HP</span>}
+          <span>{enemiesDefeated} KO</span>
+          {hits>1 && <strong>{hits} hits</strong>}
+          {missionId===MISSION6_ID && <span data-testid="mission6-memory-hud">Memories {objectives.memoryRescues.filter(n=>n.rescued).length}/3</span>}
+        </div>
+      </div>
+      <div className="duel-alert" aria-live="polite">
+        {parryWindowTimer>0 ? "Counter · Strike now" : incoming ? "Incoming · Dodge or counter" :
+        duoFinisherTimer>0 ? "Double Down" :
+        rescue ? <button data-testid={'rescue-'+rescue.id} aria-label={'Rescue '+rescue.label} onClick={()=>useAdventure.getState().rescueMemory(rescue.id)}>Rescue {rescue.label}</button> :
+        districtCompleted && lastReward?.granted ? "+"+lastReward.totalPoints+" score" :
+        duoBanter && duoBanterTimer>0 ? <span data-testid="duo-banter-subtitle">{duoBanter}</span> :
+        nearbyPizzaId ? <span data-testid="pizza-pickup-prompt">Pizza · Health + mystery bonus</span> : null}
+      </div>
+    </div>;
+  }
 
   return (
     <div className="kj-vision-overlay absolute inset-0 pointer-events-none z-40">

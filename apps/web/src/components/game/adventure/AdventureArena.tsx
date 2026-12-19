@@ -24,6 +24,66 @@ const VISUAL_ARENA_SIZE = 76;
 const VISUAL_ARENA_HALF = VISUAL_ARENA_SIZE / 2;
 const SCRIPTED_ENCOUNTER_CLEAR_DELAY_SEC = 0.9;
 
+// One draw for the north skyline, outside the playable boundary.
+function NorthSkyline() {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useEffect(()=>{
+    const row = mesh.current;
+    if(!row) return;
+    let count=0;
+    const matrix=new THREE.Matrix4();
+    function block(x:number,y:number,z:number,w:number,h:number,depth:number,color:string){
+      if(!row) return;
+      row.setMatrixAt(count,matrix.makeScale(w,h,depth).setPosition(x,y,z));
+      row.setColorAt(count++,new THREE.Color(color));
+    }
+    for(let i=0;i<21;i++){
+      const x=(i-10)*4.4, h=5+((i*7)%11)*0.82, z=-36-(i%3);
+      block(x,h/2,z,4,h,3,i%2?"#17253f":"#243553");
+      block(x,h,z,4.1,.12,3.1,i%3?"#628ca8":"#e0995d");
+      for(let r=0;r<6;r++) for(let c=0;c<3;c++){
+        if((r*7+c*3+i)%5<2)continue;
+        block(x+c-1,h-.65-r*.65,z+1.52,.61,.23,.04,(r+c+i)%3?"#73bbdf":"#ffbc78");
+      }
+    }
+    row.count=count;
+    row.instanceMatrix.needsUpdate=true;
+    if(row.instanceColor)row.instanceColor.needsUpdate=true;
+    row.computeBoundingSphere();
+  },[]);
+  return <instancedMesh ref={mesh} args={[undefined,undefined,420]}>
+    <boxGeometry/><meshBasicMaterial fog={false}/>
+  </instancedMesh>;
+}
+
+// A repeating road tile keeps street markings sharp without one mesh per line.
+function StreetSurface(){
+  const texture=useMemo(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=512;
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return null;
+    const light=ctx.createLinearGradient(0,0,512,0);
+    for(const [t,color] of [[0,"#22334c"],[.15,"#3c5268"],[.5,"#2b3c52"],[.85,"#3c5268"],[1,"#22334c"]] as const)light.addColorStop(t,color);
+    ctx.fillStyle=light;ctx.fillRect(0,0,512,512);
+    ctx.fillStyle="#1c2b40";
+    for(let i=0;i<512;i+=128)ctx.fillRect(0,i,512,2);
+    for(const x of [48,458]){
+      ctx.fillStyle="#a37c4e";ctx.fillRect(x,0,3,512);
+      ctx.fillStyle="#698ea4";ctx.fillRect(x+5,0,2,512);
+      for(let i=0;i<512;i+=64)ctx.fillRect(x+8,i,6,22);
+    }
+    ctx.fillStyle="#c4b57b";ctx.fillRect(254,28,4,74);ctx.fillRect(254,284,4,74);
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.repeat.set(5,5);
+    return map;
+  },[]);
+  useEffect(()=>()=>texture?.dispose(),[texture]);
+  return <meshBasicMaterial map={texture} color={texture?"white":"#34425a"}/>;
+}
+
 function ArenaGround({ config }: { config: ArenaConfig }) {
   const { biome, ground } = config;
   const compact = getQualitySettings().deviceType !== "desktop";
@@ -33,7 +93,7 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
         <planeGeometry args={[VISUAL_ARENA_SIZE, VISUAL_ARENA_SIZE]} />
         {compact ? (
-          <meshBasicMaterial color={ground.color} />
+          <meshBasicMaterial color="#30405b" />
         ) : (
           <meshStandardMaterial
             color={ground.color}
@@ -47,7 +107,7 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
         <>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
             <planeGeometry args={[72, 72]} />
-            {compact ? <meshBasicMaterial color="#090b10" /> : <meshStandardMaterial color="#090b10" roughness={0.34} metalness={0.42} />}
+            {compact ? <StreetSurface /> : <meshStandardMaterial color="#090b10" roughness={0.34} metalness={0.42} />}
           </mesh>
           {[-20, 0, 20].map((z, i) => (
             <mesh key={`lane-${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, z]}>
@@ -58,7 +118,7 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
           {[-29, 29].map((x, i) => (
             <mesh key={`curb-${i}`} position={[x, 0.12, 0]}>
               <boxGeometry args={[2.4, 0.24, 70]} />
-              {compact ? <meshBasicMaterial color="#171922" /> : <meshStandardMaterial color="#171922" roughness={0.52} metalness={0.58} />}
+              {compact ? <meshBasicMaterial color="#52627a" /> : <meshStandardMaterial color="#171922" roughness={0.52} metalness={0.58} />}
             </mesh>
           ))}
         </>
@@ -68,13 +128,13 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
         <>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
             <circleGeometry args={[31, 6]} />
-            <meshStandardMaterial color="#1a2840" roughness={0.3} metalness={0.8} />
+            {compact ? <meshBasicMaterial color="#253b54" /> : <meshStandardMaterial color="#1a2840" roughness={0.3} metalness={0.8} />}
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
             <ringGeometry args={[29, 31, 48]} />
             <meshStandardMaterial color={ground.gridColor} emissive={ground.gridColor} emissiveIntensity={0.38} transparent opacity={0.62} />
           </mesh>
-          <gridHelper args={[64, 24, ground.gridColor, "#113311"]} position={[0, 0.02, 0]} />
+          <gridHelper args={[64, 24, ground.gridColor, compact ? "#345471" : "#113311"]} position={[0, 0.02, 0]} />
         </>
       )}
 
@@ -95,7 +155,7 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
         <>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
             <circleGeometry args={[31, 32]} />
-            <meshStandardMaterial color="#1a0828" roughness={0.05} metalness={1.0} />
+            {compact ? <meshBasicMaterial color="#37244a" /> : <meshStandardMaterial color="#1a0828" roughness={0.05} metalness={1.0} />}
           </mesh>
           {[0, 1, 2, 3, 4].map((i) => (
             <mesh key={`crack-${i}`} rotation={[-Math.PI / 2, 0, (i / 5) * Math.PI * 2]} position={[0, 0.01, 0]}>
@@ -198,8 +258,9 @@ function ArenaEnvironment({ config }: { config: ArenaConfig }) {
             <group key={`bldg-${i}`} position={[b.x, b.h / 2, b.z]}>
               <mesh castShadow receiveShadow>
                 <boxGeometry args={[b.w, b.h, b.d]} />
-                {compact ? <meshBasicMaterial color={b.c} /> : <meshStandardMaterial color={b.c} roughness={0.8} />}
+                {compact ? <meshBasicMaterial color={i%2 ? "#344769" : "#493553"} /> : <meshStandardMaterial color={b.c} roughness={0.8} />}
               </mesh>
+              {compact && <mesh position={[0,1,(b.d/2+.06)*-Math.sign(b.z)]}><boxGeometry args={[b.w*.85,.42,.12]}/><meshBasicMaterial color={i%2?"#70d6ff":"#fcb066"}/></mesh>}
               {!compact && [-b.w / 4, b.w / 4].map((wx, j) =>
                 [5, 11, 17].map((wy, k) => (
                   <mesh key={`win-${j}-${k}`} position={[wx, wy - b.h / 2, b.d / 2 + 0.06]}>
@@ -260,10 +321,14 @@ function ArenaLighting({ config }: { config: ArenaConfig }) {
   const compact = getQualitySettings().deviceType !== "desktop";
 
   if (compact) {
-    // Compact arena materials are intentionally unlit. Keep one very cheap
-    // ambient source for any legacy/third-party mesh that still uses a lit
-    // material, but remove the directional shadow/light pass entirely.
-    return <ambientLight intensity={0.7} color={lighting.ambientColor} />;
+    // Shadow-free key and rim lighting for mobile.
+
+    return <>
+      <color attach="background" args={["#283958"]} />
+      <hemisphereLight args={["#fff2db", "#a2bcff", 1.65]} />
+      <directionalLight position={[6,10,5]} color="#ffe6c0" intensity={1.7} />
+      <directionalLight position={[-6,5,-8]} color="#8ccaff" intensity={1.1} />
+    </>;
   }
 
   return (
@@ -470,6 +535,8 @@ export default function AdventureArena({ ashblockAssets }: { ashblockAssets?: As
     <>
       <ArenaLighting config={arena} />
       <ArenaGround config={arena} />
+      {getQualitySettings().deviceType !== "desktop" && arena.biome === "urban" &&
+        <NorthSkyline />}
       <ArenaEnvironment config={arena} />
       <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]}
         verifiedModelUrl={ashblockAssets && verifiedAshblockUrl(ashblockAssets, "/models/worlds/urban_ashblock.glb")} />

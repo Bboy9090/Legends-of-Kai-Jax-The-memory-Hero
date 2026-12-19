@@ -135,7 +135,15 @@ function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
   const attackVariant = useRef(0);
   const yOffset = useRef(0);
   const flashRef = useRef(0);
-  const normalizedScale = useRef(config?.scale || 2.5);
+  // Measure in unscaled model space. Measuring the configured wrapper and
+  // applying its inverse again shrank some enemies to a few pixels.
+  const fit = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(clonedScene, true);
+    const height = box.max.y - box.min.y;
+    if (!Number.isFinite(height) || height <= 0.01) return {scale: config?.scale || 1, floor: 0};
+    const scale = (ENEMY_TARGET_HEIGHTS[enemy.tier] || 2.6) / height;
+    return {scale, floor: -box.min.y * scale};
+  }, [clonedScene, config?.scale, enemy.tier]);
 
   useFrame((state, rawDelta) => {
     if (!groupRef.current || !innerRef.current) return;
@@ -145,11 +153,7 @@ function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
 
     if (!initialized.current) {
       initialized.current = true;
-      const bbox = new THREE.Box3().setFromObject(innerRef.current);
-      const modelHeight = bbox.max.y - bbox.min.y;
-      const targetH = ENEMY_TARGET_HEIGHTS[enemy.tier] || 2.6;
-      if (modelHeight > 0.01) normalizedScale.current = targetH / modelHeight;
-      if (bbox.min.y < -0.05) yOffset.current = -bbox.min.y * normalizedScale.current;
+      yOffset.current = fit.floor;
       limbsRef.current = findLimbs(clonedScene);
       basesRef.current = captureBaseRotations(limbsRef.current);
       if (animations.length > 0) {
@@ -250,7 +254,11 @@ function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
 
   return (
     <group ref={groupRef}>
-      <group ref={innerRef} scale={normalizedScale.current}>
+      {!enemy.isDead && <mesh position={[0,.04-yOffset.current,0]} rotation={[-Math.PI/2,0,0]}>
+        <circleGeometry args={[.78,24]} />
+        <meshBasicMaterial color="#091122" transparent opacity={.48} depthWrite={false}/>
+      </mesh>}
+      <group ref={innerRef} scale={fit.scale}>
         <primitive object={clonedScene} castShadow receiveShadow />
       </group>
       <pointLight

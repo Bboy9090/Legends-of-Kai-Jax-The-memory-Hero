@@ -1,0 +1,46 @@
+.duel-screen,.duel-input {
+  --l: max(10px,env(safe-area-inset-left)); --r:max(10px,env(safe-area-inset-right));
+  --t:calc(6px + env(safe-area-inset-top)); --b: max(12px,env(safe-area-inset-bottom));
+  position:fixed; inset:0; z-index:40; pointer-events:none; user-select:none;
+  font:600 12px/1.25 system-ui,sans-serif; letter-spacing:normal; color:#f6f5ff;
+}
+.duel-input {z-index:41}
+.duel-stats,.duel-alert,.duel-stop,.duel-stick,.duel-actions,.duel-tools,.duel-pickups {position:absolute}
+.duel-stats {
+  top:var(--t); left:var(--l); width:min(450px,calc(100% - var(--l) - var(--r) - 50px));
+  padding:6px 9px; background:linear-gradient(105deg,#080f21f5,#10162fd9);
+  border-left:3px solid #ecbb69; border-radius:4px 14px 14px 4px;
+}
+.duel-row {display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:18px;white-space:nowrap}
+.duel-row>* {overflow:hidden;text-overflow:ellipsis}
+.duel-row progress {min-width:12px;flex:1;height:7px;border:0;border-radius:9px;appearance:none}
+.duel-row progress::-webkit-progress-bar {background:#3d4153}
+.duel-row progress::-webkit-progress-value {background:#51e1af}
+.duel-row .duel-sp::-webkit-progress-value {background:#c498ff}
+.duel-row:nth-child(3) {font-size:11px;color:#bce9ff}
+.duel-row:last-child {color:#ffd093;font-size:11px}
+.duel-alert {top:calc(var(--t) + 89px); left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;
+  background:#0a0f20ed;color:#ffdf99;padding:6px 10px;text-align:center;border-radius:10px}
+.duel-alert:empty {display:none}
+.duel-alert button {pointer-events:auto;min-height:44px;padding-inline:16px}
+.duel-input button {pointer-events:auto;touch-action:none;font:700 10px system-ui;letter-spacing:0}
+.duel-stick {bottom:var(--b);left:var(--l)}
+.duel-stop {top:var(--t);right:var(--r)}
+.duel-actions {display:grid;grid-template-columns:repeat(2,56px);gap:8px;bottom:var(--b);right:var(--r)}
+.duel-tools,.duel-pickups {display:flex;gap:6px;bottom:calc(var(--b) + 128px)}
+.duel-tools {right:var(--r)}
+.duel-pickups {left:var(--l)}
+.duel-input .duel-element {font-size:9px}
+.duel-element,.duel-wheel button {border:2px solid;border-radius:50%;background:#101930ed;color:white;width:46px;height:46px;text-transform:capitalize}
+.duel-wheel {position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);width:200px;height:200px;background:#0a0d22cb;border-radius:50%;pointer-events:auto}
+.duel-wheel button {position:absolute;width:56px;height:56px}
+.duel-wheel [aria-pressed=true] {box-shadow:0 0 10px #e5b45c}
+.duel-pause {width:min(90vw,340px);max-height:85dvh;overflow:auto;border:1px solid #bb945b;background:linear-gradient(160deg,#1a223a,#070915);padding:24px;border-radius:20px;color:#ecd4ad}
+.duel-pause button {margin-inline:auto}
+@media(max-width:334px){.duel-tools,.duel-pickups{gap:2px}.duel-row{font-size:10px}}
+@media(orientation:landscape) and (max-height:540px){
+  .duel-stats {width:min(46vw,350px)}
+  .duel-alert {top:var(--t);left:auto;right:calc(var(--r) + 50px);transform:none;max-width:31vw}
+  .duel-tools {flex-direction:column;bottom:var(--b);right:calc(var(--r) + 132px)}
+  .duel-wheel {top:50%}
+}

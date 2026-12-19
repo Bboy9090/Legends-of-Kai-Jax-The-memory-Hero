@@ -55,18 +55,19 @@ const LegendaryMainMenu: React.FC = () => {
   }
 
 
+  const profile = profiles[activeProfileIndex];
+  const hasProgress =
+    profile.completedStoryMissionIds.length > 0 ||
+    profile.campaignCompletedNodes.length > 0 ||
+    profile.totalScore > 0;
+
   // Required Main Menu items
   const menuItems: MenuItem[] = [
     {
       id: 'continue',
       label: 'CONTINUE',
-      sublabel: 'Resume last saga save',
+      sublabel: hasProgress ? 'Open the campaign map' : 'Open the story hub',
       action: () => {
-        const profile = profiles[activeProfileIndex];
-        const hasProgress =
-          profile.completedStoryMissionIds.length > 0 ||
-          profile.campaignCompletedNodes.length > 0 ||
-          profile.totalScore > 0;
         setGameState(hasProgress ? 'campaign-map' : 'story-hub');
       },
       legendary: true

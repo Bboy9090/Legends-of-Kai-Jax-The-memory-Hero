@@ -106,6 +106,7 @@ export default function AdventureCharacter({
 
       <Suspense fallback={null}>
         <OptimizedBeastModel
+          key={resolvedFighterId}
           beast={beast}
           verifiedModelUrl={verifiedModelUrl}
           isAttacking={isAttacking || duoFinisherTimer > 0}
