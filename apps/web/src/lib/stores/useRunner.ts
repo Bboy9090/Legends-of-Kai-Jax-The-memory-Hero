@@ -1,5 +1,6 @@
 import { advanceSchool, newSchoolRun, schoolComplete, readChapterThirteenReceipt, SCHOOL_RULESET, type SchoolRun, type ChapterThirteenReceipt } from "../bloodwardChapterThirteen";
 import { advanceTraining, newTrainingRun, trainingComplete, readChapterFourteenReceipt, TRAINING_RULESET, type TrainingRun, type ChapterFourteenReceipt } from "../bloodwardChapterFourteen";
+import { advanceHiddenArms, newHiddenArmsRun, hiddenArmsComplete, readChapterFifteenReceipt, HIDDEN_ARMS_RULESET, type HiddenArmsRun, type ChapterFifteenReceipt } from "../bloodwardChapterFifteen";
 import { advanceShelter, newShelterRun, shelterComplete, readChapterTwelveReceipt, SHELTER_RULESET, type ShelterRun, type ChapterTwelveReceipt } from "../bloodwardChapterTwelve";
 import { advanceHousehold, newHouseholdRun, householdComplete, readChapterElevenReceipt, HOUSEHOLD_RULESET, type HouseholdRun, type ChapterElevenReceipt } from "../bloodwardChapterEleven";
 import { advanceLoft, newLoftRun, loftComplete, readChapterTenReceipt, LOFT_RULESET, type LoftRun, type ChapterTenReceipt } from "../bloodwardChapterTen";
@@ -29,6 +30,7 @@ export type GameState =
   | "bloodward-chapter-four"
   | "bloodward-chapter-thirteen"
   | "bloodward-chapter-fourteen"
+  | "bloodward-chapter-fifteen"
   | "bloodward-chapter-twelve"
   | "bloodward-chapter-eleven"
   | "bloodward-chapter-ten"
@@ -81,6 +83,7 @@ interface ProfileData {
   bloodwardChapterFourReceipt: ChapterFourReceipt | null;
   bloodwardChapterThirteenReceipt: ChapterThirteenReceipt | null;
   bloodwardChapterFourteenReceipt: ChapterFourteenReceipt | null;
+  bloodwardChapterFifteenReceipt: ChapterFifteenReceipt | null;
   bloodwardChapterTwelveReceipt: ChapterTwelveReceipt | null;
   bloodwardChapterElevenReceipt: ChapterElevenReceipt | null;
   bloodwardChapterTenReceipt: ChapterTenReceipt | null;
@@ -103,6 +106,7 @@ interface RunnerState {
   bloodwardChapterFourRun: RescueRun | null;
   bloodwardChapterThirteenRun: SchoolRun | null;
   bloodwardChapterFourteenRun: TrainingRun | null;
+  bloodwardChapterFifteenRun: HiddenArmsRun | null;
   bloodwardChapterTwelveRun: ShelterRun | null;
   bloodwardChapterElevenRun: HouseholdRun | null;
   bloodwardChapterTenRun: LoftRun | null;
@@ -113,6 +117,7 @@ interface RunnerState {
   bloodwardChapterFiveRun: HighRoadRun | null;
   startBloodwardChapterThirteen: () => void;
   startBloodwardChapterFourteen: () => void;
+  startBloodwardChapterFifteen: () => void;
   startBloodwardChapterTwelve: () => void;
   startBloodwardChapterEleven: () => void;
   startBloodwardChapterTen: () => void;
@@ -123,6 +128,7 @@ interface RunnerState {
   startBloodwardChapterFive: () => void;
   actBloodwardChapterThirteen: (action: string) => void;
   actBloodwardChapterFourteen: (action: string) => void;
+  actBloodwardChapterFifteen: (action: string) => void;
   actBloodwardChapterTwelve: (action: string) => void;
   actBloodwardChapterEleven: (action: string) => void;
   actBloodwardChapterTen: (action: string) => void;
@@ -133,6 +139,7 @@ interface RunnerState {
   actBloodwardChapterFive: (action: string) => void;
   retryBloodwardChapterThirteen: () => void;
   retryBloodwardChapterFourteen: () => void;
+  retryBloodwardChapterFifteen: () => void;
   retryBloodwardChapterTwelve: () => void;
   retryBloodwardChapterEleven: () => void;
   retryBloodwardChapterTen: () => void;
@@ -197,6 +204,7 @@ const DEFAULT_PROFILE: ProfileData = {
   bloodwardChapterFourReceipt: null,
   bloodwardChapterThirteenReceipt: null,
   bloodwardChapterFourteenReceipt: null,
+  bloodwardChapterFifteenReceipt: null,
   bloodwardChapterTwelveReceipt: null,
   bloodwardChapterElevenReceipt: null,
   bloodwardChapterTenReceipt: null,
@@ -296,6 +304,11 @@ export function hasBloodwardThroughThirteen(profile: Partial<ProfileData> | unde
   return Boolean(profile && hasBloodwardThroughTwelve(profile) && readChapterThirteenReceipt(profile.bloodwardChapterThirteenReceipt));
 }
 
+/** Chapter 15 requires all fourteen preceding replay-valid receipts on this profile. */
+export function hasBloodwardThroughFourteen(profile: Partial<ProfileData> | undefined): boolean {
+  return Boolean(profile && hasBloodwardThroughThirteen(profile) && readChapterFourteenReceipt(profile.bloodwardChapterFourteenReceipt));
+}
+
 function normalizeProfile(profile?: Partial<ProfileData>): ProfileData {
   return {
     totalScore: Number.isFinite(profile?.totalScore) ? Number(profile?.totalScore) : 0,
@@ -312,6 +325,7 @@ function normalizeProfile(profile?: Partial<ProfileData>): ProfileData {
     bloodwardChapterFourReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) && readChapterThreeReceipt(profile?.bloodwardChapterThreeReceipt) ? readChapterFourReceipt(profile?.bloodwardChapterFourReceipt) : null,
     bloodwardChapterThirteenReceipt: hasBloodwardThroughTwelve(profile) ? readChapterThirteenReceipt(profile?.bloodwardChapterThirteenReceipt) : null,
     bloodwardChapterFourteenReceipt: hasBloodwardThroughThirteen(profile) ? readChapterFourteenReceipt(profile?.bloodwardChapterFourteenReceipt) : null,
+    bloodwardChapterFifteenReceipt: hasBloodwardThroughFourteen(profile) ? readChapterFifteenReceipt(profile?.bloodwardChapterFifteenReceipt) : null,
     bloodwardChapterTwelveReceipt: hasBloodwardThroughEleven(profile) ? readChapterTwelveReceipt(profile?.bloodwardChapterTwelveReceipt) : null,
     bloodwardChapterElevenReceipt: hasBloodwardThroughTen(profile) ? readChapterElevenReceipt(profile?.bloodwardChapterElevenReceipt) : null,
     bloodwardChapterTenReceipt: isChapterOneReceipt(profile?.bloodwardChapterOneReceipt) && readChapterTwoReceipt(profile?.bloodwardChapterTwoReceipt) && readChapterThreeReceipt(profile?.bloodwardChapterThreeReceipt) && readChapterFourReceipt(profile?.bloodwardChapterFourReceipt) && readChapterFiveReceipt(profile?.bloodwardChapterFiveReceipt) && readChapterSixReceipt(profile?.bloodwardChapterSixReceipt) && readChapterSevenReceipt(profile?.bloodwardChapterSevenReceipt) && readChapterEightReceipt(profile?.bloodwardChapterEightReceipt) && readChapterNineReceipt(profile?.bloodwardChapterNineReceipt) ? readChapterTenReceipt(profile?.bloodwardChapterTenReceipt) : null,
@@ -362,6 +376,7 @@ export const useRunner = create<RunnerState>()(
       bloodwardChapterFourRun: null,
       bloodwardChapterThirteenRun: null,
       bloodwardChapterFourteenRun: null,
+      bloodwardChapterFifteenRun: null,
       bloodwardChapterTwelveRun: null,
       bloodwardChapterElevenRun: null,
       bloodwardChapterTenRun: null,
@@ -396,6 +411,7 @@ export const useRunner = create<RunnerState>()(
           ...(gameState !== "bloodward-chapter-four" ? { bloodwardChapterFourRun: null } : {}),
           ...(gameState !== "bloodward-chapter-thirteen" ? { bloodwardChapterThirteenRun: null } : {}),
           ...(gameState !== "bloodward-chapter-fourteen" ? { bloodwardChapterFourteenRun: null } : {}),
+          ...(gameState !== "bloodward-chapter-fifteen" ? { bloodwardChapterFifteenRun: null } : {}),
           ...(gameState !== "bloodward-chapter-twelve" ? { bloodwardChapterTwelveRun: null } : {}),
           ...(gameState !== "bloodward-chapter-eleven" ? { bloodwardChapterElevenRun: null } : {}),
           ...(gameState !== "bloodward-chapter-ten" ? { bloodwardChapterTenRun: null } : {}),
@@ -406,6 +422,31 @@ export const useRunner = create<RunnerState>()(
           ...(gameState !== "bloodward-chapter-five" ? { bloodwardChapterFiveRun: null } : {}),
           ...(!["playing", "adventure"].includes(gameState) ? { trainingSession: false } : {}),
         }),
+      startBloodwardChapterFifteen: () => {
+        const { gameState, profiles, activeProfileIndex } = get();
+        if (gameState !== "story-hub" || !hasBloodwardThroughFourteen(profiles[activeProfileIndex])) return;
+        set({ gameState: "bloodward-chapter-fifteen", bloodwardChapterFifteenRun: newHiddenArmsRun(),
+          selectedCharacter: "kai", activeStoryMissionId: null, trainingSession: false });
+      },
+      actBloodwardChapterFifteen: (action) => {
+        const { gameState, bloodwardChapterFifteenRun: run, profiles, activeProfileIndex } = get();
+        const profile = profiles[activeProfileIndex];
+        if (gameState !== "bloodward-chapter-fifteen" || !run || !hasBloodwardThroughFourteen(profile)) return;
+        const next = advanceHiddenArms(run, action);
+        if (next === run) return;
+        if (hiddenArmsComplete(next) && !readChapterFifteenReceipt(profile.bloodwardChapterFifteenReceipt)) {
+          const receipt = readChapterFifteenReceipt({ ruleset: HIDDEN_ARMS_RULESET, actions: next.actions });
+          if (!receipt) return;
+          const updated = [...profiles] as RunnerState["profiles"];
+          updated[activeProfileIndex] = { ...profile, bloodwardChapterFifteenReceipt: receipt };
+          set({ profiles: updated, bloodwardChapterFifteenRun: next });
+        } else set({ bloodwardChapterFifteenRun: next });
+      },
+      retryBloodwardChapterFifteen: () => {
+        const { gameState, bloodwardChapterFifteenRun, profiles, activeProfileIndex } = get();
+        if (gameState === "bloodward-chapter-fifteen" && bloodwardChapterFifteenRun?.phase === "defeat" &&
+          hasBloodwardThroughFourteen(profiles[activeProfileIndex])) set({ bloodwardChapterFifteenRun: newHiddenArmsRun() });
+      },
       startBloodwardChapterFourteen: () => {
         const { gameState, profiles, activeProfileIndex } = get();
         if (gameState !== "story-hub" || !hasBloodwardThroughThirteen(profiles[activeProfileIndex])) return;
@@ -855,6 +896,7 @@ export const useRunner = create<RunnerState>()(
           bloodwardChapterFourRun: null,
           bloodwardChapterThirteenRun: null,
           bloodwardChapterFourteenRun: null,
+          bloodwardChapterFifteenRun: null,
           bloodwardChapterTwelveRun: null,
           bloodwardChapterElevenRun: null,
           bloodwardChapterTenRun: null,
@@ -863,7 +905,7 @@ export const useRunner = create<RunnerState>()(
           bloodwardChapterSevenRun: null,
           bloodwardChapterSixRun: null,
           bloodwardChapterFiveRun: null,
-          ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five", "bloodward-chapter-six", "bloodward-chapter-seven", "bloodward-chapter-eight", "bloodward-chapter-nine", "bloodward-chapter-ten", "bloodward-chapter-eleven", "bloodward-chapter-twelve", "bloodward-chapter-thirteen", "bloodward-chapter-fourteen"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
+          ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five", "bloodward-chapter-six", "bloodward-chapter-seven", "bloodward-chapter-eight", "bloodward-chapter-nine", "bloodward-chapter-ten", "bloodward-chapter-eleven", "bloodward-chapter-twelve", "bloodward-chapter-thirteen", "bloodward-chapter-fourteen", "bloodward-chapter-fifteen"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
           totalScore: targetProfile.totalScore,
           campaignCompletedNodes: targetProfile.campaignCompletedNodes,
           completedStoryMissionIds: targetProfile.completedStoryMissionIds || [],
@@ -891,6 +933,7 @@ export const useRunner = create<RunnerState>()(
             bloodwardChapterFourRun: null,
             bloodwardChapterThirteenRun: null,
             bloodwardChapterFourteenRun: null,
+            bloodwardChapterFifteenRun: null,
             bloodwardChapterTwelveRun: null,
             bloodwardChapterElevenRun: null,
             bloodwardChapterTenRun: null,
@@ -899,7 +942,7 @@ export const useRunner = create<RunnerState>()(
             bloodwardChapterSevenRun: null,
             bloodwardChapterSixRun: null,
             bloodwardChapterFiveRun: null,
-            ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five", "bloodward-chapter-six", "bloodward-chapter-seven", "bloodward-chapter-eight", "bloodward-chapter-nine", "bloodward-chapter-ten", "bloodward-chapter-eleven", "bloodward-chapter-twelve", "bloodward-chapter-thirteen", "bloodward-chapter-fourteen"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
+            ...(["bloodward-chapter-one", "bloodward-chapter-two", "bloodward-chapter-three", "bloodward-chapter-four", "bloodward-chapter-five", "bloodward-chapter-six", "bloodward-chapter-seven", "bloodward-chapter-eight", "bloodward-chapter-nine", "bloodward-chapter-ten", "bloodward-chapter-eleven", "bloodward-chapter-twelve", "bloodward-chapter-thirteen", "bloodward-chapter-fourteen", "bloodward-chapter-fifteen"].includes(get().gameState) ? { gameState: "story-hub" as const } : {}),
             totalScore: DEFAULT_PROFILE.totalScore,
             campaignCompletedNodes: DEFAULT_PROFILE.campaignCompletedNodes,
             completedStoryMissionIds: DEFAULT_PROFILE.completedStoryMissionIds,
@@ -959,6 +1002,7 @@ export const useRunner = create<RunnerState>()(
           bloodwardChapterFourRun: null,
           bloodwardChapterThirteenRun: null,
           bloodwardChapterFourteenRun: null,
+          bloodwardChapterFifteenRun: null,
           bloodwardChapterTwelveRun: null,
           bloodwardChapterElevenRun: null,
           bloodwardChapterTenRun: null,

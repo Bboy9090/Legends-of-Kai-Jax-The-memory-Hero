@@ -291,8 +291,8 @@ test('Bloodward Chapter 2 locks entry, requires actual courtyard victory and per
 
 
 
-test('Bloodward Chapters 3–14 earn progression through real interactions and reload', async ({ page }) => {
-  // Genuine Chapters 3–14 progression, including mobile viewports and reloads.
+test('Bloodward Chapters 3–15 earn progression through real interactions and reload', async ({ page }) => {
+  // Genuine Chapters 3–15 progression, including mobile viewports and reloads.
   test.setTimeout(480_000);
   await page.goto('/');
   await reloadThroughTitle(page);
@@ -302,6 +302,9 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   const shelterLaunch = page.getByTestId('bloodward-chapter-twelve-launch');
   const schoolLaunch = page.getByTestId('bloodward-chapter-thirteen-launch');
   const trainingLaunch = page.getByTestId('bloodward-chapter-fourteen-launch');
+  const hiddenArmsLaunch = page.getByTestId('bloodward-chapter-fifteen-launch');
+  await expect(hiddenArmsLaunch).toBeDisabled();
+  await expect(hiddenArmsLaunch).toContainText('Complete Chapter 14 first');
   await expect(trainingLaunch).toBeDisabled();
   await expect(trainingLaunch).toContainText('Complete Chapter 13 first');
   await expect(schoolLaunch).toBeDisabled();
@@ -634,6 +637,7 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   await expect(schoolLaunch).toBeEnabled();
   await expect(schoolLaunch).not.toContainText('Cleared');
   await expect(trainingLaunch).toBeDisabled();
+  await expect(hiddenArmsLaunch).toBeDisabled();
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(shelterLaunch).toContainText('Cleared');
@@ -709,7 +713,9 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   await expect(schoolLaunch).toContainText('Cleared');
   await expect(trainingLaunch).toBeEnabled();
   await expect(trainingLaunch).not.toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-fifteen-launch')).toHaveCount(0);
+  await expect(hiddenArmsLaunch).toBeDisabled();
+  await expect(hiddenArmsLaunch).toContainText('Complete Chapter 14 first');
+  await expect(page.getByTestId('bloodward-chapter-sixteen-launch')).toHaveCount(0);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(schoolLaunch).toContainText('Cleared');
@@ -732,6 +738,7 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   expect(await trainingReceipt()).toBeNull();
   await page.getByRole('button', { name: 'End visit' }).click();
   await expect(trainingLaunch).not.toContainText('Cleared');
+  await expect(hiddenArmsLaunch).toBeDisabled();
 
   // Manuscript-derived, fixed player input sequence; not obtained from the scene table.
   const trainingPath = 'inspect-chains jax-first-crossing appeal-changed-rule jax-displacement kai-blocks kai-stop jax-supports-stop anchor-first anchor-second shield-jax catch-chain release-lever name-failure transfer-sessions explain-doctrine end-day repair-mechanism hear-venn preserve-loft-choice public-admission no-winner shared-load ask-before-web jax-refuses-web find-alternative jax-stop halt-immediately jax-continue cross-together hear-history terms-of-practice test-beam distribute-four-limbs jax-anchor-route free-boryn record-law donate-spring contextualize-evidence object-scope move-table stabilize-table rescue-six finish-lesson'.split(' ');
@@ -812,7 +819,9 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   expect(afterTraining).toEqual([{ ...beforeTraining[0], bloodwardChapterFourteenReceipt: trainingSettlement }, beforeTraining[1], beforeTraining[2]]);
   await page.getByRole('button', { name: 'Finish chapter' }).click();
   await expect(trainingLaunch).toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-fifteen-launch')).toHaveCount(0);
+  await expect(hiddenArmsLaunch).toBeEnabled();
+  await expect(hiddenArmsLaunch).not.toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-sixteen-launch')).toHaveCount(0);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
   await expect(trainingLaunch).toContainText('Cleared');
@@ -820,6 +829,124 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   expect(await schoolReceipt()).toEqual(schoolSettlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await householdReceipt()).toEqual(settlement);
+  await expect(hiddenArmsLaunch).toBeEnabled();
+  await expect(hiddenArmsLaunch).not.toContainText('Cleared');
+
+  const hiddenArmsAction = (action: string) => page.locator('[data-hidden-arms-action="'+action+'"]').click();
+  const hiddenArmsReceipt = () => page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0].bloodwardChapterFifteenReceipt);
+  const hiddenArmsScreen = page.getByTestId('bloodward-chapter-fifteen');
+  const beforeHiddenArms = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(await hiddenArmsReceipt()).toBeNull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await hiddenArmsLaunch.click();
+  await expect(hiddenArmsScreen).toBeVisible();
+  await expect(hiddenArmsScreen.getByRole('heading', { name: /Kai.s Hidden Arms/ })).toBeVisible();
+  await hiddenArmsAction('reopen-school');
+  await hiddenArmsAction('leave');
+  expect(await hiddenArmsReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'End visit' }).click();
+  await expect(hiddenArmsLaunch).not.toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-sixteen-launch')).toHaveCount(0);
+
+  // Fixed manuscript-derived choices, not generated from scene definitions.
+  const hiddenArmsPath = 'reopen-school private-fitting unfold-for-siva review-limb-ranges choose-concealed retain-open deescalate-hollen memory-danger involuntary-unfold offer-hand jax-reaches nemi-clears-class lower-beam ask-before-touch reject-blame lunch defer-exam jax-shields-lens voluntary-exam acknowledge-two-inheritances repair-release-seams egg-pressure egg-heat egg-wind light-distraction-consent fear-reflex recall-limb choose-again switch-beads recover-bead independent-beads retain-bead choose-open demonstrate-four-objects choose-disclosure register-evacuation read-door distribute-loads jax-controlled-pulses hollen-carries first-exit record-missed-carrier decline-company mark-wing-coat accept-decoration wear-ring second-hollen-load second-jax-route second-kai-load second-exit failed-card-shuffle choose-visible-market decline-crate finish-lesson'.split(' ');
+
+  // Neither forced exposure nor a false all-saved claim can earn the receipt.
+  await hiddenArmsLaunch.click();
+  for (const action of hiddenArmsPath.slice(0, hiddenArmsPath.indexOf('unfold-for-siva'))) await hiddenArmsAction(action);
+  await hiddenArmsAction('force-unfold');
+  await expect(hiddenArmsScreen.getByRole('heading', { name: 'Attempt failed' })).toBeVisible();
+  expect(await hiddenArmsReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry chapter' }).click();
+  for (const action of hiddenArmsPath.slice(0, hiddenArmsPath.indexOf('record-missed-carrier'))) await hiddenArmsAction(action);
+  await hiddenArmsAction('claim-all-saved');
+  await expect(hiddenArmsScreen.getByRole('heading', { name: 'Attempt failed' })).toBeVisible();
+  expect(await hiddenArmsReceipt()).toBeNull();
+  await page.getByRole('button', { name: 'Retry chapter' }).click();
+
+  for (const action of hiddenArmsPath.slice(0, hiddenArmsPath.indexOf('involuntary-unfold') + 1)) await hiddenArmsAction(action);
+  const hiddenArmsPrivacy = page.getByTestId('hidden-arms-privacy');
+  await expect(hiddenArmsPrivacy).toContainText('Kai consented to the private fitting.');
+  await expect(hiddenArmsPrivacy).toContainText('Siva measured all four dorsal limbs individually.');
+  await expect(hiddenArmsPrivacy).toContainText('Three garment options: concealed, quick-release, open.');
+  await expect(hiddenArmsPrivacy).toContainText('Chosen jacket: concealed');
+  const hiddenArmsLimbs = page.getByTestId('hidden-arms-stairwell');
+  await expect(hiddenArmsLimbs).toContainText('Involuntary response: remembered danger.');
+  await expect(hiddenArmsLimbs.getByRole('listitem')).toHaveCount(4);
+  for (const role of ['rail-anchor', 'stone-anchor', 'beam-support', 'senn-support'])
+    await expect(hiddenArmsLimbs.getByRole('listitem').filter({ hasText: role })).toHaveCount(1);
+  const hiddenArmsRescue = hiddenArmsLimbs;
+  await hiddenArmsAction('offer-hand');
+  await hiddenArmsAction('jax-reaches');
+  await expect(hiddenArmsRescue).toContainText('Jax pulled Senn toward the landing.');
+  await expect(hiddenArmsRescue).not.toContainText('Nemi moved the class away from danger.');
+  await hiddenArmsAction('nemi-clears-class');
+  await expect(hiddenArmsRescue).toContainText('Nemi moved the class away from danger.');
+  expect(await hiddenArmsReceipt()).toBeNull();
+
+  for (const action of hiddenArmsPath.slice(hiddenArmsPath.indexOf('lower-beam'), hiddenArmsPath.indexOf('fear-reflex') + 1)) await hiddenArmsAction(action);
+  const hiddenArmsCare = page.getByTestId('hidden-arms-care');
+  await expect(hiddenArmsLimbs).toContainText('Senn apologized; ask before touching Kai.');
+  await expect(hiddenArmsCare).toContainText('Kai chose examination at home.');
+  await expect(hiddenArmsCare).toContainText('Jax covered the scanning lens.');
+  await expect(hiddenArmsCare).toContainText('Kai unfolded the limbs voluntarily for examination.');
+  const hiddenArmsTraining = page.getByTestId('hidden-arms-training');
+  await expect(hiddenArmsTraining).toContainText('Egg drill: 4 / 4 attempts recorded; eggs surviving: 0.');
+  await expect(hiddenArmsTraining).toContainText('Panic heat damaged an egg.');
+  await expect(hiddenArmsTraining).toContainText('Wind and the fourth limb hitting the stand ended the egg drill.');
+  await expect(hiddenArmsTraining).toContainText('Kai agreed to light distraction only.');
+  await expect(hiddenArmsTraining).toContainText('Involuntary defensive reflex after padded contact.');
+  await hiddenArmsAction('recall-limb');
+  await expect(hiddenArmsTraining).toContainText('Kai consciously recalled the limb.');
+  for (const action of ['choose-again', 'switch-beads', 'recover-bead', 'independent-beads']) await hiddenArmsAction(action);
+  await expect(hiddenArmsTraining).toContainText('Independent limb practice: 4 / 4. Not perfect; enough.');
+  await expect(hiddenArmsTraining).toContainText('A slipping bead was recovered.');
+  expect(await hiddenArmsReceipt()).toBeNull();
+
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const action of hiddenArmsPath.slice(hiddenArmsPath.indexOf('retain-bead'), hiddenArmsPath.indexOf('record-missed-carrier') + 1)) await hiddenArmsAction(action);
+  const hiddenArmsEvacuation = page.getByTestId('hidden-arms-evacuation');
+  const hiddenArmsVisibility = page.getByTestId('hidden-arms-visibility');
+  await expect(hiddenArmsVisibility).toContainText('Kai chose the open jacket.');
+  await expect(hiddenArmsVisibility).toContainText('Everyday objects held: 4.');
+  await expect(hiddenArmsVisibility).toContainText('Kai chose what to tell Hollen.');
+  await expect(hiddenArmsEvacuation).toContainText('Jax independently released hinge pressure.');
+  await expect(hiddenArmsEvacuation).toContainText('Hollen carried the dummy’s legs.');
+  await expect(hiddenArmsEvacuation).toContainText('First attempt left the pet carrier behind; repeat required.');
+  await expect(hiddenArmsEvacuation).not.toContainText('Second evacuation completed, 11 seconds faster in the manuscript.');
+  await expect(page.getByTestId('bloodward-chapter-fifteen-cleared')).toHaveCount(0);
+  expect(await hiddenArmsReceipt()).toBeNull();
+  for (const action of ['decline-company', 'mark-wing-coat', 'accept-decoration', 'wear-ring']) await hiddenArmsAction(action);
+  const hiddenArmsChoices = page.getByTestId('hidden-arms-tailor');
+  await expect(hiddenArmsChoices).toContainText('Silver ring: decoration only, no gameplay buff.');
+  for (const action of ['second-hollen-load', 'second-jax-route', 'second-kai-load', 'second-exit']) await hiddenArmsAction(action);
+  await expect(hiddenArmsEvacuation).toContainText('Second attempt: Hollen carried the medicine and pet carrier.');
+  await expect(hiddenArmsEvacuation).toContainText('Jax opened the route.');
+  await expect(hiddenArmsEvacuation).toContainText('Kai carried the dummy and braced the ceiling.');
+  await expect(hiddenArmsEvacuation).toContainText('Second evacuation completed, 11 seconds faster in the manuscript.');
+  for (const action of ['failed-card-shuffle', 'choose-visible-market', 'decline-crate']) await hiddenArmsAction(action);
+  await expect(hiddenArmsVisibility).toContainText('Kai declined to fetch the crate; the seller accepted.');
+  await expect(hiddenArmsChoices).toContainText('Card shuffling failed; the students collected the cards.');
+  expect(await hiddenArmsReceipt()).toBeNull();
+  await hiddenArmsAction('finish-lesson');
+  await expect(page.getByTestId('bloodward-chapter-fifteen-cleared')).toBeVisible();
+  const hiddenArmsSettlement = await hiddenArmsReceipt();
+  expect(hiddenArmsSettlement).toEqual({ ruleset: 'bloodward-hidden-arms-v1', actions: hiddenArmsPath });
+  // No earlier receipt, unrelated reward, skill upgrade, inventory or other slot changes.
+  const afterHiddenArms = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
+  expect(afterHiddenArms).toEqual([{ ...beforeHiddenArms[0], bloodwardChapterFifteenReceipt: hiddenArmsSettlement }, beforeHiddenArms[1], beforeHiddenArms[2]]);
+  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await expect(hiddenArmsLaunch).toContainText('Cleared');
+  await expect(page.getByTestId('bloodward-chapter-sixteen-launch')).toHaveCount(0);
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await expect(hiddenArmsLaunch).toContainText('Cleared');
+  expect(await hiddenArmsReceipt()).toEqual(hiddenArmsSettlement);
+  expect(await trainingReceipt()).toEqual(trainingSettlement);
+  expect(await schoolReceipt()).toEqual(schoolSettlement);
+  expect(await shelterReceipt()).toEqual(shelterSettlement);
+  expect(await householdReceipt()).toEqual(settlement);
+
   await page.getByRole('button', { name: 'Back to main menu' }).click();
   await page.getByRole('button', { name: /^SLOT 01\b/i }).click();
   await page.getByRole('button', { name: /^Slot 02\b/i }).click();
@@ -827,10 +954,13 @@ test('Bloodward Chapters 3–14 earn progression through real interactions and r
   await expect(shelterLaunch).toBeDisabled();
   await expect(schoolLaunch).toBeDisabled();
   await expect(trainingLaunch).toBeDisabled();
+  await expect(hiddenArmsLaunch).toBeDisabled();
+  expect(await hiddenArmsReceipt()).toEqual(hiddenArmsSettlement);
   expect(await trainingReceipt()).toEqual(trainingSettlement);
   expect(await householdReceipt()).toEqual(settlement);
   expect(await shelterReceipt()).toEqual(shelterSettlement);
   expect(await schoolReceipt()).toEqual(schoolSettlement);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterThirteenReceipt)).toBeNull();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterFourteenReceipt)).toBeNull();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[1].bloodwardChapterFifteenReceipt)).toBeNull();
 });

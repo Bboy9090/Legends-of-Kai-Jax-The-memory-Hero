@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { CanonFigure, canonArtSrc } from './canon/CanonArt';
-import { hasBloodwardThroughThirteen, hasBloodwardThroughTwelve, hasBloodwardThroughEleven, hasBloodwardThroughTen, useRunner } from '../../lib/stores/useRunner';
+import { hasBloodwardThroughFourteen, hasBloodwardThroughThirteen, hasBloodwardThroughTwelve, hasBloodwardThroughEleven, hasBloodwardThroughTen, useRunner } from '../../lib/stores/useRunner';
 import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapterOne';
 import { CHAPTER_TWO_TITLE, readChapterTwoReceipt } from '../../lib/bloodwardChapterTwo';
 import { CHAPTER_THREE_TITLE, readChapterThreeReceipt } from '../../lib/bloodwardChapterThree';
 import { CHAPTER_FOUR_TITLE, readChapterFourReceipt } from '../../lib/bloodwardChapterFour';
 import { CHAPTER_THIRTEEN_TITLE, readChapterThirteenReceipt } from '../../lib/bloodwardChapterThirteen';
 import { CHAPTER_FOURTEEN_TITLE, readChapterFourteenReceipt } from '../../lib/bloodwardChapterFourteen';
+import { CHAPTER_FIFTEEN_TITLE, readChapterFifteenReceipt } from '../../lib/bloodwardChapterFifteen';
 import { CHAPTER_TWELVE_TITLE, readChapterTwelveReceipt } from '../../lib/bloodwardChapterTwelve';
 import { CHAPTER_ELEVEN_TITLE, readChapterElevenReceipt } from '../../lib/bloodwardChapterEleven';
 import { CHAPTER_TEN_TITLE, readChapterTenReceipt } from '../../lib/bloodwardChapterTen';
@@ -55,6 +56,7 @@ export default function StoryHubScreen() {
     startBloodwardChapterFour,
     startBloodwardChapterThirteen,
     startBloodwardChapterFourteen,
+    startBloodwardChapterFifteen,
     startBloodwardChapterTwelve,
     startBloodwardChapterEleven,
     startBloodwardChapterTen,
@@ -82,6 +84,8 @@ export default function StoryHubScreen() {
   const chapterThirteenCleared = chapterThirteenUnlocked && Boolean(readChapterThirteenReceipt(profiles[activeProfileIndex].bloodwardChapterThirteenReceipt));
   const chapterFourteenUnlocked = hasBloodwardThroughThirteen(profiles[activeProfileIndex]);
   const chapterFourteenCleared = chapterFourteenUnlocked && Boolean(readChapterFourteenReceipt(profiles[activeProfileIndex].bloodwardChapterFourteenReceipt));
+  const chapterFifteenUnlocked = hasBloodwardThroughFourteen(profiles[activeProfileIndex]);
+  const chapterFifteenCleared = chapterFifteenUnlocked && Boolean(readChapterFifteenReceipt(profiles[activeProfileIndex].bloodwardChapterFifteenReceipt));
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -323,6 +327,11 @@ export default function StoryHubScreen() {
               className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
               onClick={startBloodwardChapterFourteen}>
               Chapter 14: {CHAPTER_FOURTEEN_TITLE}{chapterFourteenCleared ? " · Cleared — Replay" : !chapterFourteenUnlocked ? " · Complete Chapter 13 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-fifteen-launch" disabled={!chapterFifteenUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFifteen}>
+              Chapter 15: {CHAPTER_FIFTEEN_TITLE}{chapterFifteenCleared ? " · Cleared — Replay" : !chapterFifteenUnlocked ? " · Complete Chapter 14 first" : ""}
             </button>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
             <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
