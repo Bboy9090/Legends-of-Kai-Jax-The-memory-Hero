@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { Zap, Sparkles } from 'lucide-react';
 import { BRAND } from '../../lib/brand';
+import { CanonFigure } from '../game/canon/CanonArt';
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -20,7 +21,7 @@ export default function SplashScreen({
   title = BRAND.title,
   subtitle = BRAND.subtitle,
   duration = 1500,
-  backgroundImage = '/brand/kai-jax-vs-architect.png',
+  backgroundImage = '/models/ruined_city_bg.jpg',
 }: SplashScreenProps) {
   const [phase, setPhase] = useState<'enter' | 'hold' | 'exit' | 'done'>('enter');
 
@@ -50,6 +51,9 @@ export default function SplashScreen({
         backgroundPosition: 'center',
       }}
     >
+      {/* Unified Kai-Jax (all three tails visible) with ember, storm and memory energy converging behind the logo. */}
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_36%_62%,rgba(249,115,22,.22),transparent_40%),radial-gradient(ellipse_at_64%_60%,rgba(59,130,246,.24),transparent_40%),radial-gradient(ellipse_at_50%_42%,rgba(192,132,252,.3),transparent_48%)]" />
+      <CanonFigure id="kaijax" view="three-quarter" eager embers className="absolute bottom-[4%] left-1/2 h-[78%] -translate-x-1/2 opacity-50" />
       {/* Film grain / vignette */}
       <div className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 180px rgba(0,0,0,0.85)' }} />
 

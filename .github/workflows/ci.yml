@@ -33,6 +33,17 @@ jobs:
           python3 scripts/verify_product_identity.py
           python3 tests/test_product_identity.py -v
 
+      - name: Verify retained character and story data contracts (source only)
+        working-directory: source
+        run: |
+          python3 -m venv "$RUNNER_TEMP/kai-jax-schema-venv"
+          "$RUNNER_TEMP/kai-jax-schema-venv/bin/python" -m pip install --disable-pip-version-check jsonschema==4.26.0
+          PY="$RUNNER_TEMP/kai-jax-schema-venv/bin/python"
+          "$PY" -B tools/validate_all.py
+          "$PY" -B tests/test_character_validator.py
+          "$PY" -B tests/test_schema_validation.py
+          "$PY" -B tests/test_comprehensive_validator.py
+
       - name: Activate pnpm
         working-directory: source
         run: |

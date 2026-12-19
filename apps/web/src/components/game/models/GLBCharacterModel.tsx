@@ -246,9 +246,18 @@ function GLBModelInner({
       // rotations corrupts valid rigs and can make a correctly skinned model
       // appear frozen or deformed.
       const visibilityStats = forceModelVisibility(cloneRef.current);
-      cloneRef.current.updateMatrixWorld(true);
 
-      const bbox = new THREE.Box3().setFromObject(cloneRef.current);
+      // Measure the model at unit scale. Box3.setFromObject works in world space, and the
+      // inner group already carries the configured scale (e.g. 3.5) from its first render,
+      // so measuring in place divided the target height by that scale twice and every
+      // previewed model came out ~1 unit tall instead of its target height.
+      innerRef.current.scale.setScalar(1);
+      innerRef.current.updateMatrixWorld(true);
+      cloneRef.current.updateMatrixWorld(true);
+      // Express the box in the inner group's local space (undo ancestor translation/scale).
+      const bbox = new THREE.Box3()
+        .setFromObject(cloneRef.current)
+        .applyMatrix4(innerRef.current.matrixWorld.clone().invert());
       const modelHeight = bbox.max.y - bbox.min.y;
       const targetHeight = getTargetHeight(config);
 

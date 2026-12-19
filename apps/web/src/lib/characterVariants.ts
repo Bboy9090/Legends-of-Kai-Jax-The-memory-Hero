@@ -60,7 +60,7 @@ export const CHARACTER_VARIANTS: CharacterVariant[] = [
     id: 'kai-jax-gold',
     fighterId: 'kai-jax',
     name: 'Golden Convergence',
-    description: 'The nine tails burn with golden memory-light.',
+    description: 'The three tails burn with golden memory-light.',
     rarity: 'legendary',
     colorSwaps: [
       { targetMaterial: 'fur', color: '#4a3208' },

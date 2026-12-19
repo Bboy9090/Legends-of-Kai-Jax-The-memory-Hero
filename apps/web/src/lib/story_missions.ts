@@ -1,3 +1,5 @@
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_ARENA } from "../game/world/zones/AshblockHeights/AshblockStoryContext";
+import { ASHBLOCK_DISTRICT_META } from "../game/world/zones/AshblockHeights/AshblockHeightsEncounters";
 /**
  * LEGENDS OF KAI-JAX: THE MEMORY HERO
  * OFFICIAL STORY CAMPAIGN DATA (ACTS I, II, III)
@@ -383,7 +385,18 @@ export const ALL_STORY_MISSIONS: StoryMission[] = [
   ...ACT_III_STORY_MISSIONS,
 ];
 
+// Pre-fusion story context: separate from the 15-mission campaign and district replay.
+export const ASHBLOCK_STORY_MISSION: StoryMission = {
+  id: ASHBLOCK_STORY_ID, actNumber: 1, missionNumber: 1,
+  title: "Ashblock Heights — Before the Bond", description: "Kai and Boryn confront the Fang Syndicate before the fusion.",
+  introCutscene: [], outroCutscene: [], objectives: ["Clear the three Fang Syndicate encounters"],
+  difficulty: 1, arena: ASHBLOCK_STORY_ARENA, requiredCharacters: ["kai"],
+  storyBeat: "Pre-fusion Ashblock", gameplayType: "combat", rewards: { ...ASHBLOCK_DISTRICT_META.rewards, loot: [] },
+  enemyWaves: ASHBLOCK_DISTRICT_META.encounters.map(e => ({ type: e.id, count: e.minionCount + Number(e.includeBoss) })),
+};
+
 export function getStoryMissionById(id: string): StoryMission | undefined {
+  if (id === ASHBLOCK_STORY_ID) return ASHBLOCK_STORY_MISSION;
   return ALL_STORY_MISSIONS.find((m) => m.id === id);
 }
 

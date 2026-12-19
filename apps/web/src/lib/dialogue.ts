@@ -80,7 +80,7 @@ export const fighterDialogue: Record<string, Dialogue> = {
       taunts: [
         "I’ve seen this outcome. You don’t like it.",
         "Starlight cuts deeper than steel.",
-        "Nine tails, one prophecy.",
+        "One prophecy, countless futures.",
         "Your move was written already.",
         "Moon veil—then silence.",
       ],

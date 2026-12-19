@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import '../../styles/bronx_grit.css';
 import '../../styles/legendary-effects.css';
+import { CanonFigure, CanonStormSky } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
+import { useAdventure } from '../../lib/stores/useAdventure';
 import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
 
 
@@ -78,7 +80,7 @@ const LegendaryMainMenu: React.FC = () => {
     {
       id: 'missions',
       label: 'MISSIONS',
-      sublabel: 'Browse the canonical campaign',
+      sublabel: 'Browse the legacy 15-mission adventure',
       action: () => setGameState('campaign-map')
     },
     {
@@ -86,6 +88,8 @@ const LegendaryMainMenu: React.FC = () => {
       label: 'TRAINING',
       sublabel: 'Practice moves & combos',
       action: () => {
+        const characterId = useRunner.getState().selectedCharacter || 'kai-jax';
+        useAdventure.getState().initAdventure(characterId, null, 'open-world');
         setTrainingSession(true);
         setGameState('adventure');
       }
@@ -219,14 +223,12 @@ const LegendaryMainMenu: React.FC = () => {
       
       {!compactMenu && (
         <div className="pointer-events-none absolute inset-y-0 right-0 z-[2] w-[58%] overflow-hidden" aria-hidden="true">
-          <img
-            src="/images/lore/hero-kaijax.png"
-            alt=""
-            className="absolute bottom-[-8%] right-[3%] h-[100%] w-[74%] object-cover object-[center_28%] opacity-88 mix-blend-screen [mask-image:linear-gradient(to_left,black_58%,transparent_100%)]"
-            decoding="async"
-          />
+          {/* Kai and Jax overlooking Raging City (back views), distant lightning over the skyline. */}
+          <CanonStormSky />
+          <CanonFigure id="kai" view="back" embers className="absolute bottom-[3%] right-[33%] h-[70%]" />
+          <CanonFigure id="jax" view="back" embers className="absolute bottom-[3%] right-[12%] h-[68%]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_42%,rgba(157,78,221,.16),transparent_28%),linear-gradient(90deg,rgba(2,3,7,.92),rgba(2,3,7,.08)_50%,rgba(2,3,7,.3))]" />
-          <div className="kj-vision-panel absolute bottom-[8%] right-[4%] w-[min(360px,32vw)] p-4 text-left">
+          <div className="kj-vision-panel absolute right-[4%] top-[9%] w-[min(360px,32vw)] p-4 text-left">
             <div className="text-[9px] uppercase tracking-[0.28em] text-[#a58a61]">Chapter I · Ashblock Heights</div>
             <div className="mt-2 text-base uppercase tracking-[0.12em] text-[#efe3cc]">The City Bites Back</div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-purple-300/80">Current Form · Kai-Jax</div>
@@ -236,6 +238,16 @@ const LegendaryMainMenu: React.FC = () => {
               <span>Raging City</span>
             </div>
           </div>
+        </div>
+      )}
+
+      {compactMenu && (
+        /* Phones/tablets: the menu list fills the screen, so the brothers sit behind it as a dimmed,
+           fixed backdrop (never above the buttons; menu panels keep their own backgrounds). */
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[1] h-[56%] overflow-hidden opacity-45" aria-hidden="true" data-testid="menu-portrait-hero-stage">
+          <CanonFigure id="kai" view="back" aura={false} className="absolute bottom-0 right-[30%] h-[92%] max-w-[46%]" />
+          <CanonFigure id="jax" view="back" aura={false} className="absolute bottom-0 right-[2%] h-[90%] max-w-[44%]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,8,.65),rgba(3,4,8,.1)_40%,rgba(3,4,8,.35))]" />
         </div>
       )}
 

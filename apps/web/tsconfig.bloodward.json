@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "incremental": false,
+    "noEmit": true
+  },
+  "include": [
+    "src/lib/bloodwardChapter*.ts",
+    "src/lib/stores/useRunner.ts",
+    "src/components/game/BloodwardChapter*.tsx",
+    "src/components/game/StoryHubScreen.tsx",
+    "e2e/campaign-progression.spec.ts"
+  ]
+}

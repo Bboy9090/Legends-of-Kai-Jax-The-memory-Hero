@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "./archivedCharacterIds";
 /**
  * 🦅 ALL PLAYABLE CHARACTERS - UNIFIED ROSTER
  * 
@@ -94,7 +95,7 @@ export const ALL_PLAYABLE_CHARACTERS: PlayableCharacter[] = [
   ...BEAST_FIGHTERS.map(beastFighterToPlayable),
   // All roster characters
   ...getAllCharacters().map(rosterCharacterToPlayable),
-];
+].filter(char => !isArchivedCharacter(char.id));
 
 /**
  * Remove duplicates (same ID) - prefer beast fighters over others

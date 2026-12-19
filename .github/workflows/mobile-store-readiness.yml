@@ -32,6 +32,10 @@ jobs:
           git checkout --detach "${COMMIT_SHA}"
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
 
+      - name: Run core character authority regression tests
+        working-directory: source
+        run: node --test apps/web/scripts/validate-core-character-assets.test.mjs apps/web/scripts/verify-mobile-release-workflows.test.mjs
+
       - name: Validate approved Kai, Jax, and Kai-Jax release assets
         working-directory: source
         shell: bash
@@ -44,9 +48,11 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             if [ "${STATUS}" -eq 0 ]; then
               printf '%s\n' "CORE_CHARACTER_RELEASE_AUTHORITY=approved-current"
-            else
-              grep -q "BLOCKED" core-character-authority.log
+            elif [ "${STATUS}" -eq 2 ]; then
+              grep -q "BLOCKED — release approval incomplete" core-character-authority.log
               printf '%s\n' "CORE_CHARACTER_RELEASE_AUTHORITY=blocked-pending-approved-canonical-glbs"
+            else
+              exit "${STATUS}"
             fi
             exit 0
           fi

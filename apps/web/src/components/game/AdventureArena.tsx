@@ -28,8 +28,6 @@ const CREATURE_MODEL_MAP: Record<string, string> = {
   'boryx': 'characters/borax_master',
   'boryx-zenith': 'enemies/borax_zenith_master',
   'borax_zenith': 'enemies/borax_zenith_master',
-  'lunara': 'characters/boryn_master',
-  'lunara-solis': 'characters/boryn_master',
   'phoenix': 'characters/kai_master',
   'voidonus': 'enemies/hollow_architect_master',
   'hollow_architect': 'enemies/hollow_architect_master',

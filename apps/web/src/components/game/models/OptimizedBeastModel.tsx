@@ -42,6 +42,7 @@ const FALLBACK_MODEL_PATH = '/models/characters/kaijax_master.glb';
 
 interface OptimizedBeastModelProps {
   beast: any;
+  verifiedModelUrl?: string;
   bodyRef?: React.RefObject<THREE.Group>;
   headRef?: React.RefObject<THREE.Group>;
   emotionIntensity?: number;
@@ -77,6 +78,7 @@ function getBeastModelPath(beastId: string): string {
  */
 export default function OptimizedBeastModel({
   beast,
+  verifiedModelUrl,
   bodyRef,
   headRef,
   emotionIntensity = 0,
@@ -116,8 +118,8 @@ export default function OptimizedBeastModel({
   const locomotionRate = isMoving
     ? THREE.MathUtils.clamp((locomotionSpeed ?? locomotionBaseline) / locomotionBaseline, 0.6, 2.5)
     : 1;
-  const modelPath = getBeastModelPath(beast.id);
-  const animationPaths = MODEL_REGISTRY[beast.id]?.animationPaths;
+  const modelPath = verifiedModelUrl ?? getBeastModelPath(beast.id);
+  const animationPaths = verifiedModelUrl ? undefined : MODEL_REGISTRY[beast.id]?.animationPaths;
   const warmLocomotionDonors =
     beast.id === 'kai' ||
     beast.id === 'kaijax' ||

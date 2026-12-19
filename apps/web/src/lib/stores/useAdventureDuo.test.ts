@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DUO_TUNING } from "../../game/combat/duoCombat";
 import { useAdventure, type AdventureEnemy } from "./useAdventure";
 import { useDuoCombat } from "./useDuoCombat";
 
@@ -132,7 +133,10 @@ describe("Adventure Duo runtime", () => {
     expect(useAdventure.getState().executeDuoFinisher("fang-01")).toBe(true);
     const state = useAdventure.getState();
     expect(state.duoMeter).toBe(0);
-    expect(state.enemies[0].health).toBeCloseTo(100 - 42 * 1.25, 5);
+    expect(state.enemies[0].health).toBe(100 - DUO_TUNING.finisherDamage);
+    expect(state.enemies[0].aiState).toBe("stun");
+    expect(state.enemies[0].stunTimer).toBeGreaterThanOrEqual(1.2);
+    expect(state.player.invulnTimer).toBeGreaterThanOrEqual(DUO_TUNING.finisherInvulnSec);
     expect(state.duoFinisherTargetId).toBe("fang-01");
     expect(state.duoFinisherTimer).toBeGreaterThan(0.9 - 0.01);
   });

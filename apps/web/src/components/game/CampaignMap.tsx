@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { useRunner } from "../../lib/stores/useRunner";
 import { useBattle } from "../../lib/stores/useBattle";
 import { useMissions } from "../../lib/stores/useMissions";
-import { getStoryMissionsByAct, type StoryMission } from "../../lib/story_missions";
+import { getStoryMissionsByAct } from "../../lib/story_missions";
+import { isLegacyCampaignFighter, normalizeStoryCompletionIds, validateMissionUnlockState } from "../../lib/campaignProgression";
 import { BookOpen, Swords, ArrowLeft, ChevronRight, Skull } from "../ui/icons";
 
 export default function CampaignMap() {
@@ -12,39 +13,23 @@ export default function CampaignMap() {
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
   const [act, setAct] = useState<number>(1);
 
-  const completedMissions = useMemo(
-    () => [...new Set(
-      completedStoryMissionIds
-        .map((id) => id.startsWith("story:") ? id.slice("story:".length) : id)
-    )],
-    [completedStoryMissionIds]
-  );
-
+  const completedMissions = useMemo(() => normalizeStoryCompletionIds(completedStoryMissionIds), [completedStoryMissionIds]);
   const missions = useMemo(() => getStoryMissionsByAct(act), [act]);
   const selected = missions.find((m) => m.id === selectedMissionId) || null;
-
-  const isCompleted = (id: string) => completedMissions.includes(id);
+  const isCompleted = (id: string) => completedMissions.has(id);
   const completedInAct = missions.filter((mission) => isCompleted(mission.id)).length;
-
-  const isUnlocked = (m: StoryMission, index: number) => {
-    if (index > 0) {
-      const prev = missions[index - 1];
-      return prev ? isCompleted(prev.id) : true;
-    }
-
-    if (act === 1) return true;
-
-    const previousAct = getStoryMissionsByAct(act - 1);
-    const previousFinalMission = previousAct[previousAct.length - 1];
-    return previousFinalMission ? isCompleted(previousFinalMission.id) : false;
-  };
 
   const setActiveStoryMission = useRunner((s) => s.setActiveStoryMission);
   const startMission = useMissions((s) => s.startMission);
 
   const launchMission = (missionId: string) => {
-    const charId = selectedCharacter || "kai-jax";
-    setPlayerFighter(charId);
+    if (!validateMissionUnlockState(missionId, completedStoryMissionIds).isUnlocked) return;
+    if (!selectedCharacter || !isLegacyCampaignFighter(selectedCharacter)) {
+      setActiveStoryMission(missionId);
+      setGameState("character-select");
+      return;
+    }
+    setPlayerFighter(selectedCharacter);
     startMission("story", missionId);
     setActiveStoryMission(missionId);
     setGameState("story-mode");
@@ -73,7 +58,7 @@ export default function CampaignMap() {
             Legends of Kai-Jax Campaign
           </h1>
           <p className="text-slate-400 text-sm">
-            Follow Kai-Jax's journey to reclaim stolen memories through adventure combat missions.
+            Legacy 15-mission adventure — separate from the Bloodward campaign.
           </p>
         </div>
 
@@ -105,15 +90,16 @@ export default function CampaignMap() {
         </div>
 
         <div className="space-y-2 mb-8">
-          {missions.map((m, index) => {
+          {missions.map((m) => {
             const completed = isCompleted(m.id);
-            const unlocked = isUnlocked(m, index);
+            const unlocked = validateMissionUnlockState(m.id, completedStoryMissionIds).isUnlocked;
             const isSelected = selectedMissionId === m.id;
             const isBoss = !!m.bossId;
 
             return (
               <button
                 key={m.id}
+                data-mission-id={m.id}
                 onClick={() => unlocked ? setSelectedMissionId(isSelected ? null : m.id) : undefined}
                 disabled={!unlocked}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-4 ${
@@ -202,6 +188,7 @@ export default function CampaignMap() {
             )}
 
             <button
+              disabled={!validateMissionUnlockState(selected.id, completedStoryMissionIds).isUnlocked}
               onClick={() => launchMission(selected.id)}
               className="kj-vision-button flex min-h-[44px] w-full items-center justify-center gap-2 py-4 text-lg font-bold"
             >

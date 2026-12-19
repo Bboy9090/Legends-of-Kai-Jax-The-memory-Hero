@@ -1,5 +1,7 @@
+import AshblockAssetGate, { type AshblockAssetUrls } from "./components/game/cinematic/AshblockAssetGate";
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_HERO } from "./game/world/zones/AshblockHeights/AshblockStoryContext";
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { Suspense, lazy, useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { KeyboardControls } from "@react-three/drei";
 import "@fontsource/inter";
 import "@fontsource/bebas-neue";
@@ -32,6 +34,21 @@ import TitleScreen from "./components/game/TitleScreen";
 import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
 import StoryHubScreen from "./components/game/StoryHubScreen";
+import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
+import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
+import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
+import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
+import BloodwardChapterThirteen from "./components/game/BloodwardChapterThirteen";
+import BloodwardChapterFourteen from "./components/game/BloodwardChapterFourteen";
+import BloodwardChapterFifteen from "./components/game/BloodwardChapterFifteen";
+import BloodwardChapterTwelve from "./components/game/BloodwardChapterTwelve";
+import BloodwardChapterEleven from "./components/game/BloodwardChapterEleven";
+import BloodwardChapterTen from "./components/game/BloodwardChapterTen";
+import BloodwardChapterNine from "./components/game/BloodwardChapterNine";
+import BloodwardChapterEight from "./components/game/BloodwardChapterEight";
+import BloodwardChapterSeven from "./components/game/BloodwardChapterSeven";
+import BloodwardChapterSix from "./components/game/BloodwardChapterSix";
+import BloodwardChapterFive from "./components/game/BloodwardChapterFive";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
 import CharacterAbilityScreen from "./components/game/CharacterAbilityScreen";
@@ -46,12 +63,17 @@ import { useAudio } from "./lib/stores/useAudio";
 import { useMissions } from "./lib/stores/useMissions";
 import { useProgression } from "./lib/stores/useProgression";
 import { useAdventure } from "./lib/stores/useAdventure";
+import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { FIGHTERS, getFighterById } from "./lib/characters";
 import { getStoryMissionById } from "./lib/story_missions";
+import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
 import { getQualitySettings } from "./lib/threejs/PerformanceOptimizer";
+
+// Ancestral flashback (the First Sabertooth Gods as beast spirits). Lazy so its GLBs only load when entered.
+const FlashbackScene = lazy(() => import("./components/game/flashback/FlashbackScene"));
 
 // Define control keys for the game
 enum Controls {
@@ -88,13 +110,36 @@ const controls = [
   { name: Controls.ultimate, keys: ["KeyR"] },
 ];
 
+function exitAshblockStory() {
+  useRunner.getState().setActiveStoryMission(null);
+  useRunner.getState().setGameState("story-hub");
+}
+
 function StoryModeScene() {
+  const { activeStoryMissionId: id, completedStoryMissionIds, selectedCharacter } = useRunner();
+  if (id === ASHBLOCK_STORY_ID) {
+    return <AshblockAssetGate onBack={exitAshblockStory}>
+      {assets => <StoryModeSceneContent key={id} ashblockAssets={assets} />}
+    </AshblockAssetGate>;
+  }
+  const access = getLegacyStoryEntry(id ?? "story_act1_m1", completedStoryMissionIds, selectedCharacter);
+  if (!access.isUnlocked) {
+    return <div className="fixed inset-0 z-50 grid place-content-center gap-4 bg-black text-white p-6 text-center">
+      <p role="alert">{access.reason}</p>
+      <button className="kj-vision-button px-4 py-3" onClick={exitAshblockStory}>Return to story hub</button>
+    </div>;
+  }
+  return <StoryModeSceneContent key={access.mission!.id} />;
+}
+
+function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls }) {
   const { selectedCharacter, activeStoryMissionId } = useRunner();
   const QUALITY = useMemo(() => getQualitySettings(), []);
-  const charId = selectedCharacter || "kai-jax";
-  const fighter = getFighterById(charId);
+  const charId = ashblockAssets ? ASHBLOCK_STORY_HERO : selectedCharacter || "kai-jax";
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
   const containerRef = useRef<HTMLDivElement>(null);
+  const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
+  const storyOverlayOpen = useStoryOverlay(s => s.open);
 
   useEffect(() => {
     if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
@@ -166,13 +211,10 @@ function StoryModeScene() {
           }}
         >
           <Suspense fallback={null}>
-            <AdventureArena
-              characterId={charId}
-              accentColor={fighter?.accentColor || "#00f2ff"}
-            />
+            <AdventureArena ashblockAssets={ashblockAssets} />
           </Suspense>
         </Canvas>
-        <AdventureHUD />
+        {(!ashblockAssets || ashblockCombat) && <AdventureHUD />}
         <StoryAdventure
           missionId={storyMissionId}
           characterId={charId}
@@ -180,17 +222,17 @@ function StoryModeScene() {
             if (success) {
               useMissions.getState().startMission("story", storyMissionId);
               useMissions.getState().completeMission(true);
-              useRunner.getState().setMissionCompleted(storyMissionId);
               useRunner.getState().setLastPlayedTitle(
                 getStoryMissionById(storyMissionId)?.title ?? storyMissionId
               );
             }
-            useRunner.getState().setGameState("campaign-map");
+            if (ashblockAssets) exitAshblockStory();
+            else useRunner.getState().setGameState("campaign-map");
           }}
-          onBack={() => useRunner.getState().setGameState("campaign-map")}
+          onBack={() => ashblockAssets ? exitAshblockStory() : useRunner.getState().setGameState("campaign-map")}
         />
       </div>
-      <AdventureTouchControls />
+      {(!ashblockAssets || ashblockCombat) && !storyOverlayOpen && <AdventureTouchControls />}
     </>
   );
 }
@@ -356,6 +398,13 @@ function App() {
       {/* Lore Hub - Landing Page */}
       {gameState === "lore-hub" && <LoreHub />}
 
+      {/* Ancestral flashback - First Sabertooth Gods (non-playable beast spirits) */}
+      {gameState === "flashback" && (
+        <Suspense fallback={<div className="fixed inset-0 z-40 bg-[#05060c]" data-testid="flashback-loading" />}>
+          <FlashbackScene />
+        </Suspense>
+      )}
+
       {/* Game Codex - Reference Guide */}
       {gameState === "codex" && <GameCodex />}
 
@@ -377,6 +426,21 @@ function App() {
 
         {/* Story Hub (Raging City Map) */}
         {phase === "ready" && gameState === "story-hub" && <StoryHubScreen />}
+        {phase === "ready" && gameState === "bloodward-chapter-one" && <BloodwardChapterOne />}
+        {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
+        {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
+        {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
+        {phase === "ready" && gameState === "bloodward-chapter-thirteen" && <BloodwardChapterThirteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-fourteen" && <BloodwardChapterFourteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-fifteen" && <BloodwardChapterFifteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-twelve" && <BloodwardChapterTwelve />}
+        {phase === "ready" && gameState === "bloodward-chapter-eleven" && <BloodwardChapterEleven />}
+        {phase === "ready" && gameState === "bloodward-chapter-ten" && <BloodwardChapterTen />}
+        {phase === "ready" && gameState === "bloodward-chapter-nine" && <BloodwardChapterNine />}
+        {phase === "ready" && gameState === "bloodward-chapter-eight" && <BloodwardChapterEight />}
+        {phase === "ready" && gameState === "bloodward-chapter-seven" && <BloodwardChapterSeven />}
+        {phase === "ready" && gameState === "bloodward-chapter-six" && <BloodwardChapterSix />}
+        {phase === "ready" && gameState === "bloodward-chapter-five" && <BloodwardChapterFive />}
 
         {/* Story / Adventure Legend Select */}
         {phase === "ready" && gameState === "character-select" && <LegendSelectScreen />}
@@ -506,3 +570,8 @@ function App() {
 }
 
 export default App;
+
+
+
+
+

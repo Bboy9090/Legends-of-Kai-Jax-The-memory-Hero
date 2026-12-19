@@ -203,7 +203,7 @@ describe("duo combat: tag team and finisher", () => {
     expect(r.fired).toBe(true);
     expect(r.state.meter).toBe(0);
     expect(r.state.finishersFired).toBe(1);
-    expect(r.state.lastString).toBe("Kai-Jax Fusion Finisher");
+    expect(r.state.lastAbility).toBe("Twin Fang Cataclysm");
   });
 });
 

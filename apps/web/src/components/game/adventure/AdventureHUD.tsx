@@ -12,6 +12,8 @@ import { useState, useEffect } from "react";
 import { isTouchDevice } from "../../../lib/touchUtils";
 import { MISSION6_ID, isMemoryInRange, findRecoverableMemory } from "../../../lib/mission6";
 import DuoCombatHUD from "./DuoCombatHUD";
+import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
+import { bindAdventurePauseKeyboard } from "../../../game/combat/adventurePauseInput";
 
 function HealthBar({
   current,
@@ -263,12 +265,16 @@ export default function AdventureHUD() {
   const isPaused = useAdventure((s) => s.isPaused);
   const duoEnabled = useAdventure((s) => s.duoEnabled);
   const duoBanter = useAdventure((s) => s.duoBanter);
+  const duoPartner = useDuoCombat((s) => s.partner);
+  const duoElement = useDuoCombat((s) => s.element);
   const duoBanterTimer = useAdventure((s) => s.duoBanterTimer);
   const nearbyPizzaId = useAdventure((s) => s.nearbyPizzaId);
   const parryWindowTimer = useAdventure((s) => s.parryWindowTimer);
   const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
   const [showMoves, setShowMoves] = useState(trainingSession);
   const [touchCapable] = useState(() => isTouchDevice());
+
+  useEffect(() => bindAdventurePauseKeyboard(window), []);
 
   useEffect(() => {
     const handleRescue = (event: KeyboardEvent) => {
@@ -383,7 +389,7 @@ export default function AdventureHUD() {
 
       {showMoves && (
         <div className="absolute top-1/2 left-8 -translate-y-1/2 pointer-events-auto">
-          <MoveListOverlay />
+          <MoveListOverlay partner={duoPartner} element={duoElement} />
         </div>
       )}
 
@@ -534,7 +540,7 @@ export default function AdventureHUD() {
             <span className="text-slate-600">|</span>
             <span>J·K·U combo &amp; uppercut</span>
             <span className="text-slate-600">|</span>
-            <span>L skill</span>
+            <span>L ability</span>
             <span className="text-slate-600">|</span>
             <span>Space dodge</span>
             <span className="text-slate-600">|</span>

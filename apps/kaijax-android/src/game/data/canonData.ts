@@ -109,10 +109,17 @@ export const FAMILY_AND_MENTORS: FamilyFigure[] = [
   },
   {
     name: 'Borax',
-    title: 'Warden of Order',
+    title: 'The Returning Fang',
     speciesOrRole: 'Sabertooth Lion',
     heritageLink: 'Thryxen (Law & Sovereignty)',
-    description: 'Associated with rigid law, sovereignty, and the coming reckoning in Zenith Spires.',
+    description: "Boryn's sworn brother, raised under the Elder Fang. Alive throughout Bloodward, known through myth, ancestral memory, flashbacks and Boryn's stories. Boryn's final telepathic call summons him to return, finish training Kai and Jax, and become their chosen second father in Storm Ronin: The Age of Law.",
+  },
+  {
+    name: 'Vharok',
+    title: 'Elder Fang',
+    speciesOrRole: 'Historical mercenary master and antagonist',
+    heritageLink: 'Child-selection doctrine',
+    description: 'Raised and trained Boryn and Borax under a coercive selection doctrine. Vharok is a separate historical character, never Borax or a replacement for Boryn.',
   },
 ];
 

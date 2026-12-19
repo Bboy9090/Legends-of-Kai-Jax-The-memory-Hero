@@ -912,7 +912,9 @@ export default function BattleUI() {
   if (!playerFighter || !opponentFighter) return null;
 
   return (
-    <div className="kj-vision-shell fixed inset-0 pointer-events-none">
+    // In-battle overlay: kj-vision-overlay, NOT the menu shell. The shell paints an opaque
+    // full-screen #05070b fill that hid the whole 3D battle canvas (same defect as #482).
+    <div className="kj-vision-overlay fixed inset-0 pointer-events-none">
       {/* Critical low-health vignette */}
       {isCritical && (
         <div

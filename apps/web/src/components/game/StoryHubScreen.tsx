@@ -1,7 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import { useRunner } from '../../lib/stores/useRunner';
-import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
-import { validateMissionUnlockState } from '../../lib/campaignProgression';
+import { CanonFigure, canonArtSrc } from './canon/CanonArt';
+import { hasBloodwardThroughFourteen, hasBloodwardThroughThirteen, hasBloodwardThroughTwelve, hasBloodwardThroughEleven, hasBloodwardThroughTen, useRunner } from '../../lib/stores/useRunner';
+import { CHAPTER_ONE_TITLE, isChapterOneReceipt } from '../../lib/bloodwardChapterOne';
+import { CHAPTER_TWO_TITLE, readChapterTwoReceipt } from '../../lib/bloodwardChapterTwo';
+import { CHAPTER_THREE_TITLE, readChapterThreeReceipt } from '../../lib/bloodwardChapterThree';
+import { CHAPTER_FOUR_TITLE, readChapterFourReceipt } from '../../lib/bloodwardChapterFour';
+import { CHAPTER_THIRTEEN_TITLE, readChapterThirteenReceipt } from '../../lib/bloodwardChapterThirteen';
+import { CHAPTER_FOURTEEN_TITLE, readChapterFourteenReceipt } from '../../lib/bloodwardChapterFourteen';
+import { CHAPTER_FIFTEEN_TITLE, readChapterFifteenReceipt } from '../../lib/bloodwardChapterFifteen';
+import { CHAPTER_TWELVE_TITLE, readChapterTwelveReceipt } from '../../lib/bloodwardChapterTwelve';
+import { CHAPTER_ELEVEN_TITLE, readChapterElevenReceipt } from '../../lib/bloodwardChapterEleven';
+import { CHAPTER_TEN_TITLE, readChapterTenReceipt } from '../../lib/bloodwardChapterTen';
+import { CHAPTER_NINE_TITLE, readChapterNineReceipt } from '../../lib/bloodwardChapterNine';
+import { CHAPTER_EIGHT_TITLE, readChapterEightReceipt } from '../../lib/bloodwardChapterEight';
+import { CHAPTER_SEVEN_TITLE, readChapterSevenReceipt } from '../../lib/bloodwardChapterSeven';
+import { CHAPTER_SIX_TITLE, readChapterSixReceipt } from '../../lib/bloodwardChapterSix';
+import { CHAPTER_FIVE_TITLE, readChapterFiveReceipt } from '../../lib/bloodwardChapterFive';
+import { ASHBLOCK_STORY_MISSION, ALL_STORY_MISSIONS } from '../../lib/story_missions';
+import { normalizeStoryCompletionIds, validateMissionUnlockState } from '../../lib/campaignProgression';
 import { ArrowLeft, LockKeyhole, MapPin, Shield, Skull, Sparkles, Zap } from 'lucide-react';
 
 interface DistrictInfo {
@@ -33,7 +49,43 @@ export default function StoryHubScreen() {
     totalScore,
     activeProfileIndex,
     completedStoryMissionIds,
+    profiles,
+    startBloodwardChapterOne,
+    startBloodwardChapterTwo,
+    startBloodwardChapterThree,
+    startBloodwardChapterFour,
+    startBloodwardChapterThirteen,
+    startBloodwardChapterFourteen,
+    startBloodwardChapterFifteen,
+    startBloodwardChapterTwelve,
+    startBloodwardChapterEleven,
+    startBloodwardChapterTen,
+    startBloodwardChapterNine,
+    startBloodwardChapterEight,
+    startBloodwardChapterSeven,
+    startBloodwardChapterSix,
+    startBloodwardChapterFive,
   } = useRunner();
+  const chapterOneCleared = isChapterOneReceipt(profiles[activeProfileIndex].bloodwardChapterOneReceipt);
+  const chapterTwoCleared = chapterOneCleared && Boolean(readChapterTwoReceipt(profiles[activeProfileIndex].bloodwardChapterTwoReceipt));
+  const chapterThreeCleared = chapterTwoCleared && Boolean(readChapterThreeReceipt(profiles[activeProfileIndex].bloodwardChapterThreeReceipt));
+  const chapterFourCleared = chapterThreeCleared && Boolean(readChapterFourReceipt(profiles[activeProfileIndex].bloodwardChapterFourReceipt));
+  const chapterFiveCleared = chapterFourCleared && Boolean(readChapterFiveReceipt(profiles[activeProfileIndex].bloodwardChapterFiveReceipt));
+  const chapterSixCleared = chapterFiveCleared && Boolean(readChapterSixReceipt(profiles[activeProfileIndex].bloodwardChapterSixReceipt));
+  const chapterSevenCleared = chapterSixCleared && Boolean(readChapterSevenReceipt(profiles[activeProfileIndex].bloodwardChapterSevenReceipt));
+  const chapterEightCleared = chapterSevenCleared && Boolean(readChapterEightReceipt(profiles[activeProfileIndex].bloodwardChapterEightReceipt));
+  const chapterNineCleared = chapterEightCleared && Boolean(readChapterNineReceipt(profiles[activeProfileIndex].bloodwardChapterNineReceipt));
+  const chapterTenCleared = chapterNineCleared && Boolean(readChapterTenReceipt(profiles[activeProfileIndex].bloodwardChapterTenReceipt));
+  const chapterElevenUnlocked = hasBloodwardThroughTen(profiles[activeProfileIndex]);
+  const chapterElevenCleared = chapterElevenUnlocked && Boolean(readChapterElevenReceipt(profiles[activeProfileIndex].bloodwardChapterElevenReceipt));
+  const chapterTwelveUnlocked = hasBloodwardThroughEleven(profiles[activeProfileIndex]);
+  const chapterTwelveCleared = chapterTwelveUnlocked && Boolean(readChapterTwelveReceipt(profiles[activeProfileIndex].bloodwardChapterTwelveReceipt));
+  const chapterThirteenUnlocked = hasBloodwardThroughTwelve(profiles[activeProfileIndex]);
+  const chapterThirteenCleared = chapterThirteenUnlocked && Boolean(readChapterThirteenReceipt(profiles[activeProfileIndex].bloodwardChapterThirteenReceipt));
+  const chapterFourteenUnlocked = hasBloodwardThroughThirteen(profiles[activeProfileIndex]);
+  const chapterFourteenCleared = chapterFourteenUnlocked && Boolean(readChapterFourteenReceipt(profiles[activeProfileIndex].bloodwardChapterFourteenReceipt));
+  const chapterFifteenUnlocked = hasBloodwardThroughFourteen(profiles[activeProfileIndex]);
+  const chapterFifteenCleared = chapterFifteenUnlocked && Boolean(readChapterFifteenReceipt(profiles[activeProfileIndex].bloodwardChapterFifteenReceipt));
   const [selectedDistrict, setSelectedDistrict] = useState(DISTRICTS[0]);
   const profileLevel = Math.max(1, Math.floor(totalScore / 1000) + 1);
 
@@ -49,9 +101,10 @@ export default function StoryHubScreen() {
     setGameState('character-select');
   };
 
+  const completed = normalizeStoryCompletionIds(completedStoryMissionIds);
   const nextMission = ALL_STORY_MISSIONS.find((mission) =>
     validateMissionUnlockState(mission.id, completedStoryMissionIds).isUnlocked &&
-    !completedStoryMissionIds.includes(mission.id)
+    !completed.has(mission.id)
   ) ?? ALL_STORY_MISSIONS[0];
 
   return (
@@ -103,7 +156,7 @@ export default function StoryHubScreen() {
 
             <div>
               <div className="mb-2 text-[10px] uppercase tracking-[0.25em] text-[#8d806d]">Rewards</div>
-              {['Memory Fragment', 'Tail XP', selectedDistrict.reward].map((reward, index) => (
+              {['Memory Fragment', 'Energy Domain XP', selectedDistrict.reward].map((reward, index) => (
                 <div key={`reward-${index}-${reward}`} className="flex items-center gap-2 border-t border-white/5 py-2 text-sm text-[#d6c9b5]">
                   {index === 0 ? <Sparkles className="h-4 w-4 text-purple-300" /> : index === 1 ? <Zap className="h-4 w-4 text-blue-300" /> : <Shield className="h-4 w-4 text-amber-300" />}
                   {reward}
@@ -119,6 +172,13 @@ export default function StoryHubScreen() {
 
         <section className="relative min-h-[360px] overflow-hidden border border-[#7b5f34]/55 bg-black/25 sm:min-h-0">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(157,78,221,.08),transparent_58%)]" />
+          {/* Ancestral anchors: Boryn (ember, the Shield) and Borax (gold, the Law) watch over the city map. */}
+          <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden="true">
+            <div className="absolute bottom-0 left-0 h-[70%] w-[40%] bg-[radial-gradient(ellipse_at_30%_80%,rgba(249,115,22,.16),transparent_62%)]" />
+            <div className="absolute bottom-0 right-0 h-[70%] w-[40%] bg-[radial-gradient(ellipse_at_70%_80%,rgba(212,166,74,.15),transparent_62%)]" />
+            <CanonFigure id="boryn" aura={false} className="absolute bottom-0 left-[1%] h-[62%] opacity-[.38]" />
+            <CanonFigure id="borax" aura={false} className="absolute bottom-0 right-[1%] h-[62%] opacity-[.34]" />
+          </div>
 
           <svg className="absolute inset-0 h-full w-full opacity-75" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             {routes.map(({ from, to }) => (
@@ -157,9 +217,9 @@ export default function StoryHubScreen() {
             <div className="text-center text-[10px] uppercase tracking-[0.3em] text-[#a48c65]">Your Legends</div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               {[
-                ['kai', 'KAI', '#c76cff', 'MEMORY-WEB HEIR', '/brand/kai-and-jax-before-merge.png', '30% center'],
-                ['jax', 'JAX', '#5aaeff', 'STORM FANG', '/brand/kai-and-jax-before-merge.png', '72% center'],
-                ['kai-jax', 'KAI-JAX', '#efc76d', 'MEMORY HERO', '/images/lore/hero-kaijax.png', 'center 24%'],
+                ['kai', 'KAI', '#c76cff', 'MEMORY-WEB HEIR', canonArtSrc('kai'), 'center 4%'],
+                ['jax', 'JAX', '#5aaeff', 'STORM FANG', canonArtSrc('jax'), 'center 4%'],
+                ['kai-jax', 'KAI-JAX', '#efc76d', 'MEMORY HERO', canonArtSrc('kaijax', 'three-quarter'), 'center 4%'],
               ].map(([id, name, color, subtitle, image, imagePosition]) => {
                 const active = selectedCharacter === id
                   || (id === 'kai-jax' && ['kaijax', 'kai_jax'].includes(selectedCharacter ?? ''));
@@ -180,9 +240,11 @@ export default function StoryHubScreen() {
                       style={{
                         borderColor: `${color}66`,
                         boxShadow: `inset 0 0 18px ${color}33`,
-                        backgroundImage: `linear-gradient(180deg,transparent 35%,rgba(2,3,7,.82)),url('${image}')`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: imagePosition,
+                        // Upper-body crop of the canon cut-out over the city, with the hero's own light.
+                        backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(2,3,7,.82)),url('${image}'),radial-gradient(circle at 50% 40%,${color}38,transparent 62%),url('/models/ruined_city_bg.jpg')`,
+                        backgroundSize: 'cover, auto 230%, cover, cover',
+                        backgroundPosition: `center, ${imagePosition}, center, center`,
+                        backgroundRepeat: 'no-repeat',
                       }}
                       aria-hidden="true"
                     />
@@ -195,7 +257,90 @@ export default function StoryHubScreen() {
           </div>
 
           <div className="kj-vision-panel max-h-72 overflow-y-auto p-4" data-testid="campaign-mission-list">
-            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Campaign Missions</div>
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Book I</div>
+            <button type="button" data-testid="bloodward-chapter-one-launch"
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
+              onClick={startBloodwardChapterOne}>
+              Chapter 1: {CHAPTER_ONE_TITLE}{chapterOneCleared ? " · Cleared — Replay" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-two-launch" disabled={!chapterOneCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterTwo}>
+              Chapter 2: {CHAPTER_TWO_TITLE}{chapterTwoCleared ? " · Cleared — Replay" : !chapterOneCleared ? " · Complete Chapter 1 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-three-launch" disabled={!chapterTwoCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterThree}>
+              Chapter 3: {CHAPTER_THREE_TITLE}{chapterThreeCleared ? " · Cleared — Replay" : !chapterTwoCleared ? " · Complete Chapter 2 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-four-launch" disabled={!chapterThreeCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFour}>
+              Chapter 4: {CHAPTER_FOUR_TITLE}{chapterFourCleared ? " · Cleared — Replay" : !chapterThreeCleared ? " · Complete Chapter 3 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-five-launch" disabled={!chapterFourCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFive}>
+              Chapter 5: {CHAPTER_FIVE_TITLE}{chapterFiveCleared ? " · Cleared — Replay" : !chapterFourCleared ? " · Complete Chapter 4 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-six-launch" disabled={!chapterFiveCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterSix}>
+              Chapter 6: {CHAPTER_SIX_TITLE}{chapterSixCleared ? " · Cleared — Replay" : !chapterFiveCleared ? " · Complete Chapter 5 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-seven-launch" disabled={!chapterSixCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterSeven}>
+              Chapter 7: {CHAPTER_SEVEN_TITLE}{chapterSevenCleared ? " · Cleared — Replay" : !chapterSixCleared ? " · Complete Chapter 6 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-eight-launch" disabled={!chapterSevenCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterEight}>
+              Chapter 8: {CHAPTER_EIGHT_TITLE}{chapterEightCleared ? " · Cleared — Replay" : !chapterSevenCleared ? " · Complete Chapter 7 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-nine-launch" disabled={!chapterEightCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterNine}>
+              Chapter 9: {CHAPTER_NINE_TITLE}{chapterNineCleared ? " · Cleared — Replay" : !chapterEightCleared ? " · Complete Chapter 8 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-ten-launch" disabled={!chapterNineCleared}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterTen}>
+              Chapter 10: {CHAPTER_TEN_TITLE}{chapterTenCleared ? " · Cleared — Replay" : !chapterNineCleared ? " · Complete Chapter 9 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-eleven-launch" disabled={!chapterElevenUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterEleven}>
+              Chapter 11: {CHAPTER_ELEVEN_TITLE}{chapterElevenCleared ? " · Cleared — Replay" : !chapterElevenUnlocked ? " · Complete Chapter 10 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-twelve-launch" disabled={!chapterTwelveUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterTwelve}>
+              Chapter 12: {CHAPTER_TWELVE_TITLE}{chapterTwelveCleared ? " · Cleared — Replay" : !chapterTwelveUnlocked ? " · Complete Chapter 11 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-thirteen-launch" disabled={!chapterThirteenUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterThirteen}>
+              Chapter 13: {CHAPTER_THIRTEEN_TITLE}{chapterThirteenCleared ? " · Cleared — Replay" : !chapterThirteenUnlocked ? " · Complete Chapter 12 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-fourteen-launch" disabled={!chapterFourteenUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFourteen}>
+              Chapter 14: {CHAPTER_FOURTEEN_TITLE}{chapterFourteenCleared ? " · Cleared — Replay" : !chapterFourteenUnlocked ? " · Complete Chapter 13 first" : ""}
+            </button>
+            <button type="button" data-testid="bloodward-chapter-fifteen-launch" disabled={!chapterFifteenUnlocked}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+              onClick={startBloodwardChapterFifteen}>
+              Chapter 15: {CHAPTER_FIFTEEN_TITLE}{chapterFifteenCleared ? " · Cleared — Replay" : !chapterFifteenUnlocked ? " · Complete Chapter 14 first" : ""}
+            </button>
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
+            <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
+              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
+              onClick={() => { setActiveStoryMission(ASHBLOCK_STORY_MISSION.id); setGameState("story-mode"); }}>
+              {ASHBLOCK_STORY_MISSION.title}{completed.has(ASHBLOCK_STORY_MISSION.id) ? " · Cleared" : ""}
+            </button>
+            <p className="mb-3 text-xs text-[#a48c65]">Full Book I campaign is not yet available.</p>
+            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Legacy Campaign Missions</div>
             {ALL_STORY_MISSIONS.map((mission) => {
               const access = validateMissionUnlockState(mission.id, completedStoryMissionIds);
               return (
@@ -224,3 +369,8 @@ export default function StoryHubScreen() {
     </div>
   );
 }
+
+
+
+
+

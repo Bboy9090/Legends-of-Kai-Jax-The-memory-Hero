@@ -587,7 +587,6 @@ export const POWER_MATRICES: Record<string, PowerMatrix> = {
   'jax': JAX_POWER_MATRIX,
   'kaison': KAISON_POWER_MATRIX,
   'silver': SILVER_POWER_MATRIX,
-  'volter': VOLTER_POWER_MATRIX,
   'boryn': BORYN_POWER_MATRIX,
   'borax': BORAX_POWER_MATRIX,
   'vharck': VHARCK_POWER_MATRIX,

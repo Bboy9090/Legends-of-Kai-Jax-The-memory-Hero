@@ -288,7 +288,7 @@ export default function VersusCharacterSelect() {
               <Canvas
                 style={{ pointerEvents: "auto" }}
                 shadows
-                camera={{ position: [0, 1.65, 6.4], fov: 42 }}
+                camera={{ position: [0, 1.4, 7.6], fov: 42 }}
                 onCreated={({ gl }) => {
                   const q = getQualitySettings();
                   gl.setPixelRatio(q.pixelRatio);
@@ -303,7 +303,7 @@ export default function VersusCharacterSelect() {
                 <color attach="background" args={["#0b0b12"]} />
                 <LegendaryLightingRig />
                 <SceneEnvironment mode="sunset" />
-                <CinematicPostFX grade={getGrade(selectedEntry?.id ?? "")} accent={accent} punch={selectedEntry?.id === "kai-jax" ? 0.35 : 0.18} center={[0.5, 0.44]} />
+                <CinematicPostFX profile="portrait" grade={getGrade(selectedEntry?.id ?? "")} accent={accent} punch={selectedEntry?.id === "kai-jax" ? 0.35 : 0.18} center={[0.5, 0.44]} />
                 <Suspense fallback={null}>
                   <group position={[0, -1, 0]}>
                     <GLBCharacterModel fighterId={selectedCombatId} accentColor={accent} emotionIntensity={0.5} />
@@ -312,7 +312,7 @@ export default function VersusCharacterSelect() {
                     <planeGeometry args={[10, 10]} />
                     <shadowMaterial opacity={0.3} />
                   </mesh>
-                  <OrbitControls enableZoom={false} enablePan={false} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 2} autoRotate autoRotateSpeed={2} />
+                  <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 2} autoRotate autoRotateSpeed={2} />
                 </Suspense>
               </Canvas>
             ) : (
