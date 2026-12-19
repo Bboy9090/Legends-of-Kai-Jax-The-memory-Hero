@@ -283,3 +283,35 @@
 @media (prefers-reduced-motion: reduce) {
   .kj-canon-aura, .kj-canon-embers, .kj-canon-storm { animation: none; }
 }
+
+/* Keep the title controls clear of the status bar and home indicator. */
+[data-testid="title-screen"] > header {
+  padding-top: max(1.25rem, calc(env(safe-area-inset-top, 0px) + 6px));
+  padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
+}
+[data-testid="title-screen"] > footer {
+  bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 4px));
+}
+@media (max-width: 639px) {
+  [data-testid="title-screen"] main section { width: 100%; min-width: 0; }
+  [data-testid="title-screen"] .kj-vision-title { font-size: min(13vw, 68px); }
+  [data-testid="title-screen"] main button { justify-content: center; padding-inline: .75rem; }
+  [data-testid="title-screen"] main button > span:last-child { display: none; }
+  [data-testid="title-screen"] footer { gap: .75rem; font-size: 9px; }
+}
+@media (max-height: 700px) {
+  [data-testid="title-screen"] main { padding-top: .5rem; }
+  [data-testid="title-screen"] main section { transform: none; }
+  [data-testid="title-screen"] main section > div { margin-block: .55rem; }
+  [data-testid="title-screen"] main p { margin-top: .5rem; }
+}
+@media (max-height: 500px) {
+  [data-testid="title-screen"] header { padding-block: max(6px, env(safe-area-inset-top, 0px)) 6px; }
+  [data-testid="title-screen"] main { padding-left: max(1.75rem, env(safe-area-inset-left, 0px)); }
+  [data-testid="title-screen"] main section { max-width: 60vw; }
+  [data-testid="title-screen"] .kj-vision-title { font-size: min(8vw, 14vh); }
+  [data-testid="title-screen"] main p, [data-testid="title-screen"] footer,
+  [data-testid="title-screen"] main button > span:last-child { display: none; }
+  [data-testid="title-screen"] main button { justify-content: center; padding: .5rem; }
+  [data-testid="title-screen"] [data-testid="title-portrait-hero-stage"] { left: 62%; height: 70%; }
+}
