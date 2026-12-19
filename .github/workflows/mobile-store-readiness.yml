@@ -34,7 +34,7 @@ jobs:
 
       - name: Run core character authority regression tests
         working-directory: source
-        run: node --test apps/web/scripts/validate-core-character-assets.test.mjs
+        run: node --test apps/web/scripts/validate-core-character-assets.test.mjs apps/web/scripts/verify-mobile-release-workflows.test.mjs
 
       - name: Validate approved Kai, Jax, and Kai-Jax release assets
         working-directory: source
