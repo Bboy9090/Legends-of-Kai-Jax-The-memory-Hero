@@ -158,3 +158,34 @@ test('signed mobile dispatch dependencies require success of an exact main autho
     if ('REGRESSION_STATUS' in vars) assert.doesNotMatch(r.calls,/^node apps\/web\/scripts\/validate-core-character-assets\.mjs$/m);
   }
 });
+
+const mobile = load('mobile-store-readiness.yml');
+test('audio integrity distinguishes pending PR assets from production failures', () => {
+  const script = shellBlock(mobile, 'Audit actual packaged audio and report missing assets');
+  const fixture = `
+node() {
+  printf '%s\\n' "$*" >> "$CALL_LOG"
+  printf '%s\\n' "$AUDIO_MARKER"
+  return "$AUDIO_STATUS"
+}
+`;
+  for (const [event, status, marker, expected] of [
+    ['pull_request','0','AUDIO_ASSET_BYTES_AND_DECODE_OK',0],
+    ['pull_request','2','BLOCKED_AUDIO_ASSETS_MISSING',0],
+    ['pull_request','2','UNEXPECTED FAILURE',1],
+    ['pull_request','1','ERROR_AUDIO_ASSET_INTEGRITY',1],
+    ['workflow_dispatch','2','BLOCKED_AUDIO_ASSETS_MISSING',2],
+    ['push','1','ERROR_AUDIO_ASSET_INTEGRITY',1],
+  ]) {
+    const result = execute(script, fixture, {GITHUB_EVENT_NAME:event,AUDIO_STATUS:status,AUDIO_MARKER:marker});
+    assert.equal(result.status,expected,event+' '+status+' '+result.stderr);
+    assert.match(result.calls,/validate-audio-assets\.mjs --packaged/);
+    if (status === '2' && expected === 0) assert.match(result.stdout,/AUDIO_RELEASE_AUTHORITY=blocked-missing-assets/);
+  }
+  const authority = shellBlock(signed,'Validate exact authorized source before any signing job');
+  assert.match(authority,/node apps\/web\/scripts\/validate-audio-assets\.mjs/);
+  for (const doc of [signed,mobile]) {
+    const nativeBuilds = [...doc.matchAll(/pnpm -C apps\/web build\n\s+node apps\/web\/scripts\/validate-audio-assets\.mjs --packaged\n\s+cd apps\/web/g)];
+    assert.equal(nativeBuilds.length, doc === signed ? 2 : 3);
+  }
+});

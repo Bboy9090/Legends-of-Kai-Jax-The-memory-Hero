@@ -61,7 +61,8 @@ export const SOUND_EFFECTS: Record<string, SoundEffect> = {
   },
   hit: {
     name: 'Hit',
-    path: '/sounds/combat/hit.mp3',
+    // Reuse the existing project hit recording (also used by App.tsx).
+    path: '/sounds/hit.mp3',
     volume: 0.6,
     playbackRate: 0.9 + Math.random() * 0.2,
   },
@@ -177,35 +178,60 @@ export const SOUND_EFFECTS: Record<string, SoundEffect> = {
   },
 };
 
-class SoundManager {
+export class SoundManager {
   private sounds: Map<string, HTMLAudioElement> = new Map();
   private isMuted: boolean = false;
 
-  async loadSound(key: string, sound: SoundEffect): Promise<void> {
+  async loadSound(key: string, sound: SoundEffect): Promise<boolean> {
     try {
-      const fullPath = getAssetPath(sound.path);
-      const audio = new Audio(fullPath);
+      const audio = new Audio();
       audio.volume = sound.volume;
       audio.preload = 'auto';
       this.sounds.set(key, audio);
+      // Creating an element or assigning src is not proof the media exists.
+      return await new Promise<boolean>((resolve) => {
+        let timer: ReturnType<typeof setTimeout>;
+        const finish = (loaded: boolean) => {
+          clearTimeout(timer);
+          audio.removeEventListener('canplay', ready);
+          audio.removeEventListener('error', failed);
+          if (!loaded) console.warn(`Audio unavailable: ${key} (${sound.path})`);
+          resolve(loaded);
+        };
+        const ready = () => finish(!audio.error && audio.readyState >= 2);
+        const failed = () => finish(false);
+        audio.addEventListener('canplay', ready, { once: true });
+        audio.addEventListener('error', failed, { once: true });
+        // Mobile browsers may defer preload; never report that as success.
+        timer = setTimeout(failed, 10000);
+        try {
+          audio.src = getAssetPath(sound.path);
+        } catch {
+          failed();
+        }
+      });
     } catch (error) {
       console.warn(`Failed to load sound ${key}:`, error);
+      return false;
     }
   }
 
-  async loadAllSounds(): Promise<void> {
-    const loadPromises = Object.entries(SOUND_EFFECTS).map(([key, sound]) =>
-      this.loadSound(key, sound)
-    );
-    await Promise.all(loadPromises);
+  async loadAllSounds(): Promise<{ ready: string[]; unavailable: string[] }> {
+    const results = await Promise.all(Object.entries(SOUND_EFFECTS).map(
+      async ([key, sound]) => ({ key, ready: await this.loadSound(key, sound) })
+    ));
+    return {
+      ready: results.filter(result => result.ready).map(result => result.key),
+      unavailable: results.filter(result => !result.ready).map(result => result.key),
+    };
   }
 
   play(key: string, options?: { volume?: number; playbackRate?: number }): void {
     if (this.isMuted) return;
 
     const sound = this.sounds.get(key);
-    if (!sound) {
-      console.warn(`Sound ${key} not loaded`);
+    if (!sound || sound.error) {
+      console.warn(`Sound ${key} unavailable`);
       return;
     }
 
@@ -228,7 +254,8 @@ class SoundManager {
   }
 
   isSoundLoaded(key: string): boolean {
-    return this.sounds.has(key);
+    const sound = this.sounds.get(key);
+    return Boolean(sound && !sound.error && sound.readyState >= 2);
   }
 }
 
@@ -236,5 +263,7 @@ export const soundManager = new SoundManager();
 
 // Auto-load sounds on initialization
 if (typeof window !== 'undefined') {
-  soundManager.loadAllSounds().catch(console.error);
+  soundManager.loadAllSounds().then(({ unavailable }) => {
+    if (unavailable.length) console.warn("Audio preload incomplete:", unavailable);
+  }).catch(console.error);
 }
