@@ -26,8 +26,8 @@ const MOVE_DECEL = adv.moveDecel;
 const MISSION_BOUNDARY = 32;
 const PLAYER_HIT_RANGE = COMBAT_RANGES.mission.playerMelee;
 const GAMEPAD_DEADZONE = 0.18;
-/** Duo combat bindings. Gamepad: LB counter (Mission 6 memory rescue keeps priority
- *  when a memory is in reach), LT tag, RT finisher, View/Back cycles the element. */
+/** Duo combat bindings. Gamepad: LB counter, LT tag, RT finisher,
+ *  View/Back cycles the element. Mission 6 memory rescue uses R3. */
 const PAD_COUNTER = 4;
 const PAD_TAG = 6;
 const PAD_FINISHER = 7;
@@ -207,7 +207,7 @@ export default function AdventurePlayerController() {
       return;
     }
 
-    // Gamepad LB/L1 explicitly rescues nearby, unlocked Ashblock memories.
+    // Gamepad R3 explicitly rescues nearby, unlocked Ashblock memories.
     // Do not change existing X/Y/B/A combat input assignments.
     if (store.missionId === MISSION6_ID &&
         isGamepadRescueEdge(padPressed(MISSION6_RESCUE_GAMEPAD_BUTTON), !!prevPadButtonsRef.current[MISSION6_RESCUE_GAMEPAD_BUTTON])) {

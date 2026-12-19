@@ -68,7 +68,7 @@ jobs:
             e2e/menu-modes-action-certification.spec.ts \
             e2e/campaign-progression.spec.ts
 
-      - name: Run non-physical full Mission 6 completion certification
+      - name: Run non-physical Mission 6 completion and R3 controller certification
         working-directory: source/apps/web
         env:
           CI: "true"
@@ -76,5 +76,5 @@ jobs:
           pnpm exec playwright test \
             --config=playwright.m6-dev.config.ts \
             e2e/mission6-flow.devtest.ts \
-            --grep 'M6-C real mission UI' \
+            --grep 'M6-C real mission UI|M6-D virtual standard gamepad R3' \
             --workers=1
