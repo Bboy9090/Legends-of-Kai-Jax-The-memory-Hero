@@ -27,6 +27,18 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Validate exact authorized source before any signing job
         env:
           REPOSITORY: ${{ github.repository }}
@@ -90,6 +102,18 @@ jobs:
           test -x "$JAVA_HOME_21_X64/bin/java"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Prepare web and Android
         working-directory: source
@@ -177,6 +201,18 @@ jobs:
           git checkout --detach "${COMMIT_SHA}"
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
           git merge-base --is-ancestor "${COMMIT_SHA}" origin/main
+
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Build web and sync iOS
         working-directory: source

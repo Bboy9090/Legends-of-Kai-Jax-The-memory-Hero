@@ -60,6 +60,18 @@ jobs:
           # Release execution is fail-closed.
           exit "${STATUS}"
 
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Enforce audio source integrity before production work
         working-directory: source
         run: |
@@ -102,6 +114,18 @@ jobs:
           pnpm -C apps/web typecheck
           node apps/web/scripts/validate-registry.mjs
           pnpm -C apps/web build
+
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Audit actual packaged audio and report missing assets
         working-directory: source
@@ -176,6 +200,18 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
 
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Install, build, and sync Android
         working-directory: source
         run: |
@@ -224,6 +260,18 @@ jobs:
           xcodebuild -version
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
+
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Install, build, and sync iOS
         working-directory: source
@@ -310,6 +358,18 @@ jobs:
           cd source
           git checkout --detach "${COMMIT_SHA}"
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
+
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
 
       - name: Build web and sync iOS
         working-directory: source
