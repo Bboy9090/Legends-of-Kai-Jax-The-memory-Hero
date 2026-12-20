@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-export type TouchAction = "attack" | "heavy" | "skill" | "dodge" | "uppercut" | "counter" | "tag" | "element" | "parry" | "pizza" | "finisher";
+type BattleTouchAction = "jump" | "punch" | "kick" | "special" | "ultimate" | "dodge";
+export type TouchAction = BattleTouchAction | "attack" | "heavy" | "skill" | "dodge" | "uppercut" | "counter" | "tag" | "element" | "parry" | "pizza" | "finisher";
 
 interface TouchInputState {
   joystickX: number;

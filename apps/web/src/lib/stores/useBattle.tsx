@@ -173,6 +173,7 @@ export interface BattleState {
   playerDread: number; // match tension/danger
   playerResonance: number; // defensive/parry energy
   
+  battleBanter: { source: 'player' | 'opponent'; type: 'taunt' | 'smirk' | 'encourage'; text: string } | null;
   triggerBanter: (source: 'player' | 'opponent', type: 'taunt' | 'smirk' | 'encourage', situation?: string) => void;
 
   /** Formal duel combat FSM (player posture): FREE | ATTACKING | DODGING | BLOCKING | PARRY_WINDOW | HITSTUN | GUARD_BROKEN */
@@ -384,7 +385,7 @@ export const useBattle = create<BattleState>((set, get) => ({
   playerDread: 0,
   playerResonance: 100,
 
-  playerCombatState: 'FREE',
+  playerCombatState: BattleCombatState.FREE,
   opponentCombatState: 'FREE',
   battleBanter: null,
 
@@ -400,12 +401,13 @@ export const useBattle = create<BattleState>((set, get) => ({
     if (situationLines.length === 0) situationLines = pool;
     
     const text = situationLines[Math.floor(Math.random() * situationLines.length)];
-    set({ battleBanter: { source, type, text } });
+    const line = { source, type, text };
+    set({ battleBanter: line });
     
     // Auto-clear after 2.5s
     setTimeout(() => {
       const current = get().battleBanter;
-      if (current?.text === text) set({ battleBanter: null });
+      if (current === line) set({ battleBanter: null });
     }, 2500);
   },
 
@@ -453,6 +455,7 @@ export const useBattle = create<BattleState>((set, get) => ({
       playerDodgeDirection: 1,
       playerVelocityX: 0,
       playerVelocityY: 0,
+      battleBanter: null,
       playerCombatState: BattleCombatState.FREE,
       playerStamina: BATTLE_STAMINA.max,
       maxPlayerStamina: BATTLE_STAMINA.max,
@@ -511,6 +514,7 @@ export const useBattle = create<BattleState>((set, get) => ({
       damageNumbers: [],
       playerDodgeTimer: 0,
       playerDodgeDirection: 1,
+      battleBanter: null,
       playerCombatState: BattleCombatState.FREE,
       playerStamina: BATTLE_STAMINA.max,
       battleStaminaRegenDelay: 0,
