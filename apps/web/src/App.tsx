@@ -65,7 +65,7 @@ import { useProgression } from "./lib/stores/useProgression";
 import { useAdventure } from "./lib/stores/useAdventure";
 import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
-import { FIGHTERS, getFighterById } from "./lib/characters";
+import { getFighterById } from "./lib/characters";
 import { getStoryMissionById } from "./lib/story_missions";
 import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
@@ -184,7 +184,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
       <div
         ref={containerRef}
         className="relative w-full h-screen"
-        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 10, overflow: 'hidden' }}
+        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10, overflow: 'hidden' }}
       >
         <Canvas
           style={{ width: '100%', height: '100%', display: 'block' }}
@@ -241,7 +241,8 @@ function App() {
   const { phase } = useGame();
   const [qualityRevision, setQualityRevision] = useState(0);
   const QUALITY = useMemo(() => getQualitySettings(), [qualityRevision]);
-  const { gameState, selectedCharacter, activeStoryMissionId } = useRunner();
+  const gameState = useRunner(s => s.gameState);
+  const selectedCharacter = useRunner(s => s.selectedCharacter);
   const battleCanvasActive =
     (phase === "playing" || phase === "ended") && gameState === "playing";
 
@@ -265,28 +266,26 @@ function App() {
       useGame.getState().reset();
     }
   }, [phase, gameState]);
-  const { setPlayerFighter, setOpponentFighter, screenShake } = useBattle();
+  // BattleScene starts its round only after both suspended models resolve.
+  // Selection already supplies both fighter identities. Do not reroll here.
+  const screenShake = useBattle(s => QUALITY.isMobile || QUALITY.isTablet ? 0 : s.screenShake);
+  const backgroundMusic = useAudio(s => s.backgroundMusic);
+  const isMuted = useAudio(s => s.isMuted);
+  const { setBackgroundMusic, setBattleMusic, setHitSound, setSuccessSound } = useAudio.getState();
 
-  // The battle shell is committed before the 3D scene resolves its Suspense
-  // dependencies. Start combat from this committed shell so input/HUD
-  // authority never waits on GLB loading, while still avoiding the old
-  // pre-mount start race from VersusCharacterSelect.
   useEffect(() => {
-    if (!battleCanvasActive) return;
-    const battle = useBattle.getState();
-    if (battle.battlePhase === "preRound") {
-      battle.startBattle();
-    }
-  }, [battleCanvasActive]);
-  const { 
-    setBackgroundMusic, 
-    setBattleMusic, 
-    setHitSound, 
-    setSuccessSound,
-    backgroundMusic,
-    isMuted
-  } = useAudio();
-  
+    const onLoss = (event: Event) => {
+      if (!(event.target instanceof HTMLCanvasElement)) return;
+      event.preventDefault();
+      const mode = useRunner.getState().gameState;
+      if (mode === "playing" && useBattle.getState().battlePhase === "fighting") useBattle.getState().togglePause();
+      if (mode === "adventure" && !useAdventure.getState().isPaused) useAdventure.getState().togglePause();
+      console.warn("[Kai-Jax] graphics context lost", mode);
+    };
+    document.addEventListener("webglcontextlost", onLoss, true);
+    return () => document.removeEventListener("webglcontextlost", onLoss, true);
+  }, []);
+
   useEffect(() => {
     const handleQualityChange = () => setQualityRevision((value) => value + 1);
     window.addEventListener('kai-jax-quality-change', handleQualityChange);
@@ -353,16 +352,6 @@ function App() {
     }
   }, [gameState, backgroundMusic, isMuted]);
 
-  // Set up battle fighters when character is selected
-  useEffect(() => {
-    if (selectedCharacter && phase === 'playing') {
-      setPlayerFighter(selectedCharacter);
-      const opponents = FIGHTERS.map(f => f.id).filter(id => id !== selectedCharacter);
-      const randomOpponent = opponents[Math.floor(Math.random() * opponents.length)] || selectedCharacter;
-      setOpponentFighter(randomOpponent);
-    }
-  }, [selectedCharacter, phase, setPlayerFighter, setOpponentFighter]);
-
   // Handle intro completion
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
@@ -385,7 +374,7 @@ function App() {
     <div 
       style={{ 
         width: '100vw', 
-        height: '100vh', 
+        height: '100dvh',
         position: 'relative', 
         overflow: gameState === 'lore-hub' ? 'auto' : 'hidden',
         background: 'linear-gradient(to bottom, #0a0a1a, #1a0a2e)',
@@ -482,7 +471,7 @@ function App() {
           const fighter = getFighterById(charId);
           return (
             <>
-              <div className="relative w-full h-screen" style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 10 }}>
+              <div className="relative w-full h-screen" style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10 }}>
                 <Canvas
                   style={{ width: '100%', height: '100%', display: 'block' }}
                   shadows={QUALITY.shadowMap.enabled}

@@ -108,7 +108,7 @@ export default function AdventureCharacter({
         <OptimizedBeastModel
           key={resolvedFighterId}
           beast={beast}
-          verifiedModelUrl={verifiedModelUrl}
+          verifiedModelUrl={resolvedFighterId === "kai" ? verifiedModelUrl : undefined}
           isAttacking={isAttacking || duoFinisherTimer > 0}
           isMoving={isMoving || isRunning}
           isRunning={isRunning}
@@ -129,7 +129,7 @@ export default function AdventureCharacter({
       </Suspense>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -posY + 0.02, 0]}>
-        <planeGeometry args={[1.5, 1.5]} />
+        <circleGeometry args={[0.64, 20]} />
         <meshBasicMaterial
           color="#000000"
           transparent

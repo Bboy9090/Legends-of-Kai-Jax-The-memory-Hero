@@ -7,10 +7,9 @@ import { detRand11, type BattleCameraMode } from "../../lib/cameraModes";
 import { useAccessibility } from "../../lib/stores/useAccessibility";
 import { CAMERA_TUNING } from "../../game/tuning/cameraTuning";
 
+import { duelFrame } from "./BattleFraming";
+
 const bt = CAMERA_TUNING.battle;
-const BASE_HEIGHT = bt.baseHeight;
-const BASE_DIST = bt.baseDist;
-const CAM_LERP = bt.camLerp;
 const SHAKE_SEED_BASE = bt.shakeSeedBase;
 
 function resolveBattleCameraMode(s: {
@@ -34,14 +33,8 @@ function resolveBattleCameraMode(s: {
 export default function BattleCamera() {
   const { camera } = useThree();
   const reduceMotion = useAccessibility((s) => s.reduceMotion);
-  const targetRef = useRef(new THREE.Vector3(0, 1.2, 0));
-  const posRef = useRef(new THREE.Vector3(0, BASE_HEIGHT, BASE_DIST));
+  const radius = useRef(0);
   const frameRef = useRef(0);
-  const currentParams = useRef({
-    distMul: 1.04,
-    heightMul: 1.0,
-    targetYOffset: 1.12,
-  });
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -64,76 +57,12 @@ export default function BattleCamera() {
       playerCombatState,
     });
 
-    const dx = opponentX - playerX;
-    const dy = opponentY - playerY;
-    const horizontalSeparation = Math.abs(dx);
-    const fullSeparation = Math.sqrt(dx * dx + dy * dy);
-    const separation = THREE.MathUtils.clamp(fullSeparation, 3, bt.separationMax);
-
-    // Readability-first rule: the midpoint between both fighters is sacred.
-    // Do not lead with velocity or bias toward either fighter; those cinematic
-    // offsets were causing the camera to abandon the playable action.
-    const midX = (playerX + opponentX) * 0.5;
-    const midY = (playerY + opponentY) * 0.5;
-
-    const targetParams = {
-      distMul: 1.06,
-      heightMul: 1.0,
-      targetYOffset: 1.12,
-    };
-
-    // Combat should not zoom *into* the action. Give both silhouettes breathing
-    // room so attacks, dodges, and knockback remain readable.
-    if (mode === "combat") {
-      targetParams.distMul = 0.98;
-      targetParams.heightMul = 0.98;
-      targetParams.targetYOffset = 1.08;
-    } else if (mode === "lockOn") {
-      targetParams.distMul = 1.0;
-      targetParams.heightMul = 0.99;
-      targetParams.targetYOffset = 1.1;
-    }
-
-    const paramK = 1 - Math.exp(-(mode === "exploration" ? 3.5 : 5.0) * delta);
-    currentParams.current.distMul = THREE.MathUtils.lerp(
-      currentParams.current.distMul,
-      targetParams.distMul,
-      paramK,
-    );
-    currentParams.current.heightMul = THREE.MathUtils.lerp(
-      currentParams.current.heightMul,
-      targetParams.heightMul,
-      paramK,
-    );
-    currentParams.current.targetYOffset = THREE.MathUtils.lerp(
-      currentParams.current.targetYOffset,
-      targetParams.targetYOffset,
-      paramK,
-    );
-
-    const { distMul, heightMul, targetYOffset } = currentParams.current;
-
-    // Horizontal spacing drives the majority of zoom-out. Vertical knockback
-    // also contributes so launched fighters remain visible.
-    const dynamicDist =
-      (BASE_DIST + horizontalSeparation * Math.max(0.26, bt.separationDistScale) + Math.abs(dy) * 0.18) *
-      distMul;
-    const dynamicHeight =
-      (BASE_HEIGHT + separation * Math.max(0.1, bt.separationHeightScale)) * heightMul;
-
-    const idealTarget = new THREE.Vector3(midX, midY + targetYOffset, 0);
-    const lookK = 1 - Math.exp(-8 * delta);
-    targetRef.current.lerp(idealTarget, lookK);
-
-    const idealPos = new THREE.Vector3(midX, dynamicHeight, dynamicDist);
-    const posK = 1 - Math.exp(-CAM_LERP * delta);
-    posRef.current.lerp(idealPos, posK);
-
-    // Keep FOV predictable. Wide enough for separation, never so wide that
-    // fighters become tiny, and never punch in during hit-stop.
-    const targetFov = THREE.MathUtils.clamp(44 + separation * 0.32, 44, 52);
-    if ("fov" in camera && typeof camera.fov === "number") {
-      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6 * delta));
+    const frame = duelFrame(playerX, playerY, opponentX, opponentY, state.size.width / Math.max(1, state.size.height));
+    // Expand immediately on knockback or rotation. Ease only the return.
+    radius.current = Math.max(frame.distance,
+      THREE.MathUtils.damp(radius.current, frame.distance, 5, delta));
+    if (camera instanceof THREE.PerspectiveCamera && camera.fov !== frame.fov) {
+      camera.fov = frame.fov;
       camera.updateProjectionMatrix();
     }
 
@@ -151,11 +80,11 @@ export default function BattleCamera() {
     }
 
     camera.position.set(
-      posRef.current.x + shakeX,
-      posRef.current.y + shakeY,
-      posRef.current.z,
+      frame.x + shakeX,
+      frame.y + radius.current * Math.sin(frame.pitch) + shakeY,
+      radius.current * Math.cos(frame.pitch),
     );
-    camera.lookAt(targetRef.current);
+    camera.lookAt(frame.x, frame.y, 0);
   });
 
   return null;

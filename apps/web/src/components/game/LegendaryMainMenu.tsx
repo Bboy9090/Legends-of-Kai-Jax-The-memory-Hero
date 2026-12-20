@@ -258,11 +258,11 @@ const LegendaryMainMenu: React.FC = () => {
         {/* Logo - Top Center with Legendary Effects */}
         <div className="w-full text-left sm:mt-8 lg:mt-10">
           <h1 
-            className="kj-vision-title mb-2 max-w-full text-[clamp(2.15rem,10vw,3.35rem)] leading-[0.92] tracking-[0.06em] sm:text-5xl sm:leading-none sm:tracking-[0.13em] lg:text-7xl"
+            className="kj-vision-title mb-2 max-w-full text-[clamp(1.15rem,5.1vw,2.15rem)] leading-[0.92] tracking-[0.06em] sm:text-5xl sm:leading-none sm:tracking-[0.13em] lg:text-7xl"
           >
             LEGENDS OF KAI-JAX
           </h1>
-          <h2 className="text-transformation mb-3 text-lg tracking-[0.18em] text-white sm:text-2xl lg:text-4xl">
+          <h2 className="font-bold mb-3 text-[clamp(0.85rem,4vw,1.25rem)] tracking-[0.18em] text-white sm:text-2xl lg:text-4xl">
             THE MEMORY HERO
           </h2>
           <div className="mt-3 flex max-w-[680px] items-center gap-2 sm:mt-6 sm:gap-3">

@@ -1,3 +1,4 @@
+import { isTouchDevice } from "../../lib/touchUtils";
 import { Html } from "@react-three/drei";
 import { useBattle } from "../../lib/stores/useBattle";
 import { getFighterById } from "../../lib/characters";
@@ -9,6 +10,7 @@ export default function BattleReadabilityOverlay() {
   const opponentX = useBattle((s) => s.opponentX);
   const phase = useBattle((s) => s.battlePhase);
 
+  if (isTouchDevice() || window.matchMedia("(pointer: coarse)").matches) return null;
   if (phase !== "fighting" && phase !== "transforming") return null;
 
   const player = getFighterById(playerId);

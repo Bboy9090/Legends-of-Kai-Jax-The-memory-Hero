@@ -6,6 +6,7 @@
 
 import { isRiggedClipSet, selectClip, type AttackKind } from '../../../lib/animationClips';
 import { useRef, useMemo, useEffect, useState } from 'react';
+import { rigFit } from './rigPresentation';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
@@ -95,6 +96,7 @@ export default function OptimizedBeastModel({
   scale = 2.5,
 }: OptimizedBeastModelProps) {
   const groupRef = useRef<THREE.Group>(null!);
+  const motionRef = useRef<THREE.Group>(null!);
   const quality = useMemo(() => getQualitySettings(), []);
   const limbsRef = useRef<LimbRefs | null>(null);
   const basesRef = useRef<LimbBaseRotations | null>(null);
@@ -383,23 +385,7 @@ export default function OptimizedBeastModel({
   }, [scene, beast.id, quality.deviceType]);
   const { actions } = useAnimations(authoredAnimations, cloned);
 
-  // Normalize the model to a consistent height and stand it on the ground.
-  // Meshy exports have wildly different native scales, so a fixed scale left
-  // characters oversized/off-camera. This mirrors GLBCharacterModel's sizing.
-  useEffect(() => {
-    const node = cloned;
-    if (!node) return;
-
-    node.updateMatrixWorld(true);
-    const bbox = new THREE.Box3().setFromObject(node);
-    const height = bbox.max.y - bbox.min.y;
-
-    if (height > 0.001 && Number.isFinite(height)) {
-      const s = THREE.MathUtils.clamp(TARGET_HEIGHT / height, 0.01, 100);
-      node.scale.setScalar(s);
-      node.position.y = -bbox.min.y * s; // feet at y=0
-    }
-  }, [scene, beast.id, cloned]);
+  const fit = useMemo(() => rigFit(cloned, TARGET_HEIGHT), [cloned, TARGET_HEIGHT]);
 
   // Discover the actual cloned skeleton once. This gives models without a
   // useful baked clip a real articulated fallback instead of statue sliding.
@@ -571,20 +557,16 @@ export default function OptimizedBeastModel({
     }
 
     if (match && actions[match]) {
-      // Stop all other actions with smooth crossfade.
-      Object.values(actions).forEach(a => {
-        if (a && a !== actions[match]) {
-          a.fadeOut(0.3);
-        }
-      });
-
+      // Do not instantiate every lazy mixer action or reschedule fades on
+      // each velocity change. Only the outgoing clip needs a fade.
       const next = actions[match];
-      if (activeActionRef.current !== next) {
+      next.setEffectiveTimeScale(targetAction === 'walk' || targetAction === 'run' ? locomotionRate : 1);
+      if (activeActionRef.current !== next || startingAttack) {
         const previous = activeActionRef.current;
-        previous?.fadeOut(0.18);
-
+        const blend = playOnce ? 0.065 : 0.14;
+        if (previous !== next) previous?.fadeOut(blend);
+        forceProceduralRef.current = false;
         next.reset();
-        next.setEffectiveTimeScale(targetAction === 'walk' || targetAction === 'run' ? locomotionRate : 1);
         if (playOnce) {
           next.setLoop(THREE.LoopOnce, 1);
           next.clampWhenFinished = true;
@@ -596,7 +578,7 @@ export default function OptimizedBeastModel({
         skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
         authoredActionStartedAtRef.current =
           typeof performance !== 'undefined' ? performance.now() : 0;
-        next.fadeIn(0.18).play();
+        next.fadeIn(blend).play();
         activeActionRef.current = next;
       }
     } else if (activeActionRef.current) {
@@ -606,7 +588,7 @@ export default function OptimizedBeastModel({
       const previous = activeActionRef.current;
       previous.fadeOut(0.12);
       activeActionRef.current = null;
-      window.setTimeout(() => previous.stop(), 140);
+      window.setTimeout(() => { if (activeActionRef.current !== previous) previous.stop(); }, 140);
     }
 
     animationSelectionAttackRef.current = isAttacking;
@@ -626,6 +608,12 @@ export default function OptimizedBeastModel({
     // procedural fallback must not depend on the optional presentation wrapper
     // ref being assigned; the cloned skinned model is the animation authority.
     const visualGroup = groupRef.current;
+    const motion = motionRef.current;
+    if (!motion) return;
+    // Procedural actions must never overwrite imported transforms or fit.
+    motion.scale.setScalar(1);
+    motion.position.set(0, 0, 0);
+    motion.rotation.set(0, 0, 0);
 
     const procedural = proceduralStateRef.current;
     const t = animTime || state.clock.elapsedTime;
@@ -729,7 +717,7 @@ export default function OptimizedBeastModel({
     previousHitAnimRef.current = hitAnim;
 
     if (previousAttackRef.current && !isAttacking) {
-      resetAttackPhase(procedural, cloned, delta);
+      resetAttackPhase(procedural, motion, delta);
       procedural.comboStep = (procedural.comboStep + 1) % 4;
     }
     if (!previousAttackRef.current && isAttacking) {
@@ -739,11 +727,11 @@ export default function OptimizedBeastModel({
 
     // Defensive/mobility states must visibly deform the rendered character,
     // not exist only in the combat store.
-    if (limbsRef.current && basesRef.current && !isAttacking) {
+    if (limbsRef.current && basesRef.current && !isAttacking && (!activeActionRef.current || locomotionState === 'block')) {
       const limbs = limbsRef.current;
       const bases = basesRef.current;
       if (locomotionState === 'dodge') {
-        cloned.rotation.z = THREE.MathUtils.lerp(cloned.rotation.z, -0.45, Math.min(1, delta * 18));
+        motion.rotation.z = THREE.MathUtils.lerp(motion.rotation.z, -0.45, Math.min(1, delta * 18));
         if (limbs.spine) limbs.spine.rotation.z = (bases.spine?.z ?? 0) - 0.3;
       } else if (locomotionState === 'block' || locomotionState === 'parry') {
         const guard = locomotionState === 'parry' ? 1.0 : 0.72;
@@ -761,49 +749,36 @@ export default function OptimizedBeastModel({
     // Hit reaction has visual priority over ordinary locomotion.
     if (hitAnim > 0 || procedural.hitFlash > 0 || locomotionState === 'hitstun') {
       if (locomotionState === 'hitstun' && procedural.hitFlash <= 0) triggerHit(procedural);
-      animateHitReaction(cloned, procedural, delta, t);
+      animateHitReaction(motion, procedural, delta, t);
     }
 
     // Baked clips are preferred, but many roster GLBs do not carry a complete
     // idle/walk/attack set. Drive their real bones procedurally so locomotion
     // and combat still articulate arms, legs, hips and spine.
-    const available = actions ? Object.keys(actions) : [];
-    const authoredAttackPattern =
-      attackType === 'kick' || attackType === 'heavy'
-        ? /kick|heavy/i
-        : attackType === 'uppercut'
-          ? /uppercut|rising|launcher|attack_3/i
-          : attackType === 'special' || attackType === 'skill'
-          ? /special|skill|slash|strike/i
-          : attackType === 'ultimate'
-            ? /ultimate|super|finisher|roar/i
-            : /punch|jab|light|attack/i;
-    const hasStateClip = isAttacking
-      ? available.some(n => authoredAttackPattern.test(n))
-      : isMoving
-        ? (isRunning ? available.some(n => /run|sprint/i.test(n)) : available.some(n => /walk|locomotion/i.test(n)))
-        : available.some(n => /idle|breath|stand/i.test(n));
+    // selectClip already maps e.g. kick -> attack_2 and special -> ability_cast.
+    // A second name regex used to overwrite both authored poses.
+    const hasStateClip = Boolean(activeActionRef.current);
     if ((!hasStateClip || forceProceduralRef.current) && limbsRef.current && basesRef.current) {
       if (isAttacking) {
         if (attackType === 'kick' || attackType === 'heavy') {
-          animateKick(cloned, limbsRef.current, basesRef.current, procedural, delta);
+          animateKick(motion, limbsRef.current, basesRef.current, procedural, delta);
         } else if (attackType === 'special' || attackType === 'skill') {
-          animateSpecial(cloned, limbsRef.current, basesRef.current, procedural, delta);
+          animateSpecial(motion, limbsRef.current, basesRef.current, procedural, delta);
         } else if (attackType === 'ultimate') {
-          animateUltimate(cloned, limbsRef.current, basesRef.current, procedural, delta);
+          animateUltimate(motion, limbsRef.current, basesRef.current, procedural, delta);
         } else {
-          animatePunch(cloned, limbsRef.current, basesRef.current, procedural, delta, t);
+          animatePunch(motion, limbsRef.current, basesRef.current, procedural, delta, t);
         }
       } else if (isMoving) {
-        animateWalk(cloned, limbsRef.current, basesRef.current, procedural, delta * locomotionRate, isRunning);
+        animateWalk(motion, limbsRef.current, basesRef.current, procedural, delta * locomotionRate, isRunning);
       } else {
-        animateIdle(cloned, limbsRef.current, basesRef.current, t, delta);
+        animateIdle(motion, limbsRef.current, basesRef.current, t, delta);
       }
       cloned.updateMatrixWorld(true);
     }
     
     // Emotion intensity adds a subtle breathing pulse around 1.0
-    if (emotionIntensity > 0 && visualGroup) {
+    if (visualGroup) {
       const pulse = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.03 * emotionIntensity;
       visualGroup.scale.setScalar(pulse);
     }
@@ -812,7 +787,11 @@ export default function OptimizedBeastModel({
 
   return (
     <group ref={groupRef} rotation={[0, Math.PI / 2, 0]}>
-      <primitive object={cloned} />
+      <group ref={motionRef}>
+        <group scale={fit.scale} position={[0, fit.lift, 0]}>
+          <primitive object={cloned} />
+        </group>
+      </group>
     </group>
   );
 }

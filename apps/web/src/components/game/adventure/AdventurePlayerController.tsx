@@ -223,7 +223,9 @@ export default function AdventurePlayerController() {
     const targetId = getAutoTarget(p.posX, p.posZ, p.rotY, enemies);
     store.setAutoTargetId(targetId);
 
-    const isRunning = keys["ShiftLeft"] || keys["ShiftRight"] || padPressed(10);
+    const stickRadius = touch.isJoystickActive ? Math.hypot(touch.joystickX, touch.joystickY) : 0;
+    const sprint = keys["ShiftLeft"] || keys["ShiftRight"] || padPressed(10) || stickRadius >= 0.94;
+    const isRunning = sprint && p.stamina >= 15 * delta;
     const moveSpeed = isRunning ? RUN_SPEED : WALK_SPEED;
 
     let inputX = 0;
@@ -237,7 +239,8 @@ export default function AdventurePlayerController() {
     if (touch.isJoystickActive) { inputX += touch.joystickX; inputZ += touch.joystickY; }
 
     const inputLen = Math.sqrt(inputX * inputX + inputZ * inputZ);
-    const hasInput = inputLen > 0.01;
+    const hasInput = inputLen > (touch.isJoystickActive ? 0.12 : 0.01);
+    const throttle = touch.isJoystickActive ? Math.min(1, Math.max(0,(inputLen-.12)/.68)) : 1;
     if (hasInput) { inputX /= inputLen; inputZ /= inputLen; }
 
     let worldX = 0;
@@ -411,8 +414,8 @@ export default function AdventurePlayerController() {
       }
     }
 
-    const targetVx = worldX * moveSpeed;
-    const targetVz = worldZ * moveSpeed;
+    const targetVx = worldX * moveSpeed * throttle;
+    const targetVz = worldZ * moveSpeed * throttle;
     let svx = moveTowards(velSmoothRef.current.x, targetVx, (hasInput ? MOVE_ACCEL : MOVE_DECEL) * delta);
     let svz = moveTowards(velSmoothRef.current.z, targetVz, (hasInput ? MOVE_ACCEL : MOVE_DECEL) * delta);
     if (!hasInput) {
@@ -433,7 +436,7 @@ export default function AdventurePlayerController() {
     } else stoneStepTimer.current = 0;
 
     if (isRunning && hasInput) store.useStamina(15 * delta);
-    if (p.staminaRegenDelay <= 0 && p.combatState === CombatState.FREE) store.regenStamina(STAMINA_CONFIG.regenRate * delta);
+    else if (p.staminaRegenDelay <= 0 && p.combatState === CombatState.FREE) store.regenStamina(STAMINA_CONFIG.regenRate * delta);
 
     if (hasInput) {
       const targetRot = Math.atan2(worldX, worldZ);

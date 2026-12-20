@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {PerspectiveCamera,Vector3} from 'three';
-import {frameDuel} from './mobileFrame';
+import {frameDuel, mobileFocus} from './mobileFrame';
 
 it.each([320/568,390/844,412/915,844/390])('keeps the duo and target within the frustum at %f', aspect=>{
   const camera=new PerspectiveCamera(48,aspect,.1,200);
@@ -27,4 +27,17 @@ it.each([320/568,390/844,412/915,844/390])('keeps the duo and target within the 
   expect(worstX).toBeLessThan(.87);
   expect(lowest).toBeGreaterThan(-.44);
   expect(highest).toBeLessThan(.55);
+});
+
+it("keeps mission spawns and stale target locks from pulling the lens across the street",()=>{
+  const p={posX:-31,posZ:24,rotY:0};
+  const distant={posX:0,posZ:0};
+  const near={posX:-29,posZ:26};
+  expect(mobileFocus(p,distant,distant)).toBeUndefined();
+  expect(mobileFocus(p,distant,near)).toBe(near);
+  const view=frameDuel(p,true,mobileFocus(p,distant,distant),390/844,null,1/60);
+  expect(view.distance).toBeLessThan(12);
+  const next=frameDuel({...p,posX:31},true,undefined,390/844,view,1/60);
+  expect(next.distance).toBeLessThan(13);
+  expect(next.x).toBeGreaterThan(30);
 });

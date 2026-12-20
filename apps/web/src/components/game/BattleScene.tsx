@@ -23,7 +23,12 @@ import GodInvocation from "./graphics/SabertoothGods";
 import { useAccessibility } from "../../lib/stores/useAccessibility";
 
 /* eslint-disable react/no-unknown-property */
+import { getQualitySettings } from "../../lib/threejs/PerformanceOptimizer";
+import { floorY } from "./BattleFraming";
+import { useMemo } from "react";
+
 export default function BattleScene() {
+  const compact = useMemo(() => getQualitySettings().deviceType !== "desktop", []);
   const {
     updateRoundTimer,
     battlePhase,
@@ -86,7 +91,8 @@ export default function BattleScene() {
       const comboIntensity = Math.min(1, (comboCount + (maxCombo > 0 ? maxCombo * 0.2 : 0)) / 8);
       const healthIntensity = 1 - Math.min(playerHealth, opponentHealth) / maxHealth;
       const intensity = comboIntensity * 0.6 + healthIntensity * 0.4;
-      useAudio.getState().setBattleIntensity(intensity);
+      const audio = useAudio.getState();
+      if (audio.battleIntensity !== intensity) audio.setBattleIntensity(intensity);
     }
   });
 
@@ -96,18 +102,25 @@ export default function BattleScene() {
       <BattleCamera />
       <BattleReadabilityOverlay />
 
+      {compact ? <>
+        <hemisphereLight args={["#fff4ee", "#8196bc", 1.8]} />
+        <directionalLight position={[4, 7, 5]} intensity={1.55} />
+      </> : <>
       <LegendaryLightingRig />
       <SceneEnvironment mode="night" environmentIntensity={0.45} />
       <CinematicPostFX grade={grade} accent={accent} punch={punch} center={[0.5, 0.44]} />
+      </>}
 
       <color attach="background" args={[bgColor]} />
 
-      <RagingCityEnvironment reduceMotion={reduceMotion} />
-      <BattleArena />
+      {!compact && <RagingCityEnvironment reduceMotion={reduceMotion} />}
+      <BattleArena compact={compact} />
       {/* First Sabertooth Gods: special = elemental invocation, ultimate = fusion ignition */}
       <GodInvocation reduceMotion={reduceMotion} />
-      <BattlePlayer />
-      <Opponent />
+      <group position={[0, -floorY, 0]}>
+        <BattlePlayer />
+        <Opponent />
+      </group>
       <PlayerController />
       <OpponentAI />
       <ParticleManager />
@@ -115,7 +128,7 @@ export default function BattleScene() {
       <EffectManager />
       <CameraEffects />
 
-      <fog attach="fog" args={[fogColor, 18, 55]} />
+      <fog attach="fog" args={[fogColor, 74, 105]} />
     </>
   );
 }

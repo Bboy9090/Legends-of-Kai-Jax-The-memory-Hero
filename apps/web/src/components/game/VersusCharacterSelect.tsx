@@ -1,8 +1,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
+import { getModelConfig } from "../../assets/modelRegistry";
 import SceneEnvironment from "./graphics/SceneEnvironment";
 import GLBCharacterModel from "./models/GLBCharacterModel";
 import { LegendaryLightingRig } from "./graphics/LegendaryGraphicsSystem";
@@ -131,6 +132,12 @@ function FighterCard({
   );
 }
 
+function PreviewReady({ path, onReady }: { path: string; onReady: (path: string) => void }) {
+  useGLTF(path);
+  useEffect(() => { onReady(path); }, [path, onReady]);
+  return null;
+}
+
 export default function VersusCharacterSelect() {
   const start = useGame((s) => s.start);
   const resetPhase = useGame((s) => s.reset);
@@ -162,6 +169,9 @@ export default function VersusCharacterSelect() {
   const selectedPlayable = Boolean(selectedEntry?.defaultUnlocked && selectedProfile);
   const selectedCombatId = selectedEntry ? resolveCombatId(selectedEntry.id) : "";
 
+  const previewPath = getModelConfig(selectedCombatId)?.path;
+  const [readyPath, setReadyPath] = useState("");
+  const compact = !getQualitySettings().postProcessing;
   const selectedVariantId = selectedCombatId
     ? variantByFighter[selectedCombatId] ?? getDefaultVariant(selectedCombatId)?.id ?? ""
     : "";
@@ -285,28 +295,37 @@ export default function VersusCharacterSelect() {
         <section className="kj-vision-panel flex-1 flex flex-col min-h-[38vh] lg:min-h-0">
           <div className="flex-1 overflow-hidden border relative" style={{ borderColor: `${accent}66`, boxShadow: `0 0 40px ${accent}22` }} aria-live="polite">
             {selectedProfile ? (
+              <>
+              {previewPath && previewPath !== readyPath && <div role="status" className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-[#0b0b12] text-amber-100">Loading {selectedEntry?.displayName}…</div>}
               <Canvas
                 style={{ pointerEvents: "auto" }}
-                shadows
+                shadows={!compact}
+                dpr={compact ? 0.85 : getQualitySettings().pixelRatio}
                 camera={{ position: [0, 1.4, 7.6], fov: 42 }}
                 onCreated={({ gl }) => {
                   const q = getQualitySettings();
-                  gl.setPixelRatio(q.pixelRatio);
+                  gl.setPixelRatio(compact ? 0.85 : q.pixelRatio);
                   gl.outputColorSpace = THREE.SRGBColorSpace;
                   gl.toneMapping = THREE.ACESFilmicToneMapping;
                   gl.toneMappingExposure = 1.2;
-                  gl.shadowMap.enabled = true;
+                  gl.shadowMap.enabled = !compact;
                   gl.shadowMap.type = q.shadowMap.type as THREE.ShadowMapType;
                 }}
                 gl={{ antialias: getQualitySettings().antialias, powerPreference: "high-performance" }}
               >
                 <color attach="background" args={["#0b0b12"]} />
+                {compact ? <>
+                  <hemisphereLight args={["#fff9ee", "#93a6cb", 1.8]} />
+                  <directionalLight position={[3, 5, 5]} intensity={2} />
+                </> : <>
                 <LegendaryLightingRig />
                 <SceneEnvironment mode="sunset" />
                 <CinematicPostFX profile="portrait" grade={getGrade(selectedEntry?.id ?? "")} accent={accent} punch={selectedEntry?.id === "kai-jax" ? 0.35 : 0.18} center={[0.5, 0.44]} />
+                </>}
                 <Suspense fallback={null}>
+                  {previewPath && <PreviewReady path={previewPath} onReady={setReadyPath} />}
                   <group position={[0, -1, 0]}>
-                    <GLBCharacterModel fighterId={selectedCombatId} accentColor={accent} emotionIntensity={0.5} />
+                    <GLBCharacterModel key={selectedCombatId} fighterId={selectedCombatId} accentColor={accent} emotionIntensity={0.5} />
                   </group>
                   <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.7, 0]} receiveShadow>
                     <planeGeometry args={[10, 10]} />
@@ -314,7 +333,7 @@ export default function VersusCharacterSelect() {
                   </mesh>
                   <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 2} autoRotate autoRotateSpeed={2} />
                 </Suspense>
-              </Canvas>
+              </Canvas></>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center p-8 text-center bg-slate-950/70">
                 <div>

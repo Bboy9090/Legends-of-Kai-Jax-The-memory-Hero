@@ -29,7 +29,7 @@ function makeSignTexture(text: string, foreground: string, background = '#120a0b
   return texture;
 }
 
-export default function BattleArena() {
+export default function BattleArena({ compact = false }: { compact?: boolean } = {}) {
   const streetTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -37,9 +37,9 @@ export default function BattleArena() {
     const ctx = canvas.getContext('2d')!;
 
     const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, '#11141c');
-    g.addColorStop(0.55, '#090a10');
-    g.addColorStop(1, '#05060a');
+    g.addColorStop(0, '#445573');
+    g.addColorStop(0.55, '#303c53');
+    g.addColorStop(1, '#1b2438');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -62,7 +62,7 @@ export default function BattleArena() {
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(1.2, 1.1);
+    texture.repeat.set(3.2, 4.1);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   }, []);
@@ -85,10 +85,10 @@ export default function BattleArena() {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[28, 18]} />
+        <planeGeometry args={[56, 46]} />
         <meshStandardMaterial
-          color="#111319"
-          roughness={0.28}
+          color="#e2e6ff"
+          roughness={0.8}
           metalness={0.34}
           map={streetTexture}
           envMapIntensity={0.75}
@@ -173,7 +173,7 @@ export default function BattleArena() {
             <boxGeometry args={[0.55, 0.85, 0.55]} />
             <meshBasicMaterial color={color as string} transparent opacity={0.8} />
           </mesh>
-          <pointLight position={[0, y as number, 0.2]} intensity={2.2} color={color as string} distance={9} />
+          {!compact && <pointLight position={[0, y as number, 0.2]} intensity={2.2} color={color as string} distance={9} />}
         </group>
       ))}
 
@@ -185,11 +185,13 @@ export default function BattleArena() {
         </mesh>
       ))}
 
+      {!compact && <>
       <WorldMeshBackdrop biome="urban" arenaId="bronx_streets" scale={0.72} position={[0, -0.02, -4]} />
       <Sparkles count={58} scale={[28, 12, 20]} size={1.4} speed={0.12} color="#b781ff" opacity={0.16} />
       <pointLight position={[0, 5, 3]} intensity={1.1} color="#f1c67c" distance={18} />
       <pointLight position={[0, 7, -9]} intensity={1.35} color="#9d4edd" distance={24} />
       <pointLight position={[8, 4, -2]} intensity={0.8} color="#55b7ff" distance={14} />
+      </>}
     </group>
   );
 }

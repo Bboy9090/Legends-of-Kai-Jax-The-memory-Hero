@@ -46,12 +46,27 @@ function NorthSkyline() {
         block(x+c-1,h-.65-r*.65,z+1.52,.61,.23,.04,(r+c+i)%3?"#73bbdf":"#ffbc78");
       }
     }
+    // Water tanks, rooftop antennae and storefronts, batched with the skyline.
+    for(let i=0;i<7;i++){
+      const x=(3*i-10)*4.4, z=-36, y=5+((i*21)%11)*.82;
+      block(x,y+1,z,1.9,1.9,1.9,"#714953");
+      block(x,y+2,z,2.1,.17,2.1,"#bcc2c4");
+      block(x+1.4,y+1.8,z,.07,3.6,.07,"#7899b0");
+      block(x+1.4,y+3.65,z,.14,.14,.14,"#ff886a");
+    }
+    for(let i=-7;i<=7;i++){
+      const x=i*4.4, z=-34.40;
+      block(x,1.35,z,3.95,2.7,.12,"#101e34");
+      block(x,2.7,z+.15,4,.16,.45,i%2?"#f78e54":"#49bacc");
+      block(x-.75,1.35,z+.09,1.9,1.42,.05,i%3?"#365c71":"#815858");
+      block(x+1.1,1,z+.09,1.15,2,.05,"#2e465c");
+    }
     row.count=count;
     row.instanceMatrix.needsUpdate=true;
     if(row.instanceColor)row.instanceColor.needsUpdate=true;
     row.computeBoundingSphere();
   },[]);
-  return <instancedMesh ref={mesh} args={[undefined,undefined,420]}>
+  return <instancedMesh ref={mesh} args={[undefined,undefined,520]}>
     <boxGeometry/><meshBasicMaterial fog={false}/>
   </instancedMesh>;
 }
@@ -74,6 +89,22 @@ function StreetSurface(){
       for(let i=0;i<512;i+=64)ctx.fillRect(x+8,i,6,22);
     }
     ctx.fillStyle="#c4b57b";ctx.fillRect(254,28,4,74);ctx.fillRect(254,284,4,74);
+    // Bake pavement wear, drains and crosswalks into the existing tile.
+    for(let i=0;i<6000;i++){
+      ctx.fillStyle=i%2?"#080f2033":"#d2e3f51a";
+      ctx.fillRect((i*117.7)%512,(i*37.1+i*i*.003)%512,1+i%3,1);
+    }
+    for(const x of [14,478]){
+      for(let y=24;y<512;y+=128){
+        ctx.fillStyle="#121f30"; ctx.fillRect(x,y,20,36);
+        ctx.fillStyle="#536980";
+        for(let dy=3;dy<36;dy+=5)ctx.fillRect(x+2,y+dy,16,2);
+      }
+    }
+    ctx.fillStyle="#ccd9dd56";
+    for(let x=78;x<438;x+=36)ctx.fillRect(x,222,21,45);
+    ctx.fillRect(72,207,366,4);
+    ctx.fillRect(72,276,366,4);
     const map=new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     map.wrapS=map.wrapT=THREE.RepeatWrapping;
@@ -116,7 +147,7 @@ function ArenaGround({ config }: { config: ArenaConfig }) {
             </mesh>
           ))}
           {[-29, 29].map((x, i) => (
-            <mesh key={`curb-${i}`} position={[x, 0.12, 0]}>
+            <mesh key={`curb-${i}`} position={[compact ? Math.sign(x)*35.5 : x, 0.12, 0]}>
               <boxGeometry args={[2.4, 0.24, 70]} />
               {compact ? <meshBasicMaterial color="#52627a" /> : <meshStandardMaterial color="#171922" roughness={0.52} metalness={0.58} />}
             </mesh>
@@ -255,7 +286,7 @@ function ArenaEnvironment({ config }: { config: ArenaConfig }) {
             { x: -33, z: 24, w: 14, h: 20, d: 13, c: "#101722" },
             { x: 33, z: 24, w: 12, h: 23, d: 14, c: "#171116" },
           ].map((b, i) => (
-            <group key={`bldg-${i}`} position={[b.x, b.h / 2, b.z]}>
+            <group key={`bldg-${i}`} position={[compact ? Math.sign(b.x)*45 : b.x, b.h / 2, b.z]}>
               <mesh castShadow receiveShadow>
                 <boxGeometry args={[b.w, b.h, b.d]} />
                 {compact ? <meshBasicMaterial color={i%2 ? "#344769" : "#493553"} /> : <meshStandardMaterial color={b.c} roughness={0.8} />}
@@ -530,6 +561,9 @@ export default function AdventureArena({ ashblockAssets }: { ashblockAssets?: As
   const trainingSession = useMissions((s) => s.active?.id === "training");
   const isStoryMode = useRunner(s => s.gameState === "story-mode");
   const arena = getArenaConfig(arenaId) || ARENA_REGISTRY[0];
+  // The urban GLB extends to z=+49.7. Keep its nearest face behind
+  // the playable ±32 street and trailing partner on a fixed +Z camera.
+  const mobileStreet = getQualitySettings().deviceType !== "desktop" && arena.biome === "urban";
 
   return (
     <>
@@ -538,7 +572,7 @@ export default function AdventureArena({ ashblockAssets }: { ashblockAssets?: As
       {getQualitySettings().deviceType !== "desktop" && arena.biome === "urban" &&
         <NorthSkyline />}
       <ArenaEnvironment config={arena} />
-      <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, 0]}
+      <WorldMeshBackdrop biome={arena.biome} arenaId={arena.id} scale={1} position={[0, -0.02, mobileStreet ? -86 : 0]}
         verifiedModelUrl={ashblockAssets && verifiedAshblockUrl(ashblockAssets, "/models/worlds/urban_ashblock.glb")} />
       <AdventureCharacter verifiedModelUrl={ashblockAssets && verifiedAshblockUrl(ashblockAssets, "/models/characters/kai_master.glb")} />
       <DuoPartnerCharacter />
