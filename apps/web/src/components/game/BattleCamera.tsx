@@ -36,15 +36,18 @@ export default function BattleCamera() {
   const radius = useRef(0);
   const frameRef = useRef(0);
 
+  // Follow the same committed React snapshot as the two rendered groups.
+  // The simulation can advance before the meshes commit during a long frame.
+  const playerX = useBattle(s => s.playerX);
+  const playerY = useBattle(s => s.playerY);
+  const opponentX = useBattle(s => s.opponentX);
+  const opponentY = useBattle(s => s.opponentY);
+
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     frameRef.current += 1;
     const b = useBattle.getState();
     const {
-      playerX,
-      playerY,
-      opponentX,
-      opponentY,
       screenShake,
       playerAttacking,
       opponentAttacking,
@@ -57,11 +60,15 @@ export default function BattleCamera() {
       playerCombatState,
     });
 
-    const frame = duelFrame(playerX, playerY, opponentX, opponentY, state.size.width / Math.max(1, state.size.height));
+    const aspect = state.size.width / Math.max(1, state.size.height);
+    if (aspect <= 0) return;
+    const frame = duelFrame(playerX, playerY, opponentX, opponentY, aspect);
+    const midX = frame.x;
     // Expand immediately on knockback or rotation. Ease only the return.
     radius.current = Math.max(frame.distance,
       THREE.MathUtils.damp(radius.current, frame.distance, 5, delta));
-    if (camera instanceof THREE.PerspectiveCamera && camera.fov !== frame.fov) {
+    if (camera instanceof THREE.PerspectiveCamera && (camera.fov !== frame.fov || camera.aspect !== aspect)) {
+      camera.aspect = aspect;
       camera.fov = frame.fov;
       camera.updateProjectionMatrix();
     }
@@ -80,11 +87,11 @@ export default function BattleCamera() {
     }
 
     camera.position.set(
-      frame.x + shakeX,
+      midX + shakeX,
       frame.y + radius.current * Math.sin(frame.pitch) + shakeY,
       radius.current * Math.cos(frame.pitch),
     );
-    camera.lookAt(frame.x, frame.y, 0);
+    camera.lookAt(midX, frame.y, 0);
   });
 
   return null;
