@@ -195,7 +195,9 @@ test("M6-D virtual standard gamepad R3 rescues unlocked memory through the live 
   await expect.poll(async () => page.evaluate(async () => {
     const { useAdventure } = await import("/src/lib/stores/useAdventure.ts");
     return useAdventure.getState().objectives.memoryRescues.filter(node => node.rescued).length;
-  })).toBe(0);
+    // On hosted runners a single evaluate can take more than the default 5s while the
+    // mission scene is busy; the poll then times out without ever reading a value.
+  }), { timeout: 30000 }).toBe(0);
   await page.waitForTimeout(600);
   // Standard Gamepad button 11 is right-stick click; button 4 is LB/L1 counter.
   await page.evaluate(() => {
