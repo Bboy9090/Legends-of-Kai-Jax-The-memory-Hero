@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import '../../styles/bronx_grit.css';
 import '../../styles/legendary-effects.css';
+import { CanonFigure, CanonStormSky } from './canon/CanonArt';
 import { useRunner } from '../../lib/stores/useRunner';
+import { useAdventure } from '../../lib/stores/useAdventure';
 import { ALL_STORY_MISSIONS } from '../../lib/story_missions';
 
 
@@ -53,18 +55,19 @@ const LegendaryMainMenu: React.FC = () => {
   }
 
 
+  const profile = profiles[activeProfileIndex];
+  const hasProgress =
+    profile.completedStoryMissionIds.length > 0 ||
+    profile.campaignCompletedNodes.length > 0 ||
+    profile.totalScore > 0;
+
   // Required Main Menu items
   const menuItems: MenuItem[] = [
     {
       id: 'continue',
       label: 'CONTINUE',
-      sublabel: 'Resume last saga save',
+      sublabel: hasProgress ? 'Open the campaign map' : 'Open the story hub',
       action: () => {
-        const profile = profiles[activeProfileIndex];
-        const hasProgress =
-          profile.completedStoryMissionIds.length > 0 ||
-          profile.campaignCompletedNodes.length > 0 ||
-          profile.totalScore > 0;
         setGameState(hasProgress ? 'campaign-map' : 'story-hub');
       },
       legendary: true
@@ -78,7 +81,7 @@ const LegendaryMainMenu: React.FC = () => {
     {
       id: 'missions',
       label: 'MISSIONS',
-      sublabel: 'Browse the canonical campaign',
+      sublabel: 'Browse the legacy 15-mission adventure',
       action: () => setGameState('campaign-map')
     },
     {
@@ -86,6 +89,8 @@ const LegendaryMainMenu: React.FC = () => {
       label: 'TRAINING',
       sublabel: 'Practice moves & combos',
       action: () => {
+        const characterId = useRunner.getState().selectedCharacter || 'kai-jax';
+        useAdventure.getState().initAdventure(characterId, null, 'open-world');
         setTrainingSession(true);
         setGameState('adventure');
       }
@@ -219,14 +224,12 @@ const LegendaryMainMenu: React.FC = () => {
       
       {!compactMenu && (
         <div className="pointer-events-none absolute inset-y-0 right-0 z-[2] w-[58%] overflow-hidden" aria-hidden="true">
-          <img
-            src="/images/lore/hero-kaijax.png"
-            alt=""
-            className="absolute bottom-[-8%] right-[3%] h-[100%] w-[74%] object-cover object-[center_28%] opacity-88 mix-blend-screen [mask-image:linear-gradient(to_left,black_58%,transparent_100%)]"
-            decoding="async"
-          />
+          {/* Kai and Jax overlooking Raging City (back views), distant lightning over the skyline. */}
+          <CanonStormSky />
+          <CanonFigure id="kai" view="back" embers className="absolute bottom-[3%] right-[33%] h-[70%]" />
+          <CanonFigure id="jax" view="back" embers className="absolute bottom-[3%] right-[12%] h-[68%]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_42%,rgba(157,78,221,.16),transparent_28%),linear-gradient(90deg,rgba(2,3,7,.92),rgba(2,3,7,.08)_50%,rgba(2,3,7,.3))]" />
-          <div className="kj-vision-panel absolute bottom-[8%] right-[4%] w-[min(360px,32vw)] p-4 text-left">
+          <div className="kj-vision-panel absolute right-[4%] top-[9%] w-[min(360px,32vw)] p-4 text-left">
             <div className="text-[9px] uppercase tracking-[0.28em] text-[#a58a61]">Chapter I · Ashblock Heights</div>
             <div className="mt-2 text-base uppercase tracking-[0.12em] text-[#efe3cc]">The City Bites Back</div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-purple-300/80">Current Form · Kai-Jax</div>
@@ -239,17 +242,27 @@ const LegendaryMainMenu: React.FC = () => {
         </div>
       )}
 
+      {compactMenu && (
+        /* Phones/tablets: the menu list fills the screen, so the brothers sit behind it as a dimmed,
+           fixed backdrop (never above the buttons; menu panels keep their own backgrounds). */
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[1] h-[56%] overflow-hidden opacity-45" aria-hidden="true" data-testid="menu-portrait-hero-stage">
+          <CanonFigure id="kai" view="back" aura={false} className="absolute bottom-0 right-[30%] h-[92%] max-w-[46%]" />
+          <CanonFigure id="jax" view="back" aura={false} className="absolute bottom-0 right-[2%] h-[90%] max-w-[44%]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,8,.65),rgba(3,4,8,.1)_40%,rgba(3,4,8,.35))]" />
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="relative z-10 flex min-h-full w-full max-w-[760px] flex-col items-start gap-4 px-4 pb-6 pt-2 sm:h-full sm:justify-between sm:p-8 lg:w-[46%] lg:min-w-[650px] lg:p-12">
         
         {/* Logo - Top Center with Legendary Effects */}
         <div className="w-full text-left sm:mt-8 lg:mt-10">
           <h1 
-            className="kj-vision-title mb-2 max-w-full text-[clamp(2.15rem,10vw,3.35rem)] leading-[0.92] tracking-[0.06em] sm:text-5xl sm:leading-none sm:tracking-[0.13em] lg:text-7xl"
+            className="kj-vision-title mb-2 max-w-full text-[clamp(1.15rem,5.1vw,2.15rem)] leading-[0.92] tracking-[0.06em] sm:text-5xl sm:leading-none sm:tracking-[0.13em] lg:text-7xl"
           >
             LEGENDS OF KAI-JAX
           </h1>
-          <h2 className="text-transformation mb-3 text-lg tracking-[0.18em] text-white sm:text-2xl lg:text-4xl">
+          <h2 className="font-bold mb-3 text-[clamp(0.85rem,4vw,1.25rem)] tracking-[0.18em] text-white sm:text-2xl lg:text-4xl">
             THE MEMORY HERO
           </h2>
           <div className="mt-3 flex max-w-[680px] items-center gap-2 sm:mt-6 sm:gap-3">

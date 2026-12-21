@@ -48,11 +48,14 @@ const DESIGN_BY_ID: Record<string, CharacterDesign> = {
     features: ["three_memory_tails", "neon_webbing"],
   },
   borax: {
-    id: "borax" as any,
+    id: "borax",
     name: "BORAX",
-    primaryColor: "#d4af37",
-    accentColor: "#ffffff",
-    features: ["golden_armor", "lion_physique"],
+    title: "The Returning Fang",
+    primaryColor: "#20273c",
+    accentColor: "#d4a64a",
+    secondaryColor: "#d9d9d9",
+    features: ["sabertooth_lion", "silver_storm_mane", "ivory_fangs", "dark_robes", "gold_trim", "single_lion_tail"],
+    portraitPath: "/images/canon/portraits/borax.webp",
   },
   boryn: {
     id: "boryn" as any,

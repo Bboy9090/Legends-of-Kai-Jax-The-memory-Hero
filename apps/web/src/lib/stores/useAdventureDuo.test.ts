@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DUO_TUNING } from "../../game/combat/duoCombat";
 import { useAdventure, type AdventureEnemy } from "./useAdventure";
 import { useDuoCombat } from "./useDuoCombat";
 
@@ -88,6 +89,26 @@ describe("Adventure Duo runtime", () => {
     expect(useAdventure.getState().duoMeter).toBe(35);
   });
 
+  it.each([0.1, 0.9])("pizza rolls only on a live pickup (%s)", roll => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(roll);
+    try {
+      useAdventure.setState(s=>({player:{...s.player,health:90,stamina:20},nearbyPizzaId:"test",isPaused:true}));
+      const pick=()=>useAdventure.getState().collectPizzaSlice("test");
+      expect(pick()).toBe(false);
+      expect(random).not.toHaveBeenCalled();
+      useAdventure.setState({isPaused:false});
+      expect(pick()).toBe(true);
+      const {player,duoBanter}=useAdventure.getState();
+      expect(player.health).toBe(100);
+      expect(player.stamina).toBe(roll<0.5?60:20);
+      expect(player.invulnTimer).toBe(roll<0.5?0:3);
+      expect(duoBanter).toContain(roll<0.5?"+40 SP":"3s shield");
+      random.mockClear();
+      expect(pick()).toBe(false);
+      expect(random).not.toHaveBeenCalled();
+    } finally {random.mockRestore();}
+  });
+
   it("refuses a pizza that is not the current nearby pickup", () => {
     expect(useAdventure.getState().collectPizzaSlice("not-nearby")).toBe(false);
     expect(useAdventure.getState().player.health).toBe(100);
@@ -132,7 +153,10 @@ describe("Adventure Duo runtime", () => {
     expect(useAdventure.getState().executeDuoFinisher("fang-01")).toBe(true);
     const state = useAdventure.getState();
     expect(state.duoMeter).toBe(0);
-    expect(state.enemies[0].health).toBeCloseTo(100 - 42 * 1.25, 5);
+    expect(state.enemies[0].health).toBe(100 - DUO_TUNING.finisherDamage);
+    expect(state.enemies[0].aiState).toBe("stun");
+    expect(state.enemies[0].stunTimer).toBeGreaterThanOrEqual(1.2);
+    expect(state.player.invulnTimer).toBeGreaterThanOrEqual(DUO_TUNING.finisherInvulnSec);
     expect(state.duoFinisherTargetId).toBe("fang-01");
     expect(state.duoFinisherTimer).toBeGreaterThan(0.9 - 0.01);
   });

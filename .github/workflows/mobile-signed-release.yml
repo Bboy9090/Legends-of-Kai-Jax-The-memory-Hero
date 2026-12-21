@@ -21,8 +21,50 @@ permissions:
   contents: write
 
 jobs:
+  release-authority:
+    name: Verify current main and approved canonical character assets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Validate exact authorized source before any signing job
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ inputs.source_sha }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$WORKFLOW_REF" = "refs/heads/main"
+          test "$COMMIT_SHA" = "$WORKFLOW_SHA"
+          git clone --no-checkout "https://github.com/${REPOSITORY}.git" source
+          cd source
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$COMMIT_SHA"
+          git checkout --detach "$COMMIT_SHA"
+          test "$(git rev-parse HEAD)" = "$COMMIT_SHA"
+          node --test apps/web/scripts/validate-core-character-assets.test.mjs apps/web/scripts/verify-mobile-release-workflows.test.mjs
+          # Exit 2 (pending) is deliberately a failure here, as is any invalid evidence.
+          node apps/web/scripts/validate-core-character-assets.mjs
+          node --test apps/web/scripts/validate-audio-assets.test.mjs
+          node apps/web/scripts/validate-audio-assets.mjs
+
   android-signed-aab:
-    if: ${{ inputs.platform == 'both' || inputs.platform == 'android' }}
+    needs: release-authority
+    if: ${{ needs.release-authority.result == 'success' && (inputs.platform == 'both' || inputs.platform == 'android') }}
     name: Android signed Play AAB
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -61,6 +103,18 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
 
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Prepare web and Android
         working-directory: source
         run: |
@@ -68,6 +122,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
+          node apps/web/scripts/validate-audio-assets.mjs --packaged
           cd apps/web
           pnpm cap:sync:android
 
@@ -97,21 +152,25 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ inputs.source_sha }}
         run: |
+          set -euo pipefail
           AAB="app/build/outputs/bundle/release/app-release.aab"
           SHORT_SHA="${COMMIT_SHA:0:12}"
-          TAG="android-rc-${SHORT_SHA}"
+          TAG="android-rc-${SHORT_SHA}-r${GITHUB_RUN_ID}-a${GITHUB_RUN_ATTEMPT}"
           cp "$AAB" "Legends-of-Kai-Jax-1.0.0-build1-${SHORT_SHA}.aab"
           if ! gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG"               --repo "$REPOSITORY"               --target "$COMMIT_SHA"               --title "Android RC 1.0.0 build 1 (${SHORT_SHA})"               --notes "Signed Google Play release candidate for exact commit ${COMMIT_SHA}."               --draft
+            gh release create "$TAG"               --repo "$REPOSITORY"               --target "$COMMIT_SHA"               --title "Android RC 1.0.0 build 1 (${SHORT_SHA})"               --notes "Signed Google Play candidate for exact commit ${COMMIT_SHA}; independent hardware and store qualification not established."               --draft --prerelease
           fi
-          gh release upload "$TAG"             "Legends-of-Kai-Jax-1.0.0-build1-${SHORT_SHA}.aab"             --repo "$REPOSITORY"             --clobber
+          gh release view "$TAG" --repo "$REPOSITORY" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg sha "$COMMIT_SHA" '.isDraft and .isPrerelease and .targetCommitish == $sha' >/dev/null
+          gh release upload "$TAG" "Legends-of-Kai-Jax-1.0.0-build1-${SHORT_SHA}.aab" --repo "$REPOSITORY"
 
       - name: Remove temporary keystore
         if: always()
         run: rm -f source/apps/web/android/release-upload.jks
 
   ios-signed-ipa:
-    if: ${{ inputs.platform == 'both' || inputs.platform == 'ios' }}
+    needs: release-authority
+    if: ${{ needs.release-authority.result == 'success' && (inputs.platform == 'both' || inputs.platform == 'ios') }}
     name: iOS signed App Store IPA
     runs-on: macos-latest
     timeout-minutes: 55
@@ -143,6 +202,18 @@ jobs:
           test "$(git rev-parse HEAD)" = "${COMMIT_SHA}"
           git merge-base --is-ancestor "${COMMIT_SHA}" origin/main
 
+      - name: Install audio decoder for asset integrity checks
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            else
+              brew install ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Build web and sync iOS
         working-directory: source
         run: |
@@ -150,6 +221,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --filter ./apps/web... --frozen-lockfile
           pnpm -C apps/web build
+          node apps/web/scripts/validate-audio-assets.mjs --packaged
           cd apps/web
           pnpm cap:sync:ios
 
@@ -257,16 +329,19 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ inputs.source_sha }}
         run: |
+          set -euo pipefail
           IPA="$(find build/export -maxdepth 1 -name '*.ipa' -print -quit)"
           test -n "$IPA"
           SHORT_SHA="${COMMIT_SHA:0:12}"
-          TAG="ios-rc-${SHORT_SHA}"
+          TAG="ios-rc-${SHORT_SHA}-r${GITHUB_RUN_ID}-a${GITHUB_RUN_ATTEMPT}"
           OUTPUT="Legends-of-Kai-Jax-1.0.0-build1-${SHORT_SHA}.ipa"
           cp "$IPA" "$OUTPUT"
           if ! gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG"               --repo "$REPOSITORY"               --target "$COMMIT_SHA"               --title "iOS RC 1.0.0 build 1 (${SHORT_SHA})"               --notes "Signed App Store release candidate for exact commit ${COMMIT_SHA}."               --draft
+            gh release create "$TAG"               --repo "$REPOSITORY"               --target "$COMMIT_SHA"               --title "iOS RC 1.0.0 build 1 (${SHORT_SHA})"               --notes "Signed App Store candidate for exact commit ${COMMIT_SHA}; independent hardware and store qualification not established."               --draft --prerelease
           fi
-          gh release upload "$TAG" "$OUTPUT" --repo "$REPOSITORY" --clobber
+          gh release view "$TAG" --repo "$REPOSITORY" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg sha "$COMMIT_SHA" '.isDraft and .isPrerelease and .targetCommitish == $sha' >/dev/null
+          gh release upload "$TAG" "$OUTPUT" --repo "$REPOSITORY"
 
       - name: Remove temporary signing material
         if: always()

@@ -9,6 +9,9 @@ import { LegendaryLightingRig } from "./graphics/LegendaryGraphicsSystem";
 import CinematicPostFX from "./graphics/CinematicPostFX";
 import { getQualitySettings } from "../../lib/threejs/PerformanceOptimizer";
 import { useRunner } from "../../lib/stores/useRunner";
+import { GOD_TITLES, type SabertoothGodId } from "../../assets/modelRegistry";
+import { GOD_ORDER } from "../../lib/sabertoothGods";
+import { GOD_FORCE_COLOUR, GodAssetBoundary, GodSpirit, GodSymbol } from "./graphics/SabertoothGods";
 
 function BeastModelPanel({ fighterId }: { fighterId: string }) {
   const fighter = getFighterById(fighterId);
@@ -37,7 +40,7 @@ function BeastModelPanel({ fighterId }: { fighterId: string }) {
       <color attach="background" args={["#0b0b12"]} />
       <LegendaryLightingRig />
       <SceneEnvironment mode="sunset" />
-      <CinematicPostFX grade={grade} accent={fighter.accentColor} punch={punch} center={[0.5, 0.44]} />
+      <CinematicPostFX profile="portrait" grade={grade} accent={fighter.accentColor} punch={punch} center={[0.5, 0.44]} />
       <Suspense fallback={null}>
         <group position={[0, -1, 0]}>
           <GLBCharacterModel
@@ -65,13 +68,55 @@ function BeastModelPanel({ fighterId }: { fighterId: string }) {
   );
 }
 
+/** The First Sabertooth Gods: non-playable beast spirits, previewed on their own stage. */
+function GodModelPanel({ god }: { god: SabertoothGodId }) {
+  return (
+    <Canvas
+      style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
+      camera={{ position: [3.6, 1.8, 6.6], fov: 42 }}
+      onCreated={({ gl }) => {
+        gl.setPixelRatio(getQualitySettings().pixelRatio);
+        gl.outputColorSpace = THREE.SRGBColorSpace;
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.15;
+      }}
+      gl={{ antialias: getQualitySettings().antialias, powerPreference: "high-performance" }}
+    >
+      <color attach="background" args={["#0b0b12"]} />
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[4, 8, 6]} intensity={1.8} />
+      <directionalLight position={[-6, 4, -4]} intensity={0.7} color={GOD_FORCE_COLOUR[god]} />
+      <GodAssetBoundary>
+        <Suspense fallback={null}>
+          <group position={[0, -1.35, 0]}>
+            <GodSpirit god={god} clip="Idle" scale={0.92} />
+            <GodSymbol god={god} position={[0, 3.45, 0]} scale={0.6} />
+          </group>
+        </Suspense>
+      </GodAssetBoundary>
+      <OrbitControls
+        enablePan={false}
+        target={[0, 0.5, 0]}
+        minPolarAngle={Math.PI / 6}
+        maxPolarAngle={Math.PI / 1.8}
+        minDistance={4}
+        maxDistance={13}
+        autoRotate
+        autoRotateSpeed={1.2}
+      />
+    </Canvas>
+  );
+}
+
 export default function BeastPreview() {
   const setGameState = useRunner((s) => s.setGameState);
   const [activeFighter, setActiveFighter] = useState("kai-jax");
-  const fighter = getFighterById(activeFighter);
+  const [activeGod, setActiveGod] = useState<SabertoothGodId | null>(null);
+  const fighter = activeGod ? undefined : getFighterById(activeFighter);
+  const godInfo = activeGod ? GOD_TITLES[activeGod] : null;
 
   return (
-    <div className="h-screen w-full flex flex-col bg-gradient-to-b from-[#07070d] via-purple-950/20 to-[#07070d]">
+    <div className="h-screen w-full flex flex-col overflow-hidden bg-gradient-to-b from-[#07070d] via-purple-950/20 to-[#07070d]">
       <div className="flex items-center justify-between px-4 py-3 shrink-0">
         <button
           onClick={() => setGameState("menu")}
@@ -85,18 +130,22 @@ export default function BeastPreview() {
         <div className="w-20" />
       </div>
 
-      <div className="flex gap-2 justify-center pb-2 shrink-0 flex-wrap px-2">
+      {/* The roster is long: cap its height (scrolls) so the 3D stage keeps most of the screen. */}
+      <div className="flex gap-2 justify-center pb-2 shrink-0 flex-wrap px-2 max-h-[22vh] overflow-y-auto" data-testid="beast-preview-roster">
         {FIGHTERS.map((f) => (
           <button
             key={f.id}
-            onClick={() => setActiveFighter(f.id)}
+            onClick={() => {
+              setActiveGod(null);
+              setActiveFighter(f.id);
+            }}
             className={`px-4 py-1.5 rounded-lg font-bold text-sm transition-all ${
-              activeFighter === f.id
+              !activeGod && activeFighter === f.id
                 ? "text-white scale-105"
                 : "text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500"
             }`}
             style={
-              activeFighter === f.id
+              !activeGod && activeFighter === f.id
                 ? {
                     background: `linear-gradient(135deg, ${f.color}, ${f.accentColor})`,
                     borderColor: f.accentColor,
@@ -111,9 +160,40 @@ export default function BeastPreview() {
         ))}
       </div>
 
-      <div className="flex-1 min-h-0 relative w-full">
-        <BeastModelPanel key={activeFighter} fighterId={activeFighter} />
+      <div className="flex gap-2 justify-center pb-2 shrink-0 flex-wrap px-2 items-center" data-testid="beast-preview-gods">
+        <span className="text-[10px] uppercase tracking-[0.2em] text-slate-500 mr-1">Sabertooth Gods</span>
+        {GOD_ORDER.map((g) => (
+          <button
+            key={g}
+            data-testid={`beast-preview-god-${g}`}
+            onClick={() => setActiveGod(g)}
+            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all border ${
+              activeGod === g ? "text-white" : "text-slate-400 hover:text-white border-slate-700 hover:border-slate-500"
+            }`}
+            style={activeGod === g ? { borderColor: GOD_FORCE_COLOUR[g], boxShadow: `0 0 16px ${GOD_FORCE_COLOUR[g]}55` } : undefined}
+          >
+            {GOD_TITLES[g].name}
+          </button>
+        ))}
       </div>
+
+      <div className="flex-1 min-h-0 relative w-full">
+        {activeGod ? (
+          <GodModelPanel key={activeGod} god={activeGod} />
+        ) : (
+          <BeastModelPanel key={activeFighter} fighterId={activeFighter} />
+        )}
+      </div>
+
+      {godInfo && (
+        <div className="px-4 py-3 flex items-center justify-center gap-6 shrink-0 border-t border-slate-800/50" data-testid="beast-preview-god-info">
+          <h2 className="text-lg font-black text-white">
+            {godInfo.name} <span className="font-semibold text-slate-400">· {godInfo.title}</span>
+          </h2>
+          <span className="text-sm text-slate-300">Symbol: {godInfo.symbol}</span>
+          <span className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Beast spirit · not playable</span>
+        </div>
+      )}
 
       {fighter && (
         <div className="px-4 py-3 flex items-center justify-center gap-8 shrink-0 border-t border-slate-800/50">

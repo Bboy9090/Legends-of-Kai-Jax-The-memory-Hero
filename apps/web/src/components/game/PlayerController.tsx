@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useBattle } from "../../lib/stores/useBattle";
 import { useAudio } from "../../lib/stores/useAudio";
-import { useTouchInput } from "../../lib/stores/useTouchInput";
+import { useTouchInput, type TouchAction } from "../../lib/stores/useTouchInput";
 import { MOVEMENT_TUNING } from "../../game/tuning/movementTuning";
 import type { AttackType } from "../../game/combat/moveData";
 import {
@@ -40,8 +40,8 @@ function firstConnectedGamepad(): Gamepad | null {
 export default function PlayerController() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const w = window as typeof window & { __KAI_JAX_TOUCH_PROBE__?: { queueAttack: (type: string) => void } };
-    w.__KAI_JAX_TOUCH_PROBE__ = { queueAttack: (type: string) => useTouchInput.getState().queueAttack(type) };
+    const w = window as typeof window & { __KAI_JAX_TOUCH_PROBE__?: { queueAttack: (type: TouchAction) => void } };
+    w.__KAI_JAX_TOUCH_PROBE__ = { queueAttack: (type: TouchAction) => useTouchInput.getState().queueAttack(type) };
     return () => { delete w.__KAI_JAX_TOUCH_PROBE__; };
   }, []);
 

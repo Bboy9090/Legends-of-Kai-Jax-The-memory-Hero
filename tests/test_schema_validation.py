@@ -1,211 +1,156 @@
 #!/usr/bin/env python3
-"""
-Test script to validate that the unlock_requirement schema fix works correctly.
-Tests that configurations with missing type or value fields are rejected.
-"""
+"""Exercise the story schema with one valid fixture and isolated mutations."""
 
 import json
 import sys
+from pathlib import Path
 
-try:
-    import jsonschema
-except ImportError:
-    print("Error: jsonschema package is required to run this test.")
-    print("Please install it with: pip install jsonschema")
-    sys.exit(1)
+import jsonschema
 
-def load_schema():
-    """Load the story_mode schema."""
-    with open('schemas/story_mode.schema.json', 'r') as f:
-        return json.load(f)
+ROOT = Path(__file__).resolve().parents[1]
 
-def test_valid_config():
-    """Test that a valid configuration passes validation."""
-    schema = load_schema()
-    
-    valid_config = {
+
+def validator():
+    schema = json.loads((ROOT / "schemas/story_mode.schema.json").read_text())
+    jsonschema.Draft7Validator.check_schema(schema)
+    return jsonschema.Draft7Validator(schema)
+
+
+def valid_config():
+    # Synthetic test fixture only; no claim of production campaign data.
+    return {
         "version": "1.0.0",
-        "game_world": {
-            "name": "Test World",
-            "setting": "A test setting"
-        },
+        "game_world": {"name": "Test World", "setting": "Test setting"},
         "districts": [
             {
                 "id": "test_district",
                 "name": "Test District",
                 "description": "A test district",
-                "unlock_requirement": {
-                    "type": "tail_count",
-                    "value": 3
-                },
+                "unlock_requirement": {"type": "tail_count", "value": 3},
                 "traversal_features": {
                     "verticality_enabled": True,
                     "rooftop_access": True,
-                    "interior_transitions": True
+                    "interior_transitions": True,
                 },
                 "zones": [
                     {
                         "id": "test_zone",
                         "name": "Test Zone",
-                        "zone_type": "safe"
+                        "zone_type": "safe",
+                        "enemy_spawn_enabled": False,
                     }
-                ]
+                ],
             }
-        ]
+        ],
     }
-    
-    try:
-        jsonschema.validate(instance=valid_config, schema=schema)
-        print("✓ Valid configuration passed validation")
-        return True
-    except jsonschema.ValidationError as e:
-        print(f"✗ Valid configuration failed validation: {e.message}")
-        return False
+
+
+def assert_only_error(config, *, rule, path, property_name=None):
+    """Check the specific rule and instance path; unrelated failures never count."""
+    errors = list(validator().iter_errors(config))
+    if len(errors) != 1:
+        raise AssertionError(
+            f"Expected exactly one {rule} violation at {path}; got "
+            f"{[(e.validator, list(e.absolute_path), e.message) for e in errors]}"
+        )
+    error = errors[0]
+    if error.validator != rule or list(error.absolute_path) != path:
+        raise AssertionError(
+            f"Expected {rule} at {path}; got {error.validator} "
+            f"at {list(error.absolute_path)}: {error.message}"
+        )
+    if property_name and property_name not in error.message:
+        raise AssertionError(f"Wrong offending property: {error.message}")
+
+
+def test_valid_config():
+    validator().validate(valid_config())
+
+
+def test_committed_story_configs():
+    paths = sorted((ROOT / "data/story_mode").glob("*.json"))
+    if not paths:
+        raise AssertionError("No committed story configurations found")
+    story_validator = validator()
+    for path in paths:
+        story_validator.validate(json.loads(path.read_text()))
+
 
 def test_missing_type():
-    """Test that a configuration with missing 'type' in unlock_requirement fails validation."""
-    schema = load_schema()
-    
-    invalid_config = {
-        "version": "1.0.0",
-        "game_world": {
-            "name": "Test World",
-            "setting": "A test setting"
-        },
-        "districts": [
-            {
-                "id": "test_district",
-                "name": "Test District",
-                "unlock_requirement": {
-                    "value": 3  # Missing 'type'
-                },
-                "traversal_features": {
-                    "verticality_enabled": True,
-                    "rooftop_access": True,
-                    "interior_transitions": True
-                },
-                "zones": [
-                    {
-                        "id": "test_zone",
-                        "name": "Test Zone",
-                        "zone_type": "safe"
-                    }
-                ]
-            }
-        ]
-    }
-    
-    try:
-        jsonschema.validate(instance=invalid_config, schema=schema)
-        print("✗ Configuration with missing 'type' should have failed but passed")
-        return False
-    except jsonschema.ValidationError as e:
-        print("✓ Configuration with missing 'type' correctly rejected")
-        return True
+    config = valid_config()
+    district = config["districts"][0]
+    del district["unlock_requirement"]["type"]
+    assert_only_error(
+        config,
+        rule="required",
+        path=["districts", 0, "unlock_requirement"],
+        property_name="'type'",
+    )
+
 
 def test_missing_value():
-    """Test that a configuration with missing 'value' in unlock_requirement fails validation."""
-    schema = load_schema()
-    
-    invalid_config = {
-        "version": "1.0.0",
-        "game_world": {
-            "name": "Test World",
-            "setting": "A test setting"
-        },
-        "districts": [
-            {
-                "id": "test_district",
-                "name": "Test District",
-                "unlock_requirement": {
-                    "type": "tail_count"  # Missing 'value'
-                },
-                "traversal_features": {
-                    "verticality_enabled": True,
-                    "rooftop_access": True,
-                    "interior_transitions": True
-                },
-                "zones": [
-                    {
-                        "id": "test_zone",
-                        "name": "Test Zone",
-                        "zone_type": "safe"
-                    }
-                ]
-            }
-        ]
-    }
-    
-    try:
-        jsonschema.validate(instance=invalid_config, schema=schema)
-        print("✗ Configuration with missing 'value' should have failed but passed")
-        return False
-    except jsonschema.ValidationError as e:
-        print("✓ Configuration with missing 'value' correctly rejected")
-        return True
+    config = valid_config()
+    del config["districts"][0]["unlock_requirement"]["value"]
+    assert_only_error(
+        config,
+        rule="required",
+        path=["districts", 0, "unlock_requirement"],
+        property_name="'value'",
+    )
+
 
 def test_additional_properties():
-    """Test that unlock_requirement rejects additional properties."""
-    schema = load_schema()
-    
-    invalid_config = {
-        "version": "1.0.0",
-        "game_world": {
-            "name": "Test World",
-            "setting": "A test setting"
-        },
-        "districts": [
-            {
-                "id": "test_district",
-                "name": "Test District",
-                "unlock_requirement": {
-                    "type": "tail_count",
-                    "value": 3,
-                    "extra_field": "should not be allowed"  # Additional property
-                },
-                "traversal_features": {
-                    "verticality_enabled": True,
-                    "rooftop_access": True,
-                    "interior_transitions": True
-                },
-                "zones": [
-                    {
-                        "id": "test_zone",
-                        "name": "Test Zone",
-                        "zone_type": "safe"
-                    }
-                ]
-            }
-        ]
-    }
-    
-    try:
-        jsonschema.validate(instance=invalid_config, schema=schema)
-        print("✗ Configuration with additional properties should have failed but passed")
-        return False
-    except jsonschema.ValidationError as e:
-        print("✓ Configuration with additional properties correctly rejected")
-        return True
+    config = valid_config()
+    config["districts"][0]["unlock_requirement"]["extra_field"] = "invalid"
+    assert_only_error(
+        config,
+        rule="additionalProperties",
+        path=["districts", 0, "unlock_requirement"],
+        property_name="'extra_field'",
+    )
+
+
+def test_missing_enemy_spawn_flag():
+    config = valid_config()
+    del config["districts"][0]["zones"][0]["enemy_spawn_enabled"]
+    assert_only_error(
+        config,
+        rule="required",
+        path=["districts", 0, "zones", 0],
+        property_name="'enemy_spawn_enabled'",
+    )
+
+
+def test_optional_unlock_requirement():
+    # A district without an unlock requirement remains supported; if provided,
+    # however, the object must be complete.
+    config = valid_config()
+    del config["districts"][0]["unlock_requirement"]
+    validator().validate(config)
+
 
 def main():
-    """Run all tests."""
-    print("Testing unlock_requirement schema validation...")
-    print()
-    
-    results = []
-    results.append(test_valid_config())
-    results.append(test_missing_type())
-    results.append(test_missing_value())
-    results.append(test_additional_properties())
-    
-    print()
-    if all(results):
-        print(f"All {len(results)} tests passed! ✓")
-        return 0
-    else:
-        failed = len([r for r in results if not r])
-        print(f"{failed} test(s) failed! ✗")
-        return 1
+    tests = (
+        test_valid_config,
+        test_committed_story_configs,
+        test_missing_type,
+        test_missing_value,
+        test_additional_properties,
+        test_missing_enemy_spawn_flag,
+        test_optional_unlock_requirement,
+    )
+    failures = 0
+    for test in tests:
+        try:
+            test()
+            print(f"PASS {test.__name__}")
+        except (AssertionError, ValueError, OSError, jsonschema.exceptions.ValidationError,
+                jsonschema.exceptions.SchemaError) as error:
+            failures += 1
+            print(f"FAIL {test.__name__}: {error}", file=sys.stderr)
+    print(f"{len(tests) - failures}/{len(tests)} story-schema checks passed")
+    return int(failures > 0)
+
 
 if __name__ == "__main__":
     sys.exit(main())

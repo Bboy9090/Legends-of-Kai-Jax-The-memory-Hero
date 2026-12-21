@@ -79,9 +79,9 @@ export const KAI_JAX_DATA: CharacterData = {
       'Physical': 20,
     },
   },
-  bio: 'Born from the fusion of Kaison and Jaxon, Kai-Jax represents the ultimate convergence of strategic intellect and raw speed. As the Memory Hero, he can perceive and manipulate the threads of reality itself.',
+  bio: 'Kai-Jax is the third person who emerged when Kai and Jax became one body: one shared life with three distinct identities, Kai, Jax and Kai-Jax, and exactly three tails (Bloodward, Storm Current and Memory Weave). As the Memory Hero he carries independent memory and shared responsibility without erasing either brother. The Nine Energy Domains describe progression, not additional physical tails.',
   lore: 'When two heroes become one, the world trembles. Kai-Jax emerged during the darkest hour of the Rift invasion, his existence a beacon of hope that unity could triumph over division.',
-  portraitPath: '/images/characters/kai-jax.png',
+  portraitPath: '/images/canon/portraits/kai-jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#00f2ff',
     accentColor: '#efc76d',
@@ -142,7 +142,7 @@ export const JAX_DATA: CharacterData = {
   },
   bio: 'Jax is the incarnation of speed and electricity. His body channels the power of lightning, allowing him to strike with devastating velocity before opponents can react.',
   lore: 'Born in the Voltage District during a lightning storm, Jax grew up with electricity as his constant companion. He became a Storm Ronin to protect others from the Void threat.',
-  portraitPath: '/images/characters/jax.png',
+  portraitPath: '/images/canon/portraits/jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#5aaeff',
     accentColor: '#ff8c00',
@@ -159,11 +159,6 @@ export const JAX_DATA: CharacterData = {
       characterId: 'kaison',
       type: 'ally',
       description: 'Twin heroes with complementary powers',
-    },
-    {
-      characterId: 'volter',
-      type: 'rival',
-      description: 'Another lightning user with different philosophies',
     },
   ],
 };
@@ -367,9 +362,9 @@ export const BORYN_DATA: CharacterData = {
       'Void': 15,
     },
   },
-  bio: 'The unbreakable father figure who has protected his bloodline through countless trials. His shield has never fallen.',
+  bio: 'A Sabertooth tiger who took in two unclaimed cubs, Kai and Jax, and became their father. Raised under Vharok the Elder Fang\'s brutal mercenary doctrine, he chose strength that protects rather than dominates. His death is permanent; his memory guides, it does not return.',
   lore: 'Boryn stands as the immovable wall between his family and the chaos of the Raging City. His philosophy: "I am the wall. So others may live."',
-  portraitPath: '/images/characters/boryn.png',
+  portraitPath: '/images/canon/portraits/boryn.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#ff8c42',
     accentColor: '#ffd700',
@@ -394,8 +389,8 @@ export const BORAX_DATA: CharacterData = {
   id: 'borax',
   name: 'Borax',
   displayName: 'BORAX',
-  title: 'The Law',
-  description: 'Mentor and guide who enforces balance with clarity and discipline.',
+  title: 'The Returning Fang',
+  description: 'Legendary storm-line warrior of the Age of Law and future chosen second father to Kai and Jax.',
   faction: 'STORM RONIN ORDER',
   role: 'Support',
   tier: 'S',
@@ -421,9 +416,9 @@ export const BORAX_DATA: CharacterData = {
       'Void': 20,
     },
   },
-  bio: 'A mentor who teaches through discipline and clarity. His guidance has shaped warriors across generations.',
-  lore: 'Borax enforces the balance between strength and wisdom. "Without order, power is chaos. Without discipline, chaos consumes the strong."',
-  portraitPath: '/images/characters/borax.png',
+  bio: 'A Sabertooth lion with a full storm mane and Boryn\'s sworn brother, raised beside him under Vharok\'s doctrine. After Boryn\'s death he becomes Kai and Jax\'s chosen second father, bringing household law and discipline, and earning that place without replacing Boryn.',
+  lore: "Alive in Bloodward, Borax is present through myth, ancestral memory, historical flashbacks and Boryn's stories. Boryn's final telepathic transmission calls him to return and complete Kai and Jax's training. His return belongs to Storm Ronin: The Age of Law, not an early Bloodward campaign appearance.",
+  portraitPath: '/images/canon/portraits/borax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#4a90e2',
     accentColor: '#7cb9ff',
@@ -446,17 +441,17 @@ export const BORAX_DATA: CharacterData = {
 
 export const VHARCK_DATA: CharacterData = {
   id: 'vharck',
-  name: 'Vharck',
-  displayName: 'VHARCK',
+  name: 'Vharok',
+  displayName: 'VHAROK',
   title: 'The Elder Fang',
-  description: 'Ancient teacher and prophet who has witnessed ages. Endurance beyond limits.',
+  description: 'Historical mercenary master behind the coercive child-selection doctrine that Boryn and Borax survived.',
   faction: 'CHRONOS ORDER',
   role: 'Mage',
   tier: 'S',
   rarity: 'Legendary',
   stats: {
     characterId: 'vharck',
-    name: 'Vharck',
+    name: 'Vharok',
     health: 200,
     maxHealth: 200,
     mana: 450,
@@ -475,8 +470,8 @@ export const VHARCK_DATA: CharacterData = {
       'Magic': 50,
     },
   },
-  bio: 'An elder who has transcended normal lifespans through magical endurance. His prophecies reshape fate.',
-  lore: 'Vharck has walked the paths of many ages. He teaches: "Survive everything. Transcend limits. Endure until you understand."',
+  bio: 'Vharok, the Elder Fang, presided over the brutal selection and training of children for mercenary service. Boryn and Borax were raised under his doctrine, and its harm shapes how each of them later chooses to be a father. His final refusal of power does not absolve what he did.',
+  lore: 'Vharok built a doctrine of deprivation. He teaches: "Survive everything. Transcend limits. Endure until you understand."',
   portraitPath: '/images/characters/vharck.png',
   visualIdentity: {
     primaryColor: '#9d4edd',
@@ -815,7 +810,6 @@ export const CHARACTER_DATA_MAP: Record<string, CharacterData> = {
   'jax': JAX_DATA,
   'kaison': KAISON_DATA,
   'silver': SILVER_DATA,
-  'volter': VOLTER_DATA,
   'boryn': BORYN_DATA,
   'borax': BORAX_DATA,
   'vharck': VHARCK_DATA,

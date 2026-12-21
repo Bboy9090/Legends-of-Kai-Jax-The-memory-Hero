@@ -34,7 +34,9 @@
     "validate:roster": "tsx apps/web/scripts/validate-fighter-roster.ts",
     "validate:combat": "tsx apps/web/scripts/validate-combat-release.ts",
     "validate:combat:test": "pnpm -C apps/web test -- src/game/combat/moveData.test.ts src/game/combat/targeting.test.ts",
-    "validate:release": "pnpm validate:roster && pnpm validate:combat && pnpm test && pnpm typecheck && pnpm lint:release && pnpm build",
+    "typecheck:bloodward": "pnpm -C apps/web exec tsc -p tsconfig.bloodward.json --noEmit",
+    "validate:release": "pnpm validate:roster && pnpm validate:combat && pnpm validate:proof && pnpm test && pnpm typecheck && pnpm typecheck:bloodward && pnpm lint:release && pnpm build",
+    "validate:proof": "node --test proof/wave3-ashblock.node.test.mjs",
     "inspect:glb": "node apps/web/scripts/inspect-glb.mjs",
     "test": "pnpm -C apps/web test",
     "start": "serve -s apps/web/dist -l 5000"
@@ -146,7 +148,10 @@
       "@tootallnate/once@<2.0.1": "2.0.1",
       "undici@<6.29.1": "6.29.1",
       "@babel/core@<7.29.6": "7.29.16",
-      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2"
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+      "terser@>=5.0.0 <5.51.3": "5.51.3",
+      "semver@>=6.0.0 <6.3.2": "6.3.2",
+      "semver@>=7.0.0 <7.8.6": "7.8.6"
     }
   }
 }

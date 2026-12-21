@@ -2,8 +2,10 @@ import { useState, useMemo } from "react";
 import { useRunner } from "../../lib/stores/useRunner";
 import { Star, Zap, Swords, BookOpen, Skull, ChevronRight, ScrollText } from "../ui/icons";
 import MoveListOverlay from "./MoveListOverlay";
+import { CANON_TURNAROUNDS, canonArtSrc } from "./canon/CanonArt";
 
-const HERO_IMAGE = "/images/lore/hero-kaijax.png";
+// Canon Kai-Jax (three-quarter view shows all three tails). See canon/CanonArt.tsx.
+const HERO_IMAGE = canonArtSrc("kaijax", "three-quarter");
 
 // Shared placeholder for art that isn't sourced locally yet. Not final
 // character art — the existing branded app icon, used so a missing image
@@ -49,7 +51,7 @@ const CHARACTERS: CharacterData[] = [
     title: "The Bloodward Brother",
     description: "Kai is a distinct person within the shared body: instinctive, protective, connective, and tied to blood-memory.",
     color: "#FF3B30",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("kai"),
     abilities: ["Bloodward", "Web Mother Blood", "Memory Sense", "Protective Instinct"],
   },
   {
@@ -58,7 +60,7 @@ const CHARACTERS: CharacterData[] = [
     title: "The Storm Brother",
     description: "Jax is a distinct person within the shared body: precise, fast, storm-charged, and built to expose and break false systems.",
     color: "#64D2FF",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("jax"),
     abilities: ["Storm Current", "Storm Fang", "Displacement", "Pressure Control"],
   },
   {
@@ -76,52 +78,23 @@ const CHARACTERS: CharacterData[] = [
     title: "The Shield-Father",
     description: "The warm ember-orange father who raised and protected the brothers. Boryn's death is permanent; his memory remains a guide, never a resurrection.",
     color: "#FFD60A",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("boryn"),
     abilities: ["Beast Strength", "Guardian Instinct", "Pack Command", "Iron Hide"],
   },
   {
     id: "borax",
     name: "BORAX",
-    title: "The Living Mentor",
-    description: "Boryn's brother and the separately chosen second father. Borax remains alive, surrendering authority without replacing Boryn.",
+    title: "The Returning Fang",
+    description: "Boryn's sworn brother, a Sabertooth lion trained beside him under Vharok, the Elder Fang. In Bloodward, Borax appears through myth, ancestral memories, flashbacks and Boryn's stories; he is alive, not a ghost or an active campaign mentor. Boryn's final telepathic call summons him to return and finish training Kai and Jax. In Storm Ronin: The Age of Law he becomes their chosen second father without replacing Boryn.",
     color: "#BF5AF2",
-    image: FALLBACK_IMAGE,
+    image: canonArtSrc("borax"),
     abilities: ["Absolute Authority", "Armor Break", "Mentor's Eye", "Apex Strike"],
   },
 ];
 
-const GALLERY_IMAGES = [
-  {
-    id: "full-cast",
-    title: "Full Cast - Canon Locked",
-    url: FALLBACK_IMAGE,
-  },
-  {
-    id: "brothers-training",
-    title: "The Brothers Training",
-    url: "/images/lore/brothers-training.png",
-  },
-  {
-    id: "kaijax-shadow",
-    title: "Kai-Jax: Shadow Form",
-    url: "/images/lore/kaijax-shadow.png",
-  },
-  {
-    id: "kaijax-protector",
-    title: "Kai-Jax: The Protector",
-    url: FALLBACK_IMAGE,
-  },
-  {
-    id: "kaijax-king",
-    title: "Kai-Jax: The Memory Hero",
-    url: HERO_IMAGE,
-  },
-  {
-    id: "brothers-fusion",
-    title: "Three Voices, One Body",
-    url: "/images/lore/brothers-fusion.png",
-  },
-];
+// Approved 2026-11-28 canon turnaround sheets. The pre-canon wolf/fox lore paintings
+// (public/images/lore/*.png) stay in the repo for history but are no longer shown.
+const GALLERY_IMAGES = CANON_TURNAROUNDS;
 
 const STORY_ACTS = [
   { act: 1, title: "The Awakening", subtitle: "The Memory Hero answers the first breach", region: "Cross Point / Bronx Sectors", color: "#FF3B30", narrative: "Kai-Jax awakens into a city under Rift pressure while Kai, Jax, and Kai-Jax remain distinct voices within one physical body. The first missions establish survival, memory, and the cost of protecting others.", bossTest: "Can three people share one body without erasing one another?" },
@@ -214,6 +187,9 @@ const ELEMENT_ICONS: Record<string, React.ComponentType<{className?: string; siz
 
 type Section = "home" | "characters" | "tails" | "story" | "combat" | "shards";
 
+/** Player-facing labels. "tails" stays the internal id; Kai-Jax has exactly three tails. */
+const SECTION_LABELS: Record<Section, string> = { home: "home", characters: "characters", tails: "three tails", story: "story", combat: "combat", shards: "shards" };
+
 const particles = Array.from({ length: 20 }, (_, i) => ({
   left: `${(i * 17 + 13) % 100}%`,
   delay: `${(i * 0.7) % 15}s`,
@@ -255,7 +231,7 @@ export default function LoreHub() {
                 onClick={() => setSection(s)}
                 className={`uppercase tracking-widest text-xs transition-colors ${section === s ? "text-blue-400" : "text-white/50 hover:text-white"}`}
               >
-                {s}
+                {SECTION_LABELS[s]}
               </button>
             ))}
           </div>
@@ -282,7 +258,7 @@ export default function LoreHub() {
                 className={`block w-full text-left px-6 py-3 uppercase tracking-widest text-xs ${section === s ? "text-blue-400 bg-blue-500/10" : "text-white/50"}`}
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
               >
-                {s}
+                {SECTION_LABELS[s]}
               </button>
             ))}
             <button
@@ -375,7 +351,7 @@ function HeroSection({ onNavigate, onPlayGame }: { onNavigate: (s: Section) => v
               className="flex items-center gap-2 px-6 py-3 min-h-11 rounded-lg font-bold text-sm text-white/80 transition-all hover:text-white hover:scale-[1.02] whitespace-nowrap"
               style={{ border: "1px solid rgba(255,214,10,0.3)", background: "rgba(255,214,10,0.05)", minHeight: "44px" }}
             >
-              <Zap className="w-4 h-4 text-yellow-400" /> 9 Tails
+              <Zap className="w-4 h-4 text-yellow-400" /> Three Tails
             </button>
             <button
               onClick={() => onNavigate("combat")}
@@ -437,7 +413,9 @@ function CharactersSection() {
                     </span>
                   </div>
                 ) : (
-                  <img src={char.image} alt={char.name} onError={handleImageError} className="w-full h-full object-cover" />
+                  <div className="w-full h-full" style={{ background: `radial-gradient(circle at 50% 40%, ${char.color}40, transparent 58%), linear-gradient(145deg, #080812, #111126)` }}>
+                    <img src={char.image} alt={char.name} onError={handleImageError} className="w-full h-full object-contain object-bottom pt-4" style={{ filter: `drop-shadow(0 0 14px ${char.color}66) drop-shadow(0 18px 22px rgba(0,0,0,.6))` }} />
+                  </div>
                 )}
               </div>
               <div className="p-5">
@@ -467,7 +445,7 @@ function CharactersSection() {
                 style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}
               >
                 <div className="aspect-video relative overflow-hidden">
-                  <img src={img.url} alt={img.title} onError={handleImageError} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={img.url} alt={img.title} onError={handleImageError} className="w-full h-full object-contain bg-[#c4c4c4] group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)" }} />
                 </div>
                 <div className="p-3">
@@ -487,11 +465,12 @@ function TailsSection() {
     <section className="min-h-screen py-24" style={{ background: "rgba(0,0,0,0.2)" }}>
       <div className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-16">
-          <p className="text-yellow-400 text-xs tracking-[0.3em] mb-3 uppercase">The Nine-Tail System</p>
+          <p className="text-yellow-400 text-xs tracking-[0.3em] mb-3 uppercase">Three Tails · One Body</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             <span className="text-red-400">THREE</span> STRANDS OF <span className="text-blue-400">POWER</span>
           </h2>
           <p className="text-white/50 max-w-xl mx-auto text-sm">Kai-Jax has exactly three physical strands: Bloodward, Storm Current, and Memory Weave.</p>
+          <p className="text-white/35 max-w-xl mx-auto text-xs mt-2" data-testid="energy-domains-note">The Nine Energy Domains are progression capabilities Kai-Jax unlocks, not tails.</p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -556,6 +535,14 @@ function StorySection() {
           <p className="text-white/50 max-w-xl mx-auto text-sm">
             The shipped mobile arc follows three acts of memory, survival, and three-voice cooperation.
           </p>
+          <button
+            type="button"
+            onClick={() => useRunner.getState().setGameState("flashback")}
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-purple-400/40 bg-purple-500/10 px-5 py-3 text-xs font-bold uppercase tracking-[0.2em] text-purple-200 transition hover:bg-purple-500/20"
+            data-testid="lorehub-flashback-gods"
+          >
+            Flashback · When the Gods Still Had Bodies
+          </button>
         </div>
 
         <div className="space-y-4">

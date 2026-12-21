@@ -42,6 +42,7 @@ function snapshot(s: DuoCombatStore): DuoCombatState {
     comboTimer: s.comboTimer,
     sequence: s.sequence,
     lastString: s.lastString,
+    lastAbility: s.lastAbility,
     meter: s.meter,
     tagCooldown: s.tagCooldown,
     tagAssistTimer: s.tagAssistTimer,

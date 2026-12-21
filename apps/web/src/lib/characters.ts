@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "./archivedCharacterIds";
 import type { Fighter } from "../game/characters/shared/CharacterStats";
 import { COMPLETE_BEAST_ROSTER } from "@beast-kin/shared";
 
@@ -74,15 +75,6 @@ const EXTRA_LEGENDS: Fighter[] = [
     role: "rival",
   },
   {
-    id: "kaxon",
-    name: "Kaxon",
-    displayName: "KAXON",
-    color: "#0d0d1a",
-    accentColor: "#c084fc",
-    baseStats: { power: 84, speed: 86, defense: 80, gravity: 9.8 },
-    role: "rival",
-  },
-  {
     id: "voltage-fang",
     name: "VoltageFang",
     displayName: "VOLTAGE FANG",
@@ -101,15 +93,6 @@ const EXTRA_LEGENDS: Fighter[] = [
     role: "boss",
   },
   {
-    id: "ashen-tiger",
-    name: "AshenTiger",
-    displayName: "ASHEN TIGER",
-    color: "#1a1008",
-    accentColor: "#f97316",
-    baseStats: { power: 88, speed: 83, defense: 79, gravity: 9.8 },
-    role: "boss",
-  },
-  {
     id: "blazing-fox",
     name: "BlazingFox",
     displayName: "BLAZING FOX",
@@ -119,57 +102,12 @@ const EXTRA_LEGENDS: Fighter[] = [
     role: "enemy",
   },
   {
-    id: "velocity",
-    name: "Velocity",
-    displayName: "VELOCITY",
-    color: "#0a141e",
-    accentColor: "#06b6d4",
-    baseStats: { power: 78, speed: 92, defense: 72, gravity: 9.8 },
-    role: "enemy",
-  },
-  {
-    id: "sparky",
-    name: "Sparky",
-    displayName: "SPARKY",
-    color: "#1a1800",
-    accentColor: "#eab308",
-    baseStats: { power: 80, speed: 85, defense: 77, gravity: 9.8 },
-    role: "enemy",
-  },
-  {
     id: "sentinel",
     name: "Sentinel",
     displayName: "SENTINEL",
     color: "#0d1117",
     accentColor: "#6366f1",
     baseStats: { power: 84, speed: 76, defense: 92, gravity: 9.8 },
-    role: "enemy",
-  },
-  {
-    id: "lunara",
-    name: "Lunara",
-    displayName: "LUNARA",
-    color: "#0d0a1a",
-    accentColor: "#a78bfa",
-    baseStats: { power: 82, speed: 84, defense: 80, gravity: 9.8 },
-    role: "enemy",
-  },
-  {
-    id: "solaro",
-    name: "Solaro",
-    displayName: "SOLARO",
-    color: "#1a1200",
-    accentColor: "#fb923c",
-    baseStats: { power: 86, speed: 80, defense: 84, gravity: 9.8 },
-    role: "enemy",
-  },
-  {
-    id: "blaze",
-    name: "Blaze",
-    displayName: "BLAZE",
-    color: "#1a0600",
-    accentColor: "#dc2626",
-    baseStats: { power: 89, speed: 81, defense: 78, gravity: 9.8 },
     role: "enemy",
   },
   {
@@ -291,7 +229,7 @@ const EXTRA_LEGENDS: Fighter[] = [
   },
 ];
 
-export const FIGHTERS: Fighter[] = [...BEAST_WARS_FIGHTERS, ...EXTRA_LEGENDS];
+export const FIGHTERS: Fighter[] = [...BEAST_WARS_FIGHTERS, ...EXTRA_LEGENDS].filter(f => !isArchivedCharacter(f.id));
 
 export const HERO_FIGHTERS = FIGHTERS.filter((f) => f.role === "hero");
 export const ENEMY_FIGHTERS = FIGHTERS.filter((f) => f.role !== "hero");

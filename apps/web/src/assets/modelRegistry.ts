@@ -64,7 +64,7 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     rotation: [0, Math.PI, 0],
   },
 
-  // Borax / Boryn — Lion guardian lineage masters
+  // Borax (Sabertooth lion) / Boryn (Sabertooth tiger) — sworn brothers raised under Vharok
   borax: {
     path: "/models/characters/borax_master.glb",
     scale: 3.8,
@@ -173,12 +173,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  lunara: {
-    path: "/models/characters/boryn_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   korg: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
     scale: 4.2,
@@ -197,18 +191,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  volter: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  kaxon: {
-    path: "/models/characters/borax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   "voltage-fang": {
     path: "/models/enemies/fang_enforcer_master.glb",
     scale: 3.5,
@@ -217,12 +199,6 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
   },
   steelwolf: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  "ashen-tiger": {
-    path: "/models/characters/boryn_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -239,32 +215,8 @@ export const MODEL_REGISTRY: Record<string, GLBModelConfig> = {
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
   },
-  velocity: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  sparky: {
-    path: "/models/characters/jax_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
   sentinel: {
     path: "/models/enemies/undercrown_sentinel_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  solaro: {
-    path: "/models/characters/boryn_master.glb",
-    scale: 3.5,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI, 0],
-  },
-  blaze: {
-    path: "/models/characters/kai_master.glb",
     scale: 3.5,
     position: [0, 0, 0],
     rotation: [0, Math.PI, 0],
@@ -391,3 +343,54 @@ export function hasModel(fighterId: string): boolean {
  * Kai-Jax loads first since it's the default hero.
  */
 export const PRELOAD_MODEL_IDS = ["kai-jax", "jaxon", "kaison"] as const;
+
+/**
+ * Environment GLBs built by scripts/blender/build_kaijax_assets.py (headless Blender).
+ * Exported uncompressed (the CI/distro Blender lacks libextern_draco), so no decoder is needed.
+ */
+export const ENVIRONMENT_MODELS = {
+  ashblockHeightsArena: "/models/arenas/ashblock_heights_arena.glb",
+  ragingCitySkyDome: "/models/sky/raging_city_sky_dome.glb",
+  ragingCityCloudRing: "/models/sky/raging_city_cloud_ring.glb",
+} as const;
+
+/**
+ * The First Sabertooth Gods as NON-PLAYABLE beast spirits, built by
+ * scripts/blender/build_kaijax_assets.py from the locked canon specs:
+ *   Kar-Voth, The First Fang (primordial sabertooth; twin crossed fangs, crimson-slate),
+ *   Thryxen, The Storm Sovereign (sabertooth lion; Stormmane, Crown of Wind and Lightning),
+ *   Pyraxis, The Bloodward Titan (sabertooth tiger; volcanic plates, Split Ember Fang),
+ *   Myrr'Kai, The Memory Eater (arachnid-sabertooth chimera; three tails Tail_1/2/3).
+ * Skinned quadruped rigs (Root, Spine, Neck, Head, Jaw, Fang_L/R, Ear_L/R, four legs, tail chain;
+ * Thryxen adds Crown) with clips Idle, Manifest, Surge, Recede, Witness, and the node extra
+ * kaijax_playable=false. Used for flashbacks, elemental invocation, fusion ignition and preview.
+ * Deliberately kept out of MODEL_REGISTRY so they can never resolve as a fighter.
+ */
+export const GOD_SPIRIT_MODELS = {
+  pyraxis: "/models/characters/pyraxis_sabertooth_god.glb",
+  thryxen: "/models/characters/thryxen_sabertooth_god.glb",
+  karVoth: "/models/characters/kar_voth_sabertooth_god.glb",
+  myrrKai: "/models/characters/myrr_kai_sabertooth_god.glb",
+} as const;
+
+export type SabertoothGodId = keyof typeof GOD_SPIRIT_MODELS;
+
+/** Display titles for the gods (canon). */
+export const GOD_TITLES: Record<SabertoothGodId, { name: string; title: string; symbol: string }> = {
+  karVoth: { name: "Kar-Voth", title: "The First Fang", symbol: "Twin Crossed Fangs" },
+  thryxen: { name: "Thryxen", title: "The Storm Sovereign", symbol: "Crown of Storm" },
+  pyraxis: { name: "Pyraxis", title: "The Bloodward Titan", symbol: "Ember Fang" },
+  myrrKai: { name: "Myrr'Kai", title: "The Memory Eater", symbol: "Three Inked Tails" },
+};
+
+/** The four canonical god symbols (static meshes, one per god). */
+export const GOD_SYMBOL_MODELS: Record<SabertoothGodId, string> = {
+  karVoth: "/models/symbols/twin_crossed_fangs.glb",
+  thryxen: "/models/symbols/crown_of_storm.glb",
+  pyraxis: "/models/symbols/ember_fang.glb",
+  myrrKai: "/models/symbols/three_inked_tails.glb",
+};
+
+export function getEnvironmentModelPath(key: keyof typeof ENVIRONMENT_MODELS): string {
+  return getAssetPath(ENVIRONMENT_MODELS[key]);
+}

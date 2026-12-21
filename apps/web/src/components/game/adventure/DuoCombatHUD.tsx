@@ -5,6 +5,7 @@ import {
   ELEMENT_PROFILES,
   PARTNER_PROFILES,
 } from "../../../game/combat/duoCombat";
+import { ELEMENT_PRESENTATION, signatureAbilityFor } from "../../../game/combat/duoAbilities";
 
 /** Duo Meter, active brother, elemental force, combo string and counter feedback. */
 export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
@@ -13,6 +14,7 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
   const meter = useDuoCombat((s) => s.meter);
   const comboCount = useDuoCombat((s) => s.comboCount);
   const lastString = useDuoCombat((s) => s.lastString);
+  const lastAbility = useDuoCombat((s) => s.lastAbility);
   const lastCounter = useDuoCombat((s) => s.lastCounter);
   const tagCooldown = useDuoCombat((s) => s.tagCooldown);
   const tagAssist = useDuoCombat((s) => s.tagAssistTimer);
@@ -20,6 +22,7 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
   const meterPct = Math.round((meter / DUO_TUNING.meterMax) * 100);
   const ready = meter >= DUO_TUNING.meterMax;
   const el = ELEMENT_PROFILES[element];
+  const signature = signatureAbilityFor(partner, element);
 
   return (
     <div
@@ -30,6 +33,9 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
       data-combo={comboCount}
       data-finisher-ready={ready ? "true" : "false"}
       data-last-counter={lastCounter ?? ""}
+      data-divine-source={ELEMENT_PRESENTATION[element].divineSource}
+      data-signature-ability={signature.id}
+      data-last-ability={lastAbility ?? ""}
       className="kj-vision-hud absolute left-4 top-44 w-[min(240px,44vw)] p-2.5 text-slate-100 pointer-events-none"
     >
       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.14em]">
@@ -76,6 +82,16 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
         })}
       </div>
 
+      <div data-testid="duo-channeling" className="mt-2 rounded border px-2 py-1" style={{ borderColor: `${el.color}66` }}>
+        <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          Channeling · <span style={{ color: el.color }}>{el.label}</span>
+        </div>
+        <div data-testid="duo-signature-ability" className="text-[12px] font-black leading-tight" style={{ color: el.color }}>
+          {signature.name}
+        </div>
+        <div className="text-[9px] text-slate-500">Signature ability{showKeys ? " · L" : ""}</div>
+      </div>
+
       {comboCount > 1 && (
         <div className="mt-2 text-[11px] font-black" style={{ color: el.color }}>
           {comboCount} HITS
@@ -86,8 +102,10 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
           {lastString}
         </div>
       )}
-      {lastCounter === "success" && (
-        <div data-testid="duo-counter-feedback" className="text-[11px] font-black uppercase text-cyan-200">Counter!</div>
+      {lastAbility && (
+        <div data-testid="duo-ability-feedback" className="text-[11px] font-black uppercase tracking-wider text-cyan-100">
+          {lastAbility}!
+        </div>
       )}
       {(lastCounter === "early" || lastCounter === "no-target") && (
         <div data-testid="duo-counter-feedback" className="text-[10px] font-bold uppercase text-slate-400">

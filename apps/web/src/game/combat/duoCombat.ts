@@ -6,13 +6,22 @@
  *    recognised from the light/heavy/uppercut/skill sequence;
  *  - overhead counters: a counter window at the end of an enemy wind-up
  *    (the `telegraph` AI state), shown as a cue above the enemy;
- *  - four elemental forces (Pyraxis, Thryxen, Kar-Voth, Myrr'Kai) with live switching;
+ *  - four elemental forces with live switching. Internal ids keep the divine
+ *    sources (pyraxis/thryxen/kar-voth/myrrkai); the player sees EMBER / STORM /
+ *    FERAL / MEMORY and each brother's own ability names (duoAbilities.ts);
  *  - the Kai/Jax tag-team: a shared Duo Meter, partner swaps, identity resolution,
  *    forward-arc checks, and a fusion finisher when the meter is full.
  *
  * Nothing here touches stores, timers or rendering. Runtime code executes the
  * returned verdicts.
  */
+
+import {
+  COUNTER_ABILITIES,
+  DUO_FINISHER_ABILITY,
+  ELEMENT_PRESENTATION,
+  SIGNATURE_ABILITIES,
+} from "./duoAbilities";
 
 export type DuoPartner = "kai" | "jax";
 export type DuoHeroId = DuoPartner;
@@ -30,6 +39,7 @@ export const ELEMENTAL_FORCES: readonly ElementalForce[] = Object.freeze([
 
 export interface ElementProfile {
   id: ElementalForce;
+  /** Player-facing HUD name (EMBER/STORM/FERAL/MEMORY), never the god's name. */
   label: string;
   title: string;
   color: string;
@@ -54,7 +64,7 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
   // Pyraxis: offensive heat & sacrifice (damage + heal-on-hit).
   pyraxis: Object.freeze({
     id: "pyraxis",
-    label: "Pyraxis",
+    label: ELEMENT_PRESENTATION["pyraxis"].displayName,
     title: "SACRIFICE",
     color: "#ff8a3d",
     damageMultiplier: 1.25,
@@ -69,7 +79,7 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
   // Thryxen: temporal-cryo lock (longer stun + wider parry bonus).
   thryxen: Object.freeze({
     id: "thryxen",
-    label: "Thryxen",
+    label: ELEMENT_PRESENTATION["thryxen"].displayName,
     title: "LAW",
     color: "#3dd6ff",
     damageMultiplier: 1,
@@ -84,7 +94,7 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
   // Kar-Voth: arc/chain impact to a nearby enemy.
   "kar-voth": Object.freeze({
     id: "kar-voth",
-    label: "Kar-Voth",
+    label: ELEMENT_PRESENTATION["kar-voth"].displayName,
     title: "HUNGER",
     color: "#d44a4a",
     damageMultiplier: 1,
@@ -99,7 +109,7 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
   // Myrr'Kai: spatial flow & memory (knockback + higher meter gain).
   myrrkai: Object.freeze({
     id: "myrrkai",
-    label: "Myrr'Kai",
+    label: ELEMENT_PRESENTATION["myrrkai"].displayName,
     title: "MEMORY",
     color: "#b76dff",
     damageMultiplier: 0.95,
@@ -189,6 +199,8 @@ export interface DuoCombatState {
   comboTimer: number;
   sequence: AttackToken[];
   lastString: string | null;
+  /** Name of the ability that just executed (signature, counter or finisher), for HUD feedback. */
+  lastAbility: string | null;
   meter: number;
   tagCooldown: number;
   tagAssistTimer: number;
@@ -208,6 +220,7 @@ export function initialDuoState(partner: DuoPartner = "kai"): DuoCombatState {
     comboTimer: 0,
     sequence: [],
     lastString: null,
+    lastAbility: null,
     meter: 0,
     tagCooldown: 0,
     tagAssistTimer: 0,
@@ -294,6 +307,7 @@ export function tickDuo(state: DuoCombatState, dtSec: number): DuoCombatState {
     comboCount: dropped ? 0 : state.comboCount,
     sequence: dropped ? [] : state.sequence,
     lastString: feedbackTimer === 0 ? null : state.lastString,
+    lastAbility: feedbackTimer === 0 ? null : state.lastAbility,
     lastCounter: feedbackTimer === 0 ? null : state.lastCounter,
     feedbackTimer,
     tagCooldown: down(state.tagCooldown, dt),
@@ -372,7 +386,9 @@ export function registerAttackHit(
       // A completed string resets the sequence so it cannot re-trigger on the next tap.
       sequence: comboString ? [] : sequence,
       lastString: comboString ? comboString.name : state.lastString,
-      feedbackTimer: comboString ? DUO_TUNING.feedbackSec : state.feedbackTimer,
+      // A connected skill attack is the active brother's signature for this element.
+      lastAbility: token === "S" ? SIGNATURE_ABILITIES[state.partner][state.element].name : state.lastAbility,
+      feedbackTimer: comboString || token === "S" ? DUO_TUNING.feedbackSec : state.feedbackTimer,
       meter: clampMeter(state.meter + meterGain),
       tagAssistTimer: 0,
     },
@@ -481,6 +497,7 @@ export function attemptCounter(
       comboCount: state.comboCount + 1,
       comboTimer: DUO_TUNING.comboDropSec,
       lastCounter: "success",
+      lastAbility: COUNTER_ABILITIES[state.partner].name,
       feedbackTimer: DUO_TUNING.feedbackSec,
       countersLanded: state.countersLanded + 1,
     },
@@ -502,7 +519,8 @@ export function tryFinisher(state: DuoCombatState): { state: DuoCombatState; fir
       comboCount: state.comboCount + 1,
       comboTimer: DUO_TUNING.comboDropSec,
       sequence: [],
-      lastString: "Kai-Jax Fusion Finisher",
+      lastString: null,
+      lastAbility: DUO_FINISHER_ABILITY.name,
       feedbackTimer: DUO_TUNING.feedbackSec * 1.5,
       finishersFired: state.finishersFired + 1,
     },

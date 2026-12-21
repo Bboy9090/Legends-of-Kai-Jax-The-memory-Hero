@@ -18,12 +18,19 @@ export default function CinematicPostFX({
   accent = "#00f2ff",
   punch = 0,
   center = [0.5, 0.45],
+  profile = "cinematic",
 }: {
   enabled?: boolean;
   grade?: "neutral" | "ice" | "ember" | "cosmic";
   accent?: string;
   punch?: number; // 0..1 impact spike
   center?: [number, number]; // screen-space 0..1
+  /**
+   * "cinematic" (default, battle): low-threshold poster bloom and film grain.
+   * "portrait" (character previews): bloom only on true highlights and minimal grain, so
+   * white/silver fur (Borax's mane, Kai's coat) is not blown out and the model reads cleanly.
+   */
+  profile?: "cinematic" | "portrait";
 }) {
   const { gl, scene, camera, size } = useThree();
   const composerRef = useRef<EffectComposer | null>(null);
@@ -313,12 +320,9 @@ export default function CinematicPostFX({
       composer.addPass(vignette);
 
       // Film grain (very subtle)
-      const film = new FilmPass(
-        0.22, // noise intensity
-        0.04, // scanline intensity
-        720, // scanline count
-        false
-      );
+      // three's FilmPass signature is (intensity, grayscale); the old 4-arg call passed the
+      // scanline value as `grayscale` (truncated to 0 by WebGL, so behaviour is unchanged).
+      const film = new FilmPass(profile === "portrait" ? 0.05 : 0.22, false);
       filmRef.current = film;
       composer.addPass(film);
 
@@ -403,7 +407,7 @@ export default function CinematicPostFX({
       pass.uniforms.uIntensity.value = 0.84;
       pass.uniforms.uCosmic.value = 1.0;
     }
-  }, [accent, grade]);
+  }, [accent, grade, profile]);
 
   useEffect(() => {
     const bloom = bloomRef.current;
@@ -420,10 +424,14 @@ export default function CinematicPostFX({
       baseBloomRef.current = { strength: 0.4, radius: 0.75, threshold: 0.22 };
     }
 
+    if (profile === "portrait") {
+      baseBloomRef.current = { strength: 0.28, radius: 0.6, threshold: 0.78 };
+    }
+
     bloom.strength = baseBloomRef.current.strength;
     bloom.radius = baseBloomRef.current.radius;
     bloom.threshold = baseBloomRef.current.threshold;
-  }, [grade]);
+  }, [grade, profile]);
 
   useEffect(() => {
     const rays = raysRef.current;
@@ -506,7 +514,11 @@ export default function CinematicPostFX({
       if (rays?.uniforms) {
         if (rays.uniforms.uTime) rays.uniforms.uTime.value += delta;
         if (rays.uniforms.uPunch) rays.uniforms.uPunch.value = spike;
-        if (rays.uniforms.uStrength) rays.uniforms.uStrength.value = grade === "cosmic" ? 0.52 : grade === "ice" ? 0.38 : grade === "ember" ? 0.44 : 0.32;
+        if (rays.uniforms.uStrength) {
+          // Portrait previews: a faint accent wash only; full light shafts drowned the model in glare.
+          const base = grade === "cosmic" ? 0.52 : grade === "ice" ? 0.38 : grade === "ember" ? 0.44 : 0.32;
+          rays.uniforms.uStrength.value = profile === "portrait" ? base * 0.15 : base;
+        }
       }
 
       // Final sharpen amount: small baseline + extra on impacts to make motion read “crisp”

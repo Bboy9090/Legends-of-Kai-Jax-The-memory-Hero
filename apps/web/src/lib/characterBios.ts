@@ -224,54 +224,6 @@ export const CHARACTER_BIOS: CharacterBio[] = [
     ]
   },
   {
-    heroId: 'sparky',
-    title: 'Herald of the Storm - Thousand Volt Wonder',
-    shortBio: 'Small, deadly, and capable of divine lightning once awakened.',
-    extendedBio: 'Cute, loyal, and terrifying at full power. Sparky channels divine thunder when the stakes rise, becoming a walking storm front. His bond with his trainer turns him into a battlefield commander disguised as a yellow mouse. Never underestimate the spark that can shatter mountains.',
-    originStory: 'Born from a lightning strike that merged two worlds, Sparky inherited a connection to both electricity and the bonds between heroes. His legendary trainer believed in him when no one else did, and that belief awakened ancient thunder within his small frame. Each battle taught Sparky that true power isn\'t measured in size or age—it\'s measured in the will to protect those you love. His Z-Move isn\'t just a technique; it\'s the culmination of his growth, his trust, and his determination to surpass his own limits. When the Void King threatened the multiverse, Sparky was there, because his small heart holds the strength of heroes ten times his size.',
-    specialty: 'Burst damage, stun control, partner synergy',
-    transformations: [
-      { 
-        level: 0, 
-        name: 'Electric Mouse', 
-        description: 'Fast, agile, shocking attacks', 
-        requirements: 'Default', 
-        powerMultiplier: 1.0,
-        transformationSequence: 'A yellow mouse crackles with electric energy, cheeks glowing with power'
-      },
-      { 
-        level: 1, 
-        name: 'Z-Move Awakened', 
-        description: 'Unleash ultimate electric power', 
-        requirements: 'Obtain Z-Crystal', 
-        powerMultiplier: 2.6,
-        transformationSequence: 'Sparky\'s form becomes wreathed in lightning, the Z-Crystal glows on his chest, he ascends into a divine thunder state'
-      },
-      { 
-        level: 2, 
-        name: 'Thunder God Sparky', 
-        description: 'Divine lightning incarnate', 
-        requirements: 'Legendary Bond achieved + Final Victory', 
-        powerMultiplier: 4.9,
-        transformationSequence: 'Sparky becomes pure electricity, form expanding to godly proportions, ten million volts of power radiate from every pixel'
-      },
-    ],
-    ultimateAttack: '10,000,000 Volt Thunderbolt - Reality-shattering electrical discharge',
-    synergyPartners: ['jaxon', 'marlo', 'bubble'],
-    battleQuotes: [
-      'Sparky!',
-      'Pika Pika!',
-      'Let\'s go, I\'ve got this!',
-      'Time for a thunderbolt!',
-      'My trainer believes in me—and so do I!'
-    ],
-    villainMatchups: [
-      { villainName: 'The Void King', matchupType: 'neutral', reason: 'Lightning can hurt but void is hard to electrify' },
-      { villainName: 'Echo Sparky', matchupType: 'disadvantage', reason: 'Void corruption makes his attacks unpredictable' },
-      { villainName: 'Entropy Court Generals', matchupType: 'advantage', reason: 'Burst damage overwhelms their defenses' }
-    ]
-  },
-  {
     heroId: 'bubble',
     title: 'Starborn Child of Creation - Pink God',
     shortBio: 'Cute. Dangerous. God-tier mimicry. Can copy abilities and ascend into Starborn form.',
@@ -415,6 +367,15 @@ export const CHARACTER_BIOS: CharacterBio[] = [
       { villainName: 'Entropy Court Generals', matchupType: 'advantage', reason: 'Rapid lane changes disrupt coordinated formation control' }
     ]
   },
+];
+
+// VILLAIN MATCHUP CHART - Shows advantage/disadvantage against major threats
+export const VILLAIN_MATCHUP_CHART = {
+  'Void King': {
+    strongAgainst: ['bubble', 'flynn'],
+    weakAgainst: ['jaxon', 'speedy'],
+    description: 'Ultimate void entity - stops time, corrupts reality'
+  },
   'Echo Jaxon': {
     strongAgainst: ['speedy', 'midnight'],
     weakAgainst: ['kaison', 'novaknight'],
@@ -426,7 +387,7 @@ export const CHARACTER_BIOS: CharacterBio[] = [
     description: 'Rogue AI - perfected combat algorithms'
   },
   'Entropy Court Generals': {
-    strongAgainst: ['sparky', 'speedy'],
+    strongAgainst: ['speedy'],
     weakAgainst: ['marlo', 'flynn', 'bubble'],
     description: 'Five void generals - each represents different entropy aspect'
   }

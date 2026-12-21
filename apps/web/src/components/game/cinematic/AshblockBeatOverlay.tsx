@@ -16,7 +16,7 @@ import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ASHBLOCK_SCRIPTS,
-  SPEAKER_COLORS,
+  getSpeakerColor,
   type EncounterScript,
   type NarrativeLine,
 } from "../../../game/world/zones/AshblockHeights/AshblockHeightsScript";
@@ -73,6 +73,7 @@ export function AshblockBeatOverlay(props: AshblockBeatOverlayProps): React.Reac
   const [typed, setTyped] = useState(0);
   const escalationFiredFor = useRef<Set<string>>(new Set());
   const payoffFiredFor = useRef<Set<string>>(new Set());
+  const completeFired = useRef(false);
 
   const beat = getCurrentBeat(flow, scripts);
   const encounter = getCurrentEncounter(flow, scripts);
@@ -102,6 +103,13 @@ export function AshblockBeatOverlay(props: AshblockBeatOverlayProps): React.Reac
     escalationFiredFor.current.add(encounter.encounterId);
     props.onEscalation(encounter.encounterId);
   }, [flow.phase, encounter, props]);
+
+  useEffect(() => {
+    if (flow.phase === "done" && !completeFired.current) {
+      completeFired.current = true;
+      props.onSliceComplete?.();
+    }
+  }, [flow.phase, props.onSliceComplete]);
 
   // Reset line index whenever beat changes.
   useEffect(() => {
@@ -148,7 +156,6 @@ export function AshblockBeatOverlay(props: AshblockBeatOverlayProps): React.Reac
       }
       setFlow((s) => {
         const next = advanceFlow(s, scripts);
-        if (next.phase === "done") props.onSliceComplete?.();
         return next;
       });
       return;
@@ -160,7 +167,6 @@ export function AshblockBeatOverlay(props: AshblockBeatOverlayProps): React.Reac
   const handleSkip = () => {
     setFlow((s) => {
       const next = skipCurrentBeat(s, scripts);
-      if (next.phase === "done") props.onSliceComplete?.();
       return next;
     });
   };
@@ -169,7 +175,7 @@ export function AshblockBeatOverlay(props: AshblockBeatOverlayProps): React.Reac
   if (flow.phase === "combat" || flow.phase === "done") return null;
   if (!beat || !encounter || !currentLine) return null;
 
-  const palette = SPEAKER_COLORS[currentLine.speaker];
+  const palette = getSpeakerColor(currentLine.speaker);
   const bandStyle: React.CSSProperties = {
     background: `linear-gradient(90deg, ${palette.hex}33 0%, transparent 100%)`,
     borderLeft: `3px solid ${palette.hex}`,

@@ -631,40 +631,16 @@ function ResultsScreen({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center pointer-events-auto z-50 p-4"
+      className="fixed inset-0 flex flex-col items-center pointer-events-auto z-50 overflow-y-auto touch-pan-y"
+      data-testid="duel-results"
       style={{
+        padding:"max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))",
         background: isPlayerWin
           ? 'linear-gradient(135deg, rgba(79,70,229,0.95), rgba(67,56,202,0.95), rgba(59,130,246,0.95))'
           : 'linear-gradient(135deg, rgba(127,29,29,0.95), rgba(153,27,27,0.95), rgba(185,28,28,0.95))',
       }}
     >
-      {/* Particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {isPlayerWin && [...Array(20)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute text-4xl animate-bounce"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 2}s`,
-              animationDuration: `${1 + Math.random() * 2}s`,
-            }}
-          >
-            {['🏆', '⭐', '✨', '🎉'][Math.floor(Math.random() * 4)]}
-          </div>
-        ))}
-      </div>
-
-      <div
-        className="relative bg-black/40 backdrop-blur-xl rounded-2xl border-4 p-6 sm:p-10 max-w-xl w-full text-center"
-        style={{
-          borderColor: isPlayerWin ? '#FFD700' : '#EF4444',
-          boxShadow: isPlayerWin
-            ? '0 0 60px rgba(255,215,0,0.5), inset 0 0 30px rgba(255,215,0,0.1)'
-            : '0 0 60px rgba(239,68,68,0.5), inset 0 0 30px rgba(239,68,68,0.1)',
-        }}
-      >
+      <div className="relative bg-[#080f21]/95 rounded-xl border border-amber-200/60 p-4 max-w-xl w-full text-center my-auto shrink-0">
         {/* Mission Banner */}
         {activeMission && missionResult && (
           <div
@@ -697,62 +673,19 @@ function ResultsScreen({
           </div>
         )}
 
-        {/* Result Header */}
-        <div className="mb-6">
-          {isPlayerWin ? (
-            <>
-              <div className="text-6xl mb-4">🏆</div>
-              <h1
-                className="text-5xl sm:text-6xl font-black text-transparent bg-clip-text animate-pulse"
-                style={{
-                  background: 'linear-gradient(135deg, #FFD700, #FFA500, #FF6B6B)',
-                  WebkitBackgroundClip: 'text',
-                  textShadow: '0 0 40px rgba(255,215,0,0.8)',
-                }}
-              >
-                VICTORY!
-              </h1>
-            </>
-          ) : (
-            <>
-              <div className="text-6xl mb-4">💔</div>
-              <h1 className="text-4xl sm:text-5xl font-black text-red-400">
-                DEFEATED
-              </h1>
-            </>
-          )}
+        <h1 className="font-black text-2xl text-amber-200">{isPlayerWin ? "VICTORY!" : "DEFEATED"}</h1>
+        <p className="text-sm text-white">{isPlayerWin ? "You defeated " + opponentFighter.displayName : opponentFighter.displayName + " won this time"}</p>
+        <div className="flex justify-around gap-3 text-sm font-bold my-2 text-white">
+          <span>Score {score}</span><span>{playerWins}W · {opponentWins}L</span>
         </div>
-
-        {/* Match Result */}
-        <p className="text-xl sm:text-2xl text-white/90 mb-6">
-          {isPlayerWin
-            ? `You defeated ${opponentFighter.displayName}!`
-            : `${opponentFighter.displayName} won this time!`}
-        </p>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-4 bg-white/10 rounded-xl p-4 mb-6">
-          <div>
-            <p className="text-sm text-cyan-400 font-bold mb-1">BATTLE SCORE</p>
-            <p className="text-4xl font-black text-white">{score}</p>
-          </div>
-          <div>
-            <p className="text-sm text-pink-400 font-bold mb-1">RECORD</p>
-            <p className="text-4xl font-black text-white">{playerWins}W - {opponentWins}L</p>
-          </div>
-        </div>
-
-        <p className="text-sm text-white/60 mb-4">Choose an option below to continue.</p>
-
-        {/* Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center flex-wrap">
+        <div className="flex flex-row gap-2 justify-center flex-wrap">
           {isPlayerWin && onCampaignContinue && (
             <button
               onClick={onCampaignContinue}
               className="
                 flex items-center justify-center gap-2
-                px-8 py-4 rounded-xl
-                font-bold text-lg text-white
+                px-3 min-h-[44px] rounded-xl
+                font-bold text-sm text-white
                 bg-gradient-to-r from-cyan-500 to-blue-600
                 hover:from-cyan-400 hover:to-blue-500
                 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/40
@@ -769,8 +702,8 @@ function ResultsScreen({
             onClick={onRematch}
             className="
               flex items-center justify-center gap-2
-              px-8 py-4 rounded-xl
-              font-bold text-lg text-white
+              px-3 min-h-[44px] rounded-xl
+              font-bold text-sm text-white
               bg-gradient-to-r from-green-500 to-emerald-600
               hover:from-green-400 hover:to-emerald-500
               focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/40
@@ -787,8 +720,8 @@ function ResultsScreen({
             onClick={onMenu}
             className="
               flex items-center justify-center gap-2
-              px-8 py-4 rounded-xl
-              font-bold text-lg text-white
+              px-3 min-h-[44px] rounded-xl
+              font-bold text-sm text-white
               bg-gradient-to-r from-purple-500 to-pink-600
               hover:from-purple-400 hover:to-pink-500
               focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/40
@@ -801,6 +734,7 @@ function ResultsScreen({
             MAIN MENU
           </button>
         </div>
+        <div id="duel-quotes" className="mt-2 space-y-1 text-sm text-white/90" />
       </div>
     </div>
   );
@@ -912,19 +846,21 @@ export default function BattleUI() {
   if (!playerFighter || !opponentFighter) return null;
 
   return (
-    <div className="kj-vision-shell fixed inset-0 pointer-events-none">
+    // In-battle overlay: kj-vision-overlay, NOT the menu shell. The shell paints an opaque
+    // full-screen #05070b fill that hid the whole 3D battle canvas (same defect as #482).
+    <div className="kj-vision-overlay fixed inset-0 pointer-events-none">
       {/* Critical low-health vignette */}
       {isCritical && (
         <div
           className="absolute inset-0 pointer-events-none z-10 animate-pulse"
           style={{
-            boxShadow: "inset 0 0 120px 40px rgba(239,68,68,0.45)",
+            boxShadow: "inset 0 0 40px rgba(239,68,68,0.45)",
           }}
         />
       )}
 
       {/* Ultimate-ready banner (transient) */}
-      {ultReadyFlash && (
+      {ultReadyFlash && !touchCapable && (
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 pointer-events-none z-30">
           <div
             className="px-6 py-2 rounded-full font-black uppercase tracking-[0.25em] text-yellow-200 animate-bounce"
@@ -939,6 +875,38 @@ export default function BattleUI() {
         </div>
       )}
 
+      {touchCapable && battlePhase !== "results" && (
+        <section data-testid="duel-hud" className="absolute z-20 mx-auto max-w-2xl font-sans text-xs text-white"
+          style={{top:"max(8px,env(safe-area-inset-top))",left:"max(10px,env(safe-area-inset-left))",right:"max(10px,env(safe-area-inset-right))"}}>
+          <div className="rounded-xl bg-[#071121]/95 border border-[#d8b373]/50 px-2 py-1">
+            <div className="grid grid-cols-[1fr_48px_1fr] gap-2 items-center font-bold">
+              {[playerFighter,opponentFighter].map((fighter,i) => {
+                const hp = i ? opponentHealth : playerHealth;
+                return <div key={i} className={i ? "min-w-0 text-right col-start-3 row-start-1" : "min-w-0"}>
+                  <div className="truncate">{i ? "CPU" : "YOU"} · {fighter.displayName}</div>
+                  <div className="rounded h-2 bg-slate-700 my-1 overflow-hidden">
+                    <div className={i ? "h-full bg-rose-400 ml-auto" : "h-full bg-cyan-300"}
+                      style={{width:Math.min(100,Math.max(0, hp/Math.max(maxHealth,1)*100))+"%"}} />
+                  </div>
+                  <div className="text-[11px] truncate">{Math.ceil(hp)} HP · {i ? opponentWins : playerWins}W</div>
+                </div>;
+              })}
+              <div className="col-start-2 row-start-1 text-center text-lg tabular-nums">{Math.ceil(roundTime)}</div>
+            </div>
+            <div className="flex gap-1 justify-between text-[11px] text-amber-100">
+              <span>SP {Math.round(playerStamina)}</span>
+              <span>{canUseUltimate && playerOverdrive >= maxOverdrive ? "Ult ready" : "Drive "+Math.round(100*playerOverdrive/Math.max(1,maxOverdrive))+"%"}</span>
+              <span>{trainingSession ? "Practice" : comboCount > 1 ? comboCount+" hits" : playerCombatState.replace(/_/g," ")}</span>
+            </div>
+          </div>
+          {battleBanter && battlePhase === "fighting" && (
+            <div className="mx-auto mt-1 w-fit max-w-full rounded bg-black/80 px-2 py-1 text-center">
+              <b className="text-amber-100">{battleBanter.source === 'player' ? playerFighter.displayName : opponentFighter.displayName}</b> · {battleBanter.text}
+            </div>
+          )}
+        </section>
+      )}
+      {!touchCapable && <>
       {/* Top HUD */}
       <div className="absolute top-0 left-0 right-0 p-2 sm:p-3">
         <div className="mx-auto max-w-5xl px-1 py-1 sm:px-2">
@@ -980,7 +948,7 @@ export default function BattleUI() {
        </div>
 
        {/* Banter Feed Sidebar */}
-       {battleBanter && (
+       {battleBanter && battlePhase === "fighting" && (
          <div className="absolute left-6 top-[40%] max-w-[240px] animate-in fade-in slide-in-from-left-4 duration-500">
             <div className={`p-4 rounded-xl border-2 backdrop-blur-md shadow-2xl ${
               battleBanter.source === 'player' ? 'border-cyan-400 bg-cyan-950/40 text-cyan-50' : 'border-red-500 bg-red-950/40 text-red-50'
@@ -1006,12 +974,14 @@ export default function BattleUI() {
       {/* Combo Counter */}
       <ComboCounter combo={comboCount} maxCombo={50} damage={comboDamage} />
 
+      </>}
       {/* Wave 2 move-set reference (expanded combos + ultimate) */}
       {playerMoveSet && battlePhase === "fighting" && (
         <button
           type="button"
           onClick={() => setShowMoves(true)}
-          className="kj-vision-button absolute bottom-24 right-4 z-20 min-h-[42px] pointer-events-auto px-4 py-2 text-[10px]"
+          className={touchCapable ? "absolute left-1/2 -translate-x-1/2 z-20 min-h-[44px] pointer-events-auto px-2 rounded-xl bg-slate-950/90 border border-amber-200/60 text-xs" : "kj-vision-button absolute bottom-24 right-4 z-20 min-h-[42px] pointer-events-auto px-4 py-2 text-[10px]"}
+          style={touchCapable ? {bottom:"max(12px,env(safe-area-inset-bottom))"} : undefined}
         >
           Moves
         </button>
@@ -1019,13 +989,13 @@ export default function BattleUI() {
       {playerMoveSet && (
         <MoveSetTooltip
           moveSet={playerMoveSet}
-          isOpen={showMoves}
+          isOpen={showMoves && battlePhase === "fighting"} isTouch={touchCapable}
           onClose={() => setShowMoves(false)}
         />
       )}
 
       {/* Stamina + combat state (Phase 3) */}
-      {battlePhase === "fighting" && (
+      {!touchCapable && battlePhase === "fighting" && (
         <div className="absolute left-4 bottom-24 sm:bottom-28 pointer-events-none max-w-[min(90vw,280px)]">
           <div className="kj-vision-hud px-3 py-2">
             <div className="flex justify-between items-center gap-2 mb-1">
@@ -1107,12 +1077,14 @@ export default function BattleUI() {
       )}
 
       {/* Round Announcer */}
-      <RoundAnnouncer
+      {touchCapable && battlePhase === "preRound" ? (
+        <div className="fixed inset-0 grid place-items-center text-2xl font-bold text-amber-100">Get ready</div>
+      ) : <RoundAnnouncer
         phase={battlePhase}
         winner={winner}
         playerName={playerFighter.displayName}
         opponentName={opponentFighter.displayName}
-      />
+      />}
 
       {/* Results Screen */}
       {battlePhase === 'results' && (

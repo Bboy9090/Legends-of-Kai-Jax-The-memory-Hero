@@ -7,6 +7,9 @@ import { detRand11, type AdventureCameraMode } from "../../../lib/cameraModes";
 import { useAccessibility } from "../../../lib/stores/useAccessibility";
 import { CAMERA_TUNING } from "../../../game/tuning/cameraTuning";
 
+import { frameDuel, mobileFocus } from "./mobileFrame";
+import { isTouchDevice } from "../../../lib/touchUtils";
+
 const adv = CAMERA_TUNING.adventure;
 const CAM_HEIGHT = adv.camHeight;
 const CAM_DIST = adv.camDist;
@@ -34,6 +37,8 @@ export default function AdventureCamera() {
   const smoothHeightRef = useRef(CAM_HEIGHT);
   const headingRef = useRef(Math.PI);
   const posRef = useRef(new THREE.Vector3(0, CAM_HEIGHT, CAM_DIST));
+  const mobile = useRef(isTouchDevice());
+  const frame = useRef<ReturnType<typeof frameDuel> | null>(null);
   const frameRef = useRef(0);
 
   useFrame((state, rawDelta) => {
@@ -46,13 +51,24 @@ export default function AdventureCamera() {
       ? aliveEnemies.find((e) => e.id === player.autoTargetId)
       : null;
 
-    const nearest = aliveEnemies
-      .map((e) => {
-        const dx = e.posX - player.posX;
-        const dz = e.posZ - player.posZ;
-        return { e, d2: dx * dx + dz * dz };
-      })
-      .sort((a, b) => a.d2 - b.d2)[0];
+    let nearest: {e: (typeof aliveEnemies)[number]; d2: number} | undefined;
+    for(const e of aliveEnemies) {
+      const dx=e.posX-player.posX, dz=e.posZ-player.posZ;
+      const d2=dx*dx+dz*dz;
+      if(!nearest || d2<nearest.d2) nearest={e,d2};
+    }
+
+    if (mobile.current && camera instanceof THREE.PerspectiveCamera) {
+      const {duoEnabled,duoFinisherTargetId} = useAdventure.getState();
+      const target = aliveEnemies.find(e=>e.id===duoFinisherTargetId) ??
+        mobileFocus(player, autoTarget, nearest?.e);
+      const view = frameDuel(player, duoEnabled, target, camera.aspect, frame.current, delta);
+      frame.current = view;
+      if(camera.fov!==view.fov) {camera.fov=view.fov;camera.updateProjectionMatrix();}
+      camera.position.set(view.x,view.y+view.sin*view.distance,view.z+view.cos*view.distance);
+      camera.lookAt(view.x,view.y,view.z);
+      return;
+    }
 
     const mode = resolveAdventureCameraMode({
       isCombat: player.isCombat,

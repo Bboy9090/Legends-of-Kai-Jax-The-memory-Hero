@@ -79,7 +79,7 @@ describe("cinematicFlow", () => {
     const s = { encounterIndex: 2, beatIndex: 4, phase: "payoff" as const };
     const beat = getCurrentBeat(s, ASHBLOCK_SCRIPTS);
     expect(beat?.step).toBe("payoff");
-    expect(beat?.lines.some((l) => l.speaker === "kaison" && /remember/i.test(l.text))).toBe(true);
+    expect(beat?.lines.some((l) => l.speaker === "kai" && /remember/i.test(l.text))).toBe(true);
   });
 
   it("getCurrentEncounter follows the encounter index", () => {

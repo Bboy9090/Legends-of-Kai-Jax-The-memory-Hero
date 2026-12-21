@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState, useRef } from "react";
 import { useBattle } from "../../lib/stores/useBattle";
 import { getFighterById } from "../../lib/characters";
@@ -134,63 +135,26 @@ export default function DialogueDisplay() {
     // FIXED: Cleanup function
     return () => {
       clearAllTimers();
+      lastSequenceKeyRef.current = "";
       stopDialogueAudio();
     };
   }, [battlePhase, playerFighterId, opponentFighterId, winner]);
 
-  if (!showDialogue) return null;
-
+  if (!showDialogue || (battlePhase !== "preRound" && battlePhase !== "results")) return null;
+  const lines = (
+    <>
+      {playerDialogue && <p><b className="text-cyan-200">{playerFighter?.displayName}</b> · {playerDialogue}</p>}
+      {opponentDialogue && <p><b className="text-rose-200">{opponentFighter?.displayName}</b> · {opponentDialogue}</p>}
+    </>
+  );
+  if (battlePhase === "results") {
+    const slot = document.getElementById("duel-quotes");
+    return slot ? createPortal(lines, slot) : null;
+  }
   return (
-    <div className="fixed inset-0 pointer-events-none z-50 flex flex-col justify-end p-4 pb-32">
-      {/* PLAYER DIALOGUE - Bottom Left */}
-      {playerDialogue && playerFighter && (
-        <div
-          className="mb-4 ml-4 max-w-md animate-in slide-in-from-left duration-300"
-          style={{
-            animation: 'slideInFromLeft 0.3s ease-out'
-          }}
-        >
-          <div className="bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl p-4 shadow-2xl border-4 border-white/30">
-            <div className="flex items-center gap-3 mb-2">
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: playerFighter.accentColor }}
-              />
-              <span className="text-white font-bold text-lg uppercase tracking-wide">
-                {playerFighter.name}
-              </span>
-            </div>
-            <p className="text-white text-xl font-bold leading-relaxed">
-              {playerDialogue}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* OPPONENT DIALOGUE - Bottom Right */}
-      {opponentDialogue && opponentFighter && (
-        <div
-          className="mb-4 mr-4 ml-auto max-w-md animate-in slide-in-from-right duration-300"
-          style={{
-            animation: 'slideInFromRight 0.3s ease-out'
-          }}
-        >
-          <div className="bg-gradient-to-l from-red-600 to-red-500 rounded-2xl p-4 shadow-2xl border-4 border-white/30">
-            <div className="flex items-center gap-3 mb-2 justify-end">
-              <span className="text-white font-bold text-lg uppercase tracking-wide">
-                {opponentFighter.name}
-              </span>
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: opponentFighter.accentColor }}
-              />
-            </div>
-            <p className="text-white text-xl font-bold leading-relaxed text-right">
-              {opponentDialogue}
-            </p>
-          </div>
-        </div>
-      )}
+    <div className="fixed left-1/2 -translate-x-1/2 w-[80%] max-w-md pointer-events-none z-[51] text-white text-center bg-black/75 text-sm rounded-lg p-2"
+      style={{bottom:"max(12px, env(safe-area-inset-bottom))"}}>
+      {lines}
     </div>
   );
 }

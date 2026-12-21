@@ -19,7 +19,7 @@ describe('fighter AI identity', () => {
   });
 
   it('makes casters retreat when crowded and hold their preferred zone', () => {
-    const caster = getFighterAIIdentity('lunara');
+    const caster = getFighterAIIdentity('voidonus');
     expect(choosePositionAction(caster, {
       distance: 2,
       opponentHealthRatio: 1,
@@ -70,12 +70,12 @@ describe('fighter AI identity', () => {
   });
 
   it('gives casters a strong special-attack bias', () => {
-    const caster = getFighterAIIdentity('lunara');
+    const caster = getFighterAIIdentity('voidonus');
     expect(chooseAttack(caster, 0.5)).toBe('special');
   });
 
   it('clamps invalid random rolls instead of leaking undefined behavior', () => {
-    const caster = getFighterAIIdentity('lunara');
+    const caster = getFighterAIIdentity('voidonus');
     expect(chooseAttack(caster, Number.NaN)).toMatch(/punch|kick|special/);
     expect(chooseAttack(caster, -100)).toBe('special');
   });

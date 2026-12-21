@@ -28,10 +28,10 @@ export default function SettingsMenu() {
   };
 
   return (
-    <div className="kj-safe-screen fixed inset-0 z-50 w-full overflow-y-auto bg-[#050510] p-3 sm:p-6">
+    <div className="kj-safe-screen fixed inset-0 z-50 w-full overflow-x-hidden overscroll-x-none overflow-y-auto bg-[#050510] p-3 sm:p-6">
       {/* Background Glows */}
-      <div className="absolute top-1/4 -left-20 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/4 left-0 w-1/2 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-0 w-1/2 h-96 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Settings Container */}
       <div className="relative z-10 mx-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl">

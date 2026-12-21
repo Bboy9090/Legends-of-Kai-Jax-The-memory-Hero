@@ -1,5 +1,7 @@
+import AshblockAssetGate, { type AshblockAssetUrls } from "./components/game/cinematic/AshblockAssetGate";
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_HERO } from "./game/world/zones/AshblockHeights/AshblockStoryContext";
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { Suspense, lazy, useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { KeyboardControls } from "@react-three/drei";
 import "@fontsource/inter";
 import "@fontsource/bebas-neue";
@@ -32,6 +34,21 @@ import TitleScreen from "./components/game/TitleScreen";
 import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
 import StoryHubScreen from "./components/game/StoryHubScreen";
+import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
+import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
+import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
+import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
+import BloodwardChapterThirteen from "./components/game/BloodwardChapterThirteen";
+import BloodwardChapterFourteen from "./components/game/BloodwardChapterFourteen";
+import BloodwardChapterFifteen from "./components/game/BloodwardChapterFifteen";
+import BloodwardChapterTwelve from "./components/game/BloodwardChapterTwelve";
+import BloodwardChapterEleven from "./components/game/BloodwardChapterEleven";
+import BloodwardChapterTen from "./components/game/BloodwardChapterTen";
+import BloodwardChapterNine from "./components/game/BloodwardChapterNine";
+import BloodwardChapterEight from "./components/game/BloodwardChapterEight";
+import BloodwardChapterSeven from "./components/game/BloodwardChapterSeven";
+import BloodwardChapterSix from "./components/game/BloodwardChapterSix";
+import BloodwardChapterFive from "./components/game/BloodwardChapterFive";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
 import CharacterAbilityScreen from "./components/game/CharacterAbilityScreen";
@@ -46,12 +63,17 @@ import { useAudio } from "./lib/stores/useAudio";
 import { useMissions } from "./lib/stores/useMissions";
 import { useProgression } from "./lib/stores/useProgression";
 import { useAdventure } from "./lib/stores/useAdventure";
+import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
-import { FIGHTERS, getFighterById } from "./lib/characters";
+import { getFighterById } from "./lib/characters";
 import { getStoryMissionById } from "./lib/story_missions";
+import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
 import { getQualitySettings } from "./lib/threejs/PerformanceOptimizer";
+
+// Ancestral flashback (the First Sabertooth Gods as beast spirits). Lazy so its GLBs only load when entered.
+const FlashbackScene = lazy(() => import("./components/game/flashback/FlashbackScene"));
 
 // Define control keys for the game
 enum Controls {
@@ -88,13 +110,36 @@ const controls = [
   { name: Controls.ultimate, keys: ["KeyR"] },
 ];
 
+function exitAshblockStory() {
+  useRunner.getState().setActiveStoryMission(null);
+  useRunner.getState().setGameState("story-hub");
+}
+
 function StoryModeScene() {
+  const { activeStoryMissionId: id, completedStoryMissionIds, selectedCharacter } = useRunner();
+  if (id === ASHBLOCK_STORY_ID) {
+    return <AshblockAssetGate onBack={exitAshblockStory}>
+      {assets => <StoryModeSceneContent key={id} ashblockAssets={assets} />}
+    </AshblockAssetGate>;
+  }
+  const access = getLegacyStoryEntry(id ?? "story_act1_m1", completedStoryMissionIds, selectedCharacter);
+  if (!access.isUnlocked) {
+    return <div className="fixed inset-0 z-50 grid place-content-center gap-4 bg-black text-white p-6 text-center">
+      <p role="alert">{access.reason}</p>
+      <button className="kj-vision-button px-4 py-3" onClick={exitAshblockStory}>Return to story hub</button>
+    </div>;
+  }
+  return <StoryModeSceneContent key={access.mission!.id} />;
+}
+
+function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls }) {
   const { selectedCharacter, activeStoryMissionId } = useRunner();
   const QUALITY = useMemo(() => getQualitySettings(), []);
-  const charId = selectedCharacter || "kai-jax";
-  const fighter = getFighterById(charId);
+  const charId = ashblockAssets ? ASHBLOCK_STORY_HERO : selectedCharacter || "kai-jax";
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
   const containerRef = useRef<HTMLDivElement>(null);
+  const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
+  const storyOverlayOpen = useStoryOverlay(s => s.open);
 
   useEffect(() => {
     if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
@@ -139,7 +184,7 @@ function StoryModeScene() {
       <div
         ref={containerRef}
         className="relative w-full h-screen"
-        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 10, overflow: 'hidden' }}
+        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10, overflow: 'hidden' }}
       >
         <Canvas
           style={{ width: '100%', height: '100%', display: 'block' }}
@@ -166,13 +211,10 @@ function StoryModeScene() {
           }}
         >
           <Suspense fallback={null}>
-            <AdventureArena
-              characterId={charId}
-              accentColor={fighter?.accentColor || "#00f2ff"}
-            />
+            <AdventureArena ashblockAssets={ashblockAssets} />
           </Suspense>
         </Canvas>
-        <AdventureHUD />
+        {(!ashblockAssets || ashblockCombat) && <AdventureHUD />}
         <StoryAdventure
           missionId={storyMissionId}
           characterId={charId}
@@ -180,17 +222,17 @@ function StoryModeScene() {
             if (success) {
               useMissions.getState().startMission("story", storyMissionId);
               useMissions.getState().completeMission(true);
-              useRunner.getState().setMissionCompleted(storyMissionId);
               useRunner.getState().setLastPlayedTitle(
                 getStoryMissionById(storyMissionId)?.title ?? storyMissionId
               );
             }
-            useRunner.getState().setGameState("campaign-map");
+            if (ashblockAssets) exitAshblockStory();
+            else useRunner.getState().setGameState("campaign-map");
           }}
-          onBack={() => useRunner.getState().setGameState("campaign-map")}
+          onBack={() => ashblockAssets ? exitAshblockStory() : useRunner.getState().setGameState("campaign-map")}
         />
       </div>
-      <AdventureTouchControls />
+      {(!ashblockAssets || ashblockCombat) && !storyOverlayOpen && <AdventureTouchControls />}
     </>
   );
 }
@@ -199,7 +241,8 @@ function App() {
   const { phase } = useGame();
   const [qualityRevision, setQualityRevision] = useState(0);
   const QUALITY = useMemo(() => getQualitySettings(), [qualityRevision]);
-  const { gameState, selectedCharacter, activeStoryMissionId } = useRunner();
+  const gameState = useRunner(s => s.gameState);
+  const selectedCharacter = useRunner(s => s.selectedCharacter);
   const battleCanvasActive =
     (phase === "playing" || phase === "ended") && gameState === "playing";
 
@@ -223,28 +266,26 @@ function App() {
       useGame.getState().reset();
     }
   }, [phase, gameState]);
-  const { setPlayerFighter, setOpponentFighter, screenShake } = useBattle();
+  // BattleScene starts its round only after both suspended models resolve.
+  // Selection already supplies both fighter identities. Do not reroll here.
+  const screenShake = useBattle(s => QUALITY.isMobile || QUALITY.isTablet ? 0 : s.screenShake);
+  const backgroundMusic = useAudio(s => s.backgroundMusic);
+  const isMuted = useAudio(s => s.isMuted);
+  const { setBackgroundMusic, setBattleMusic, setHitSound, setSuccessSound } = useAudio.getState();
 
-  // The battle shell is committed before the 3D scene resolves its Suspense
-  // dependencies. Start combat from this committed shell so input/HUD
-  // authority never waits on GLB loading, while still avoiding the old
-  // pre-mount start race from VersusCharacterSelect.
   useEffect(() => {
-    if (!battleCanvasActive) return;
-    const battle = useBattle.getState();
-    if (battle.battlePhase === "preRound") {
-      battle.startBattle();
-    }
-  }, [battleCanvasActive]);
-  const { 
-    setBackgroundMusic, 
-    setBattleMusic, 
-    setHitSound, 
-    setSuccessSound,
-    backgroundMusic,
-    isMuted
-  } = useAudio();
-  
+    const onLoss = (event: Event) => {
+      if (!(event.target instanceof HTMLCanvasElement)) return;
+      event.preventDefault();
+      const mode = useRunner.getState().gameState;
+      if (mode === "playing" && useBattle.getState().battlePhase === "fighting") useBattle.getState().togglePause();
+      if (mode === "adventure" && !useAdventure.getState().isPaused) useAdventure.getState().togglePause();
+      console.warn("[Kai-Jax] graphics context lost", mode);
+    };
+    document.addEventListener("webglcontextlost", onLoss, true);
+    return () => document.removeEventListener("webglcontextlost", onLoss, true);
+  }, []);
+
   useEffect(() => {
     const handleQualityChange = () => setQualityRevision((value) => value + 1);
     window.addEventListener('kai-jax-quality-change', handleQualityChange);
@@ -311,16 +352,6 @@ function App() {
     }
   }, [gameState, backgroundMusic, isMuted]);
 
-  // Set up battle fighters when character is selected
-  useEffect(() => {
-    if (selectedCharacter && phase === 'playing') {
-      setPlayerFighter(selectedCharacter);
-      const opponents = FIGHTERS.map(f => f.id).filter(id => id !== selectedCharacter);
-      const randomOpponent = opponents[Math.floor(Math.random() * opponents.length)] || selectedCharacter;
-      setOpponentFighter(randomOpponent);
-    }
-  }, [selectedCharacter, phase, setPlayerFighter, setOpponentFighter]);
-
   // Handle intro completion
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
@@ -343,7 +374,7 @@ function App() {
     <div 
       style={{ 
         width: '100vw', 
-        height: '100vh', 
+        height: '100dvh',
         position: 'relative', 
         overflow: gameState === 'lore-hub' ? 'auto' : 'hidden',
         background: 'linear-gradient(to bottom, #0a0a1a, #1a0a2e)',
@@ -355,6 +386,13 @@ function App() {
 
       {/* Lore Hub - Landing Page */}
       {gameState === "lore-hub" && <LoreHub />}
+
+      {/* Ancestral flashback - First Sabertooth Gods (non-playable beast spirits) */}
+      {gameState === "flashback" && (
+        <Suspense fallback={<div className="fixed inset-0 z-40 bg-[#05060c]" data-testid="flashback-loading" />}>
+          <FlashbackScene />
+        </Suspense>
+      )}
 
       {/* Game Codex - Reference Guide */}
       {gameState === "codex" && <GameCodex />}
@@ -377,6 +415,21 @@ function App() {
 
         {/* Story Hub (Raging City Map) */}
         {phase === "ready" && gameState === "story-hub" && <StoryHubScreen />}
+        {phase === "ready" && gameState === "bloodward-chapter-one" && <BloodwardChapterOne />}
+        {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
+        {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
+        {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
+        {phase === "ready" && gameState === "bloodward-chapter-thirteen" && <BloodwardChapterThirteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-fourteen" && <BloodwardChapterFourteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-fifteen" && <BloodwardChapterFifteen />}
+        {phase === "ready" && gameState === "bloodward-chapter-twelve" && <BloodwardChapterTwelve />}
+        {phase === "ready" && gameState === "bloodward-chapter-eleven" && <BloodwardChapterEleven />}
+        {phase === "ready" && gameState === "bloodward-chapter-ten" && <BloodwardChapterTen />}
+        {phase === "ready" && gameState === "bloodward-chapter-nine" && <BloodwardChapterNine />}
+        {phase === "ready" && gameState === "bloodward-chapter-eight" && <BloodwardChapterEight />}
+        {phase === "ready" && gameState === "bloodward-chapter-seven" && <BloodwardChapterSeven />}
+        {phase === "ready" && gameState === "bloodward-chapter-six" && <BloodwardChapterSix />}
+        {phase === "ready" && gameState === "bloodward-chapter-five" && <BloodwardChapterFive />}
 
         {/* Story / Adventure Legend Select */}
         {phase === "ready" && gameState === "character-select" && <LegendSelectScreen />}
@@ -418,11 +471,11 @@ function App() {
           const fighter = getFighterById(charId);
           return (
             <>
-              <div className="relative w-full h-screen" style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 10 }}>
+              <div className="relative w-full h-screen" style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10 }}>
                 <Canvas
                   style={{ width: '100%', height: '100%', display: 'block' }}
                   shadows={QUALITY.shadowMap.enabled}
-                  dpr={QUALITY.pixelRatio}
+                  dpr={QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio}
                   camera={{
                     position: [0, 4, 7],
                     fov: 50,
@@ -430,7 +483,7 @@ function App() {
                     far: 200,
                   }}
                   onCreated={({ gl }) => {
-                    gl.setPixelRatio(QUALITY.pixelRatio);
+                    gl.setPixelRatio(QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio);
                     gl.outputColorSpace = THREE.SRGBColorSpace;
                     gl.toneMapping = QUALITY.toneMapping;
                     gl.toneMappingExposure = QUALITY.isMobile ? 1.0 : 0.85;
@@ -506,3 +559,8 @@ function App() {
 }
 
 export default App;
+
+
+
+
+

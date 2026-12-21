@@ -1,3 +1,4 @@
+import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_ARENA, assertAshblockStoryHero, assertAshblockStoryWave, ashblockWaveCleared } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { create } from "zustand";
 import { CombatState } from "../../game/combat/stateEnums";
 import { MISSION6_ID, freshMission6Memories, isMemoryInRange, unlockMission6Memories, type TrappedMemory } from "../mission6";
@@ -5,7 +6,6 @@ import { STAMINA_CONFIG } from "../../game/tuning/adventureTuning";
 import type { CampaignNodeId } from "./useRunner";
 import {
   addDuoMeter as clampDuoMeter,
-  DUO_FINISHER_COST,
   DUO_METER_PER_COUNTER,
   DUO_METER_PER_PIZZA,
   ELEMENTAL_COMBAT_PROFILES,
@@ -15,6 +15,8 @@ import {
   type DuoHeroId,
   type ElementalForce,
 } from "../../game/combat/duoCombat";
+import { executeFinisher } from "../../game/combat/duoRuntime";
+import { signatureAbilityFor } from "../../game/combat/duoAbilities";
 import { useDuoCombat } from "./useDuoCombat";
 import { launchAirborne } from "../../game/combat/airborneJuggle";
 
@@ -477,7 +479,9 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     useDuoCombat.getState().setElement(next);
     set({
       activeElement: next,
-      duoBanter: ELEMENTAL_COMBAT_PROFILES[next].label + " — " + ELEMENTAL_COMBAT_PROFILES[next].title,
+      // Player-facing: element display name + the active brother's own ability, never the god's name.
+      duoBanter: ELEMENTAL_COMBAT_PROFILES[next].label + " · " +
+        signatureAbilityFor(s.player.fighterId === "jax" ? "jax" : "kai", next).name,
       duoBanterTimer: 1.6,
     });
     get().triggerImpactFlash(ELEMENTAL_COMBAT_PROFILES[next].color);
@@ -519,16 +523,25 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     const s = get();
     if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
         s.nearbyPizzaId !== id || s.collectedPizzaIds.includes(id)) return false;
-    const banter = s.player.fighterId === "jax"
-      ? "KAI: You said you were saving that for me."
-      : "JAX: Hot slice. Cold enemies. Perfect.";
-    const nextMeter = useDuoCombat.getState().addMeter(DUO_METER_PER_PIZZA);
+    // Keep the existing health + Duo award. Roll only after a valid pickup.
+    const p = s.player;
+    const hp = Math.min(25, p.maxHealth - p.health);
+    const stamina = p.stamina < p.maxStamina && Math.random() < 0.5
+      ? Math.min(40, p.maxStamina - p.stamina) : 0;
+    const duo = useDuoCombat.getState();
+    const before = duo.meter;
+    const nextMeter = duo.addMeter(DUO_METER_PER_PIZZA);
+    const guard = stamina ? 0 : (Math.random() < 0.5 ? 2 : 3);
+    const reward = [hp ? "+" + hp + " HP" : "HP full",
+      stamina ? "+" + Math.round(stamina) + " SP" : guard + "s shield",
+      nextMeter > before ? "+" + Math.round(nextMeter - before) + " Duo" : "Duo full"];
     set((current) => ({
-      player: { ...current.player, health: Math.min(current.player.maxHealth, current.player.health + 25) },
+      player: { ...current.player, health: p.health + hp,
+        stamina: p.stamina + stamina, invulnTimer: Math.max(p.invulnTimer, guard) },
       duoMeter: nextMeter,
       collectedPizzaIds: [...current.collectedPizzaIds, id],
       nearbyPizzaId: null,
-      duoBanter: banter,
+      duoBanter: "Pizza  ·  " + reward.join("  ·  "),
       duoBanterTimer: 3.1,
     }));
     return true;
@@ -579,36 +592,19 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     return true;
   },
 
-  executeDuoFinisher: (targetId) => {
-    const s = get();
-    const duoState = useDuoCombat.getState();
-    if (!s.duoEnabled || s.isPaused || s.player.health <= 0 ||
-        duoState.meter < DUO_FINISHER_COST || s.duoFinisherTimer > 0) return false;
-    const target = s.enemies.find((enemy) => enemy.id === targetId && !enemy.isDead);
-    if (!target || Math.hypot(target.posX - s.player.posX, target.posZ - s.player.posZ) > 8) return false;
-    if (!useDuoCombat.getState().finisher()) return false;
-    const profile = ELEMENTAL_COMBAT_PROFILES[duoState.element];
-    const applied = s.damageEnemy(targetId, 42 * profile.damageMultiplier, true);
-    if (applied <= 0) return false;
-    set((current) => ({
-      duoMeter: useDuoCombat.getState().meter,
-      duoFinisherTimer: 0.92,
-      duoFinisherTargetId: targetId,
-      enemies: current.encounterDamageHandler ? current.enemies : current.enemies.map((enemy) =>
-        enemy.id === targetId && !enemy.isDead
-          ? { ...enemy, aiState: "stun" as EnemyAIState, isAttacking: false, stunTimer: Math.max(enemy.stunTimer, 0.92) }
-          : enemy,
-      ),
-      duoBanter: "KAI + JAX: DOUBLE DOWN!",
-      duoBanterTimer: 3.2,
-    }));
-    get().triggerTimeScale(0.22, 0.26);
-    get().triggerScreenShake(0.95);
-    get().triggerImpactFlash(profile.color);
-    return true;
-  },
+  executeDuoFinisher: (targetId) => executeFinisher({ targetId }).fired,
 
-  spawnEnemies: (enemies) => set({ enemies }),
+  spawnEnemies: (enemies) => {
+    const state = get();
+    if (state.missionId !== ASHBLOCK_STORY_ID) { set({ enemies }); return; }
+    assertAshblockStoryHero(state.player.fighterId);
+    if (state.duoEnabled || state.roamDistrictId || !state.isPaused ||
+        (state.waveCount > 0 && !ashblockWaveCleared(state.waveCount - 1, state.enemies))) {
+      throw new Error("Ashblock story wave cannot start in this state.");
+    }
+    assertAshblockStoryWave(state.waveCount, enemies);
+    set({ enemies, encounterIndex: state.waveCount, waveCount: state.waveCount + 1, isPaused: false });
+  },
 
   damageEnemy: (id, amount, heavy = false) => {
     if (!Number.isFinite(amount) || amount <= 0) return 0;
@@ -732,7 +728,12 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     set((s) => ({ enemies: s.enemies.filter((e) => e.id !== id) })),
 
   initAdventure: (characterId, missionId, arenaId) => {
-    const duo = resolveDuoPair(characterId);
+    const ashblock = missionId === ASHBLOCK_STORY_ID;
+    if (ashblock) {
+      assertAshblockStoryHero(characterId);
+      if (arenaId !== ASHBLOCK_STORY_ARENA) throw new Error("Invalid Ashblock story arena.");
+    }
+    const duo = ashblock ? { enabled: false, leadHero: characterId, partnerHero: "jax" as const } : resolveDuoPair(characterId);
     useDuoCombat.getState().reset(duo.leadHero === "jax" ? "jax" : "kai");
     set({
       player: { ...defaultPlayer, fighterId: duo.leadHero },
@@ -757,7 +758,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       arenaId,
       waveCount: 0,
       enemiesDefeated: 0,
-      isPaused: false,
+      isPaused: ashblock,
       roamDistrictId: null,
       roamSessionId: 0,
       encounterIndex: 0,

@@ -8,6 +8,8 @@ import {
   validateAshblockScript,
   getScriptForEncounter,
   SPEAKER_COLORS,
+  normalizeSpeakerId,
+  getSpeakerColor,
   CanonViolationError,
   type EncounterScript,
   type NarrativeBeat,
@@ -85,12 +87,13 @@ describe("AshblockHeightsScript — speaker voice canon", () => {
     expect(borynText).toMatch(/kid|stay|block|remember|breathe|tight/);
   });
 
-  it("Kaison voice is observant Memory — no bravado, no command", () => {
-    const forbidden = __TEST_INTERNALS.FORBIDDEN_PHRASES.kaison ?? [];
+  it("Kai voice is observant Memory — no bravado, no command", () => {
+    const forbidden = __TEST_INTERNALS.FORBIDDEN_PHRASES.kai ?? [];
     const kLines = ASHBLOCK_SCRIPTS
       .flatMap((s) => s.beats)
       .flatMap((b) => b.lines)
-      .filter((l) => l.speaker === "kaison");
+      .filter((l) => l.speaker === "kai");
+    expect(kLines.length).toBeGreaterThan(0);
     for (const line of kLines) {
       const lower = line.text.toLowerCase();
       for (const f of forbidden) expect(lower).not.toContain(f.toLowerCase());
@@ -110,22 +113,22 @@ describe("AshblockHeightsScript — speaker voice canon", () => {
     }
   });
 
-  it("speaker → tone alignment is enforced (boryn=warm, kaison=memory, fang=hungry, narrator=narrative)", () => {
+  it("speaker → tone alignment is enforced (boryn=warm, kai=memory, fang=hungry, narrator=narrative)", () => {
     const map = __TEST_INTERNALS.SPEAKER_TO_TONE;
     for (const script of ASHBLOCK_SCRIPTS) {
       for (const beat of script.beats) {
         for (const line of beat.lines) {
-          expect(line.tone).toBe(map[line.speaker]);
+          expect(line.tone).toBe(map[normalizeSpeakerId(line.speaker)]);
         }
       }
     }
   });
 
-  it("Boryx is reserved for Book 2 — must NOT appear in Ashblock script", () => {
+  it("Borax is reserved for Book 2 — must NOT appear in Ashblock script", () => {
     const lines = ASHBLOCK_SCRIPTS
       .flatMap((s) => s.beats)
       .flatMap((b) => b.lines);
-    expect(lines.some((l) => l.speaker === "boryx")).toBe(false);
+    expect(lines.some((l) => ["borax", "jax"].includes(normalizeSpeakerId(l.speaker)))).toBe(false);
   });
 
   it("Block captain (sub-boss) only appears in encounter d1-e3", () => {
@@ -217,10 +220,51 @@ describe("AshblockHeightsScript — UI palette canon", () => {
   it("Boryn portrait is Pyraxis orange (sacrifice)", () => {
     expect(SPEAKER_COLORS.boryn.hex).toBe("#ff8a3d");
   });
-  it("Boryx portrait is Thryxen cyan (law) — reserved", () => {
-    expect(SPEAKER_COLORS.boryx.hex).toBe("#3dd6ff");
+  it("Borax portrait is Thryxen cyan (law) — reserved", () => {
+    expect(SPEAKER_COLORS.borax.hex).toBe("#3dd6ff");
   });
-  it("Kaison portrait is Myrr'Kai purple (memory)", () => {
-    expect(SPEAKER_COLORS.kaison.hex).toBe("#b76dff");
+  it("Kai portrait is Myrr'Kai purple (memory)", () => {
+    expect(SPEAKER_COLORS.kai.hex).toBe("#b76dff");
+  });
+});
+
+
+describe("Wave 3 — runtime-safe Ashblock canon", () => {
+  it("normalizes only explicit legacy aliases; rejects prototype and malformed keys", () => {
+    expect(normalizeSpeakerId("kaison")).toBe("kai");
+    expect(normalizeSpeakerId("jaxon")).toBe("jax");
+    expect(normalizeSpeakerId("boryx")).toBe("borax");
+    expect(getSpeakerColor("kaison").name).toBe("Kai");
+    for (const bad of ["constructor", "__proto__", "toString", "", "alien", null, 12, {}]) {
+      expect(() => normalizeSpeakerId(bad)).toThrow(CanonViolationError);
+    }
+  });
+  it("rejects Jax and Borax, including aliases, even with relaxed voice marker checking", () => {
+    for (const speaker of ["jax", "jaxon", "borax", "boryx"] as const) {
+      const scripts: EncounterScript[] = JSON.parse(JSON.stringify(ASHBLOCK_SCRIPTS));
+      scripts[0].beats[1].lines.push({ speaker, tone: speaker.startsWith("jax") ? "electric" : "cold", text: "The law stands." });
+      expect(() => validateAshblockScript(scripts, { strict: false })).toThrow(/locked out/);
+    }
+  });
+  it("rejects captain in the first two encounters and missing captain in the third", () => {
+    for (const i of [0, 1]) {
+      const scripts: EncounterScript[] = JSON.parse(JSON.stringify(ASHBLOCK_SCRIPTS));
+      scripts[i].beats[1].lines.push({ speaker: "block_captain", tone: "commanding", text: "Fang owns this block." });
+      expect(() => validateAshblockScript(scripts, { strict: false })).toThrow(/only appear in d1-e3/);
+    }
+    const scripts: EncounterScript[] = JSON.parse(JSON.stringify(ASHBLOCK_SCRIPTS));
+    for (const beat of scripts[2].beats) {
+      for (const line of beat.lines) {
+        if (line.speaker === "block_captain") Object.assign(line, {speaker: "narrator", tone: "narrative"});
+      }
+    }
+    expect(() => validateAshblockScript(scripts, { strict: false })).toThrow(/must appear/);
+  });
+  it("normalizes a legacy Kai dialogue line without mutating the caller", () => {
+    const scripts: EncounterScript[] = JSON.parse(JSON.stringify(ASHBLOCK_SCRIPTS));
+    const line = scripts[0].beats[1].lines.find(l => l.speaker === "kai")!;
+    line.speaker = "kaison";
+    expect(validateAshblockScript(scripts).lines).toBe(validateAshblockScript().lines);
+    expect(line.speaker).toBe("kaison");
   });
 });

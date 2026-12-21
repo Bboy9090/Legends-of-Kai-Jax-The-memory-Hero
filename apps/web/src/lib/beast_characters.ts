@@ -1,3 +1,4 @@
+import { isArchivedCharacter } from "./archivedCharacterIds";
 /**
  * BEAST CHARACTERS - BRONX BORN MYTHICAL REFORGED
  * 
@@ -53,7 +54,7 @@ function convertToBeastFighter(beast: LegendaryBeast, category: BeastFighter['ca
 /**
  * COMPLETE BEAST FIGHTERS ROSTER
  */
-export const BEAST_FIGHTERS: BeastFighter[] = COMPLETE_BEAST_ROSTER.map((beast, index) => {
+export const BEAST_FIGHTERS: BeastFighter[] = COMPLETE_BEAST_ROSTER.filter(beast => !isArchivedCharacter(beast.id)).map((beast, index) => {
   // Categorize based on beast hybrid
   let category: BeastFighter['category'] = 'underdog';
   

@@ -20,6 +20,8 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
     runner.resetProfile(0);
     runner.switchProfile(0);
     runner.setCharacter("kai-jax");
+    // Explicit test fixture: legacy missions 1–5 are prerequisites for M6.
+    for (let n = 1; n <= 5; n++) runner.setMissionCompleted(`story_act1_m${n}`);
     runner.setActiveStoryMission("story_act2_m6");
     runner.setGameState("story-mode");
   });
@@ -146,13 +148,15 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
 });
 
 
-test("M6-D virtual standard gamepad LB/L1 rescues unlocked memory through the live controller", async ({ page }) => {
+test("M6-D virtual standard gamepad R3 rescues unlocked memory through the live controller", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/");
   await page.waitForFunction(() => Boolean((window as any).runnerStore?.persist?.hasHydrated?.()), null, { timeout: 30000 });
   await page.evaluate(() => {
     const runner = (window as any).runnerStore.getState();
     runner.setCharacter("kai-jax");
+    // Explicit test fixture: legacy missions 1–5 are prerequisites for M6.
+    for (let n = 1; n <= 5; n++) runner.setMissionCompleted(`story_act1_m${n}`);
     runner.setActiveStoryMission("story_act2_m6");
     runner.setGameState("story-mode");
   });
@@ -187,14 +191,22 @@ test("M6-D virtual standard gamepad LB/L1 rescues unlocked memory through the li
   });
 
   await expect(page.getByTestId("rescue-ashblock_memory_1")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("mission6-memory-hud")).toContainText("R3 (right-stick click)");
+  await expect.poll(async () => page.evaluate(async () => {
+    const { useAdventure } = await import("/src/lib/stores/useAdventure.ts");
+    return useAdventure.getState().objectives.memoryRescues.filter(node => node.rescued).length;
+    // On hosted runners a single evaluate can take more than the default 5s while the
+    // mission scene is busy; the poll then times out without ever reading a value.
+  }), { timeout: 30000 }).toBe(0);
   await page.waitForTimeout(600);
+  // Standard Gamepad button 11 is right-stick click; button 4 is LB/L1 counter.
   await page.evaluate(() => {
-    (window as any).__m6VirtualPad.buttons[4].pressed = true;
+    (window as any).__m6VirtualPad.buttons[11].pressed = true;
   });
   await expect.poll(async () => page.evaluate(async () => {
     const { useAdventure } = await import("/src/lib/stores/useAdventure.ts");
     return useAdventure.getState().objectives.memoryRescues.filter(node => node.rescued).length;
   }), { timeout: 45000 }).toBe(1);
-  console.log("M6_VIRTUAL_GAMEPAD_LB_RESCUE", "1 rescued through live gamepad polling");
-  await page.evaluate(() => { (window as any).__m6VirtualPad.buttons[4].pressed = false; });
+  console.log("M6_VIRTUAL_GAMEPAD_R3_RESCUE", "1 rescued through live gamepad polling");
+  await page.evaluate(() => { (window as any).__m6VirtualPad.buttons[11].pressed = false; });
 });

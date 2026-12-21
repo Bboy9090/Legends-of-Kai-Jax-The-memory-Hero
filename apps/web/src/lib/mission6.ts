@@ -32,14 +32,14 @@ export function hasRescuedAllMission6Memories(nodes: TrappedMemory[]): boolean {
   return nodes.length === 3 && nodes.every(node => node.rescued);
 }
 
-/** Standard Gamepad mapping: right-stick click (R3); L1 is reserved for Duo Tag. */
+/** Standard Gamepad mapping: right-stick click (R3); LB/L1 remains the counter input. */
 export const MISSION6_RESCUE_GAMEPAD_BUTTON = 11;
 
 export function findRecoverableMemory(nodes: TrappedMemory[], x: number, z: number): TrappedMemory | undefined {
   return nodes.find(node => node.unlocked && !node.rescued && isMemoryInRange(node, x, z));
 }
 
-/** Rising edge only: holding LB never repeats or rescues multiple nodes. */
+/** Rising edge only: holding R3 never repeats or rescues multiple nodes. */
 export function isGamepadRescueEdge(pressed: boolean, previouslyPressed: boolean): boolean {
   return pressed && !previouslyPressed;
 }

@@ -12,6 +12,8 @@ import { isTouchDevice, hapticFeedback } from "../../../lib/touchUtils";
  * strike/heavy/uppercut/skill, dodge, counter, tag, element, pizza, and Duo finisher.
  */
 
+import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
+import { ELEMENTAL_FORCES, ELEMENT_PROFILES, DUO_TUNING } from "../../../game/combat/duoCombat";
 const JOYSTICK_RADIUS = 44;
 
 function releaseAllTouchInput() {
@@ -244,6 +246,11 @@ function PauseButton() {
 }
 
 export default function AdventureTouchControls() {
+  const [wheel,setWheel]=useState(false);
+  const duo=useAdventure(s=>s.duoEnabled);
+  const pizza=useAdventure(s=>s.nearbyPizzaId);
+  const ready=useDuoCombat(s=>s.meter>=DUO_TUNING.meterMax);
+  const element=useDuoCombat(s=>s.element);
   const isPaused = useAdventure((s) => s.isPaused);
   const [touchCapable] = useState(() => isTouchDevice());
 
@@ -263,109 +270,42 @@ export default function AdventureTouchControls() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
+  useEffect(()=>{if(isPaused)setWheel(false)},[isPaused]);
   if (!touchCapable) return null;
   // While paused, unmount the interactive layer entirely so it can't sit
   // under (or leak input past) the pause overlay - each control's own
   // cleanup below releases any touch it was mid-tracking.
   if (isPaused) return null;
 
-  const safeBottom = "calc(1rem + env(safe-area-inset-bottom))";
-  const safeLeft = "calc(1rem + env(safe-area-inset-left))";
-  const safeRight = "calc(1rem + env(safe-area-inset-right))";
-  const safeTop = "calc(4.75rem + env(safe-area-inset-top))";
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-40">
-      <div className="absolute" style={{ left: safeLeft, bottom: safeBottom }}>
-        <Joystick />
-      </div>
-
-      <div
-        className="absolute"
-        style={{ right: safeRight, bottom: safeBottom, width: 190, height: 150 }}
-      >
-        <TouchButton
-          action="attack"
-          label="STRIKE"
-          size={68}
-          color="radial-gradient(circle at 35% 30%, rgba(240,207,135,.42), rgba(88,49,18,.92))"
-          style={{ position: "absolute", right: 0, bottom: 0 }}
-        />
-        <TouchButton
-          action="heavy"
-          label="HEAVY"
-          size={58}
-          color="radial-gradient(circle at 35% 30%, rgba(216,101,53,.5), rgba(69,25,15,.92))"
-          style={{ position: "absolute", right: 78, bottom: 6 }}
-        />
-        <TouchButton
-          action="skill"
-          label="MEMORY"
-          size={54}
-          color="radial-gradient(circle at 35% 30%, rgba(208,124,255,.55), rgba(50,18,72,.94))"
-          style={{ position: "absolute", right: 8, bottom: 92 }}
-        />
-        <TouchButton
-          action="dodge"
-          label="DODGE"
-          size={54}
-          haptic="medium"
-          color="radial-gradient(circle at 35% 30%, rgba(85,183,255,.45), rgba(15,43,72,.92))"
-          style={{ position: "absolute", right: 100, bottom: 92 }}
-        />
-        <TouchButton
-          action="uppercut"
-          label="UP"
-          size={42}
-          haptic="medium"
-          color="radial-gradient(circle at 35% 30%, rgba(255,184,77,.55), rgba(88,43,12,.94))"
-          style={{ position: "absolute", right: 106, bottom: 44 }}
-        />
-      </div>
-
-      {/* Duo combat row: finisher, pizza, element cycle, tag, counter. */}
-      <div
-        className="absolute flex items-end gap-2"
-        style={{ right: safeRight, bottom: "calc(11rem + env(safe-area-inset-bottom))" }}
-      >
-        <TouchButton
-          action="finisher"
-          label="FUSION"
-          size={44}
-          haptic="heavy"
-          color="radial-gradient(circle at 35% 30%, rgba(253,224,107,.55), rgba(92,60,8,.94))"
-        />
-        <TouchButton
-          action="pizza"
-          label="PIZZA"
-          size={42}
-          color="radial-gradient(circle at 35% 30%, rgba(255,168,76,.5), rgba(94,48,14,.92))"
-        />
-        <TouchButton
-          action="element"
-          label="ELEM"
-          size={44}
-          color="radial-gradient(circle at 35% 30%, rgba(157,255,176,.45), rgba(16,64,40,.92))"
-        />
-        <TouchButton
-          action="tag"
-          label="TAG"
-          size={44}
-          haptic="medium"
-          color="radial-gradient(circle at 35% 30%, rgba(125,211,252,.5), rgba(12,46,74,.92))"
-        />
-        <TouchButton
-          action="counter"
-          label="COUNTER"
-          size={58}
-          haptic="medium"
-          color="radial-gradient(circle at 35% 30%, rgba(95,243,255,.55), rgba(10,58,70,.94))"
-        />
-      </div>
-
-      <div className="absolute" style={{ right: safeRight, top: safeTop }}>
-        <PauseButton />
-      </div>
+  return <div className="duel-input">
+    <div className="duel-stick"><Joystick /></div>
+    <div className="duel-actions">
+      <TouchButton action="dodge" label="Dodge" size={56} color="#154b68"/>
+      <TouchButton action="skill" label="Skill" size={56} color="#59368c"/>
+      <TouchButton action="heavy" label="Heavy" size={56} color="#763725" haptic="medium"/>
+      <TouchButton action="attack" label="Strike" size={56} color="#975514" haptic="medium"/>
     </div>
-  );
+    <div className="duel-tools">
+      <TouchButton action="uppercut" label="Lift" size={46} color="#543827"/>
+      <TouchButton action="counter" label="Parry" size={46} color="#0b5461"/>
+      {duo && <TouchButton action="tag" label="Tag" size={46} color="#153d70"/>}
+      {duo && <button className="duel-element" style={{borderColor:ELEMENT_PROFILES[element].color}}
+        data-testid="touch-element" aria-expanded={wheel} aria-label="Choose element" onClick={()=>setWheel(!wheel)}>{ELEMENT_PROFILES[element].label}</button>}
+    </div>
+    <div className="duel-pickups">
+      {duo && pizza && <TouchButton action="pizza" label="Pizza" size={48} color="#985019"/>}
+      {duo && ready && <TouchButton action="finisher" label="Fusion" size={48} color="#814493" haptic="heavy"/>}
+    </div>
+    {wheel && duo && <div className="duel-wheel" role="group" aria-label="Element selection">
+      {ELEMENTAL_FORCES.map((force,i)=><button key={force} style={{borderColor:ELEMENT_PROFILES[force].color,
+        left:72+Math.sin(i*Math.PI/2)*66,top:72-Math.cos(i*Math.PI/2)*66}}
+        aria-pressed={element===force} onClick={()=>{
+          useDuoCombat.getState().setElement(force);
+          useAdventure.setState({activeElement:force});
+          setWheel(false);
+        }}>{ELEMENT_PROFILES[force].label}</button>)}
+      <button style={{left:72,top:72}} aria-label="Close" onClick={()=>setWheel(false)}>×</button>
+    </div>}
+    <div className="duel-stop"><PauseButton /></div>
+  </div>;
 }

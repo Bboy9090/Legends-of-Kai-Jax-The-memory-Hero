@@ -92,8 +92,8 @@ export const KAI_JAX_MOVESET: MoveSet = {
     {
       id: 'kj_special_1',
       inputSequence: ['special', 'forward'],
-      name: 'Nine-Tail Whip',
-      description: 'Extended range attack using all tails',
+      name: 'Tri-Tail Lash',
+      description: 'Extended range attack using all three tails',
       damage: 22,
       knockback: 3,
       hitFrames: [8, 14],
@@ -167,7 +167,7 @@ export const KAI_JAX_MOVESET: MoveSet = {
   ultimate: {
     id: 'kj_ultimate',
     name: 'Memory Convergence',
-    description: 'All nine tails converge for massive damage',
+    description: 'All three tails converge for massive damage',
     maxCharge: 100,
     chargeRate: 15, // 15% per hit landed
     damage: 60,
@@ -194,7 +194,7 @@ export const KAI_JAX_MOVESET: MoveSet = {
       id: 'kj_combo_2',
       inputSequence: ['heavy', 'special'],
       name: 'Void Execution',
-      description: 'Crushing blow followed by nine-tail sweep',
+      description: 'Crushing blow followed by a three-tail sweep',
       damage: 50,
       knockback: 5,
       hitFrames: [6, 20],

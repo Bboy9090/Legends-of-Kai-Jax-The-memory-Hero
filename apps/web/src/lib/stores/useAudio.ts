@@ -127,9 +127,9 @@ interface AudioState {
 }
 
 function tryPlay(a: HTMLAudioElement | null) {
-  if (!a) return;
+  if (!a || useAudio.getState().isMuted) return;
   a.currentTime = 0;
-  a.play().catch(() => {});
+  a.play().catch((error) => { if (error.name !== "AbortError") console.warn("Playback failed", error.name); });
 }
 
 export const useAudio = create<AudioState>((set, get) => ({
@@ -145,7 +145,13 @@ export const useAudio = create<AudioState>((set, get) => ({
   setBattleMusic: (battleMusic) => set({ battleMusic }),
   setHitSound: (hitSound) => set({ hitSound }),
   setSuccessSound: (successSound) => set({ successSound }),
-  setMuted: (isMuted) => set({ isMuted }),
+  setMuted: (isMuted) => {
+    if (isMuted) {
+      const s=get();
+      for (const track of [s.backgroundMusic,s.battleMusic,s.hitSound,s.successSound]) track?.pause();
+    }
+    set({isMuted});
+  },
   startBattleMusic: () => { if (!get().isMuted) tryPlay(get().battleMusic); },
   stopBattleMusic: () => { const b = get().battleMusic; if (b) b.pause(); },
   playJump: () => tryPlay(get().hitSound),

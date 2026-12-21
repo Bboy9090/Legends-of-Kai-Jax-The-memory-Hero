@@ -97,3 +97,14 @@ describe("useTouchInput", () => {
     expect(useTouchInput.getState().isTouchDevice).toBe(true);
   });
 });
+
+it("delivers battle buttons in order exactly once per press", () => {
+  const buttons = ["jump", "punch", "kick", "special", "dodge", "ultimate"] as const;
+  const { queueAttack, consumeAttacks } = useTouchInput.getState();
+  for (const button of buttons) {
+    queueAttack(button);
+    queueAttack(button);
+  }
+  expect(consumeAttacks()).toEqual(buttons);
+  expect(consumeAttacks()).toEqual([]);
+});

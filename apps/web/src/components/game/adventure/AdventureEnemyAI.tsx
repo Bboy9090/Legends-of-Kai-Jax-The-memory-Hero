@@ -1,3 +1,4 @@
+import { verifiedAshblockUrl, type AshblockAssetUrls } from "../cinematic/AshblockAssetGate";
 import { useRef, Suspense, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -31,6 +32,7 @@ import { isCounterWindowOpen } from "../../../game/combat/duoCombat";
 
 interface EnemyMeshProps {
   enemy: AdventureEnemy;
+  ashblockAssets?: AshblockAssetUrls;
 }
 
 const MAX_SIMULTANEOUS_THREATS = 2;
@@ -112,9 +114,9 @@ function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
   );
 }
 
-function EnemyMesh({ enemy }: EnemyMeshProps) {
+function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
   const config = getModelConfig(enemy.fighterId);
-  const modelPath = config?.path || "/models/enemies/hollow_architect_master.glb";
+  const modelPath = ashblockAssets ? verifiedAshblockUrl(ashblockAssets, `/models/enemies/${enemy.fighterId}_master.glb`) : config?.path || "/models/enemies/hollow_architect_master.glb";
   const { scene, animations } = useGLTF(modelPath);
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
 
@@ -133,7 +135,15 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
   const attackVariant = useRef(0);
   const yOffset = useRef(0);
   const flashRef = useRef(0);
-  const normalizedScale = useRef(config?.scale || 2.5);
+  // Measure in unscaled model space. Measuring the configured wrapper and
+  // applying its inverse again shrank some enemies to a few pixels.
+  const fit = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(clonedScene, true);
+    const height = box.max.y - box.min.y;
+    if (!Number.isFinite(height) || height <= 0.01) return {scale: config?.scale || 1, floor: 0};
+    const scale = (ENEMY_TARGET_HEIGHTS[enemy.tier] || 2.6) / height;
+    return {scale, floor: -box.min.y * scale};
+  }, [clonedScene, config?.scale, enemy.tier]);
 
   useFrame((state, rawDelta) => {
     if (!groupRef.current || !innerRef.current) return;
@@ -143,11 +153,7 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
 
     if (!initialized.current) {
       initialized.current = true;
-      const bbox = new THREE.Box3().setFromObject(innerRef.current);
-      const modelHeight = bbox.max.y - bbox.min.y;
-      const targetH = ENEMY_TARGET_HEIGHTS[enemy.tier] || 2.6;
-      if (modelHeight > 0.01) normalizedScale.current = targetH / modelHeight;
-      if (bbox.min.y < -0.05) yOffset.current = -bbox.min.y * normalizedScale.current;
+      yOffset.current = fit.floor;
       limbsRef.current = findLimbs(clonedScene);
       basesRef.current = captureBaseRotations(limbsRef.current);
       if (animations.length > 0) {
@@ -248,7 +254,11 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
 
   return (
     <group ref={groupRef}>
-      <group ref={innerRef} scale={normalizedScale.current}>
+      {!enemy.isDead && <mesh position={[0,.04-yOffset.current,0]} rotation={[-Math.PI/2,0,0]}>
+        <circleGeometry args={[.78,24]} />
+        <meshBasicMaterial color="#091122" transparent opacity={.48} depthWrite={false}/>
+      </mesh>}
+      <group ref={innerRef} scale={fit.scale}>
         <primitive object={clonedScene} castShadow receiveShadow />
       </group>
       <pointLight
@@ -262,7 +272,7 @@ function EnemyMesh({ enemy }: EnemyMeshProps) {
   );
 }
 
-export default function AdventureEnemyAI() {
+export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: AshblockAssetUrls } = {}) {
   const attackTimers = useRef<Record<string, number>>({});
   const attackStateTimers = useRef<Record<string, number>>({});
   const recoveryTimers = useRef<Record<string, number>>({});
@@ -488,7 +498,7 @@ export default function AdventureEnemyAI() {
     <>
       {enemies.map((enemy) => (
         <Suspense key={enemy.id} fallback={null}>
-          <EnemyMesh enemy={enemy} />
+          <EnemyMesh enemy={enemy} ashblockAssets={ashblockAssets} />
           <TelegraphRing enemy={enemy} />
           <CounterCue enemy={enemy} />
         </Suspense>
