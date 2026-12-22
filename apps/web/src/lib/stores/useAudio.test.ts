@@ -51,6 +51,18 @@ describe('useAudio music switching', () => {
     expect(boss.play).toHaveBeenCalledOnce();
   });
 
+  it('combat music pauses the menu anthem so two tracks never overlap', () => {
+    const bg = makeTrack();
+    const battle = makeTrack();
+    const boss = makeTrack();
+    useAudio.setState({ backgroundMusic: bg, battleMusic: battle, bossMusic: boss, isMuted: false });
+
+    useAudio.getState().startBattleMusic();
+    expect(bg.pause).toHaveBeenCalledTimes(1);
+    useAudio.getState().startBossMusic();
+    expect(bg.pause).toHaveBeenCalledTimes(2);
+  });
+
   it('setMuted(true) pauses backgroundMusic, battleMusic, and bossMusic', () => {
     const bg = makeTrack();
     const battle = makeTrack();

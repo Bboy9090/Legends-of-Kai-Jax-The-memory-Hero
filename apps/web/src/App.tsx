@@ -355,6 +355,13 @@ function App() {
       gameState === 'story-mode' ||
       gameState === 'versus-select'
     ) {
+      // Story missions start battle music from AdventureHUD, whose effect runs
+      // before this one; never layer the menu anthem over a combat track.
+      const { battleMusic, bossMusic } = useAudio.getState();
+      if ((battleMusic && !battleMusic.paused) || (bossMusic && !bossMusic.paused)) {
+        backgroundMusic.pause();
+        return;
+      }
       backgroundMusic.play().catch(() => {
         console.log("Background music autoplay blocked - waiting for user interaction");
       });

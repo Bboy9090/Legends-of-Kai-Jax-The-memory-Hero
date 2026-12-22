@@ -159,14 +159,18 @@ export const useAudio = create<AudioState>((set, get) => ({
     }
     set({isMuted});
   },
+  // Combat tracks take over from the menu anthem; App's menu effect only restarts
+  // it when the screen changes, so two tempos never play on top of each other.
   startBattleMusic: () => {
     const s = get();
+    s.backgroundMusic?.pause();
     s.bossMusic?.pause();
     if (!s.isMuted) tryPlay(s.battleMusic);
   },
   stopBattleMusic: () => { const b = get().battleMusic; if (b) b.pause(); },
   startBossMusic: () => {
     const s = get();
+    s.backgroundMusic?.pause();
     s.battleMusic?.pause();
     if (!s.isMuted) tryPlay(s.bossMusic);
   },
