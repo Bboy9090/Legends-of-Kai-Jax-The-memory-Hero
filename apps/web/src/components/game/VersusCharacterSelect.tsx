@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import AdaptiveResolution from "../../lib/threejs/AdaptiveResolution";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -278,7 +279,7 @@ export default function VersusCharacterSelect() {
   const base = selectedProfile?.color ?? "#111827";
 
   return (
-    <div className="kj-vision-shell fixed inset-0 flex h-full w-full flex-col overflow-hidden bg-[linear-gradient(rgba(4,5,8,.34),rgba(4,5,8,.88)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center">
+    <div data-layout="versus-select" className="kj-vision-shell fixed inset-0 flex h-full w-full flex-col overflow-hidden bg-[linear-gradient(rgba(4,5,8,.34),rgba(4,5,8,.88)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center">
       <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[#755b33]/60 px-3 pb-3 pt-3 sm:px-6 sm:pt-5">
         <button type="button" onClick={() => setGameState("menu")} className="px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white text-xs sm:text-sm font-medium" aria-label="Return to main menu">
           ← BACK
@@ -300,11 +301,11 @@ export default function VersusCharacterSelect() {
               <Canvas
                 style={{ pointerEvents: "auto" }}
                 shadows={!compact}
-                dpr={compact ? 0.85 : getQualitySettings().pixelRatio}
+                dpr={getQualitySettings().pixelRatio}
                 camera={{ position: [0, 1.4, 7.6], fov: 42 }}
                 onCreated={({ gl }) => {
                   const q = getQualitySettings();
-                  gl.setPixelRatio(compact ? 0.85 : q.pixelRatio);
+                  gl.setPixelRatio(q.pixelRatio);
                   gl.outputColorSpace = THREE.SRGBColorSpace;
                   gl.toneMapping = THREE.ACESFilmicToneMapping;
                   gl.toneMappingExposure = 1.2;
@@ -313,6 +314,7 @@ export default function VersusCharacterSelect() {
                 }}
                 gl={{ antialias: getQualitySettings().antialias, powerPreference: "high-performance" }}
               >
+                <AdaptiveResolution max={getQualitySettings().pixelRatio} min={getQualitySettings().minPixelRatio} />
                 <color attach="background" args={["#0b0b12"]} />
                 {compact ? <>
                   <hemisphereLight args={["#fff9ee", "#93a6cb", 1.8]} />

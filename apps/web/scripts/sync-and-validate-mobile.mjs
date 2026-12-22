@@ -73,6 +73,14 @@ const androidManifest = readFileSync(resolve(webRoot, "android", "app", "src", "
 if (!androidManifest.includes('android:usesCleartextTraffic="false"')) {
   throw new Error("AndroidManifest.xml missing usesCleartextTraffic=false hardening.");
 }
+// Landscape lock, as in the original Android build: duel framing needs width.
+if (!androidManifest.includes('android:screenOrientation="sensorLandscape"')) {
+  throw new Error("AndroidManifest.xml MainActivity must stay locked to sensorLandscape.");
+}
+const iphoneOrientations = infoPlist.match(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] ?? "";
+if (/Portrait/.test(iphoneOrientations) || !/LandscapeLeft/.test(iphoneOrientations)) {
+  throw new Error("Info.plist iPhone orientations must be landscape only.");
+}
 const gradleVars = readFileSync(resolve(webRoot, "android", "variables.gradle"), "utf8");
 if (!gradleVars.includes("minSdkVersion = 26") || !gradleVars.includes("targetSdkVersion = 36")) {
   throw new Error("Android variables.gradle missing Play API 26..36 compatibility baseline.");

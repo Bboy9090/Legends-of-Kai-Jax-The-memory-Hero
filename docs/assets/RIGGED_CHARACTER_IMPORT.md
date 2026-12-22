@@ -18,12 +18,15 @@ exactly three tails (ember, storm, memory). `src/assets/RiggedCharacters.test.ts
 
 ## Compression (lossless for rig and animation)
 
-    gltf-transform resize  in.glb a.glb --width 1024 --height 1024
-    gltf-transform webp    a.glb  b.glb --slots '*'
-    gltf-transform meshopt b.glb  out.glb --level medium
+    gltf-transform webp    in.glb a.glb  --slots '*'
+    gltf-transform meshopt a.glb  out.glb --level medium
 
+(gltf-transform 4.5.1.) No resize: the original 1536x1536 textures are kept. The first import downscaled them to 1024,
+which softened the characters; on 2026-12-22 the owner authorized re-importing the original Android Studio (P1-P) masters
+from `integration/p1p-unified-reconciliation` at full texture resolution.
 No mesh simplification (unlike `scripts/compress-models.sh`, which simplifies by 15% and would alter these authored rigs).
-Verified identical triangle counts, joint names, clip names/durations and morph targets before and after. Sizes: 6-9 MB raw -> 1.4-2.4 MB.
+Verified identical triangle counts, joint names, clip names/durations and morph targets before and after.
+Sizes: 6.2-9.2 MB raw -> 1.77-3.00 MB (Kai-Jax 2,997,944 bytes, just under the 3 MiB mobile budget in the test).
 
 ## Release authority
 
