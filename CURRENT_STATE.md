@@ -50,6 +50,7 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 1. Native Android/iOS runtime qualification of `main` at `57cf8b3` (Wave 3B.4): Gold Slice, Ashblock story and Bloodward playthroughs, touch controls, physical controller R3 rescue, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
 2. Release blockers still open: owner-approved final Kai/Jax/Kai-Jax GLBs (core-character gate exits 2), owner-approved audio to replace the 24 generated placeholder cues, signed Android/iOS artifacts.
 3. Any new feature work starts from fresh `origin/main` as a single PR (AGENTS.md rule 1).
+- Hero rigs (2026-12-22, owner-authorized): the five `*_master.glb` heroes (Kai, Jax, Kai-Jax, Boryn, Borax) were re-imported from the original Android Studio (P1-P) masters at full 1536x1536 texture resolution, compressed with webp + meshopt only (no resize, no simplification). Same rig, joints, 19 clips and 5 morph targets; 1.77-3.00 MB each, within the 3 MiB mobile budget. Ashblock Mission 1 asset hashes for Kai and Boryn re-bound. Core-character release approval is still pending.
 - Done since the last version: `#481` merged; M6-D gamepad devtest fixed and in CI; ffmpeg installed before audio gates in CI; Chapters 13–15 landed.
 
 

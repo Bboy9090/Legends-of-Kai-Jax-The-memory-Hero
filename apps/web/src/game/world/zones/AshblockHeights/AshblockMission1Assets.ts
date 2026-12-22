@@ -8,8 +8,8 @@
 import { CanonViolationError, normalizeSpeakerId } from "./AshblockHeightsScript";
 
 export const ASHBLOCK_MISSION1_ASSETS = Object.freeze({
-  "/models/characters/boryn_master.glb": Object.freeze({ bytes: 1470168, sha256: "ccd24883dc6f7c6a7922c251df69228c4c19854fbb278df481be1989ce61e967" }),
-  "/models/characters/kai_master.glb": Object.freeze({ bytes: 1755980, sha256: "be56a895355ed20455320434eb0678ee4d792d17968cc7611f59baa4cbf4add0" }),
+  "/models/characters/boryn_master.glb": Object.freeze({ bytes: 1772980, sha256: "562879b73fee88cefd1cfe71037d0a0554aa1d591443e34eb5dfbc5202ef9157" }),
+  "/models/characters/kai_master.glb": Object.freeze({ bytes: 2099332, sha256: "070899a45ae1bfe0208f3122bd866647e36c2ea9f29ace8ade47b04cdf625c0b" }),
   "/models/enemies/fang_enforcer_lod1.glb": Object.freeze({ bytes: 668580, sha256: "c8e7cd15e70bf1e3d1f765d3ad15e39d9bb9b6e2946c623d171bdfed0e1ea822" }),
   "/models/enemies/fang_enforcer_master.glb": Object.freeze({ bytes: 957940, sha256: "bd153ed43c0b91e8b036c52eaa5059875424c4575403f3796ae796eecf67ce83" }),
   "/models/enemies/syndicate_brawler_lod1.glb": Object.freeze({ bytes: 632100, sha256: "01236ed874c05506565660108b8684e4d0688cda4cc374e610b6fa7c4f82aeda" }),
