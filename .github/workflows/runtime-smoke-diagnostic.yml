@@ -66,6 +66,7 @@ jobs:
             e2e/smoke.spec.ts \
             e2e/mobile-menu-links.spec.ts \
             e2e/menu-modes-action-certification.spec.ts \
+            e2e/landscape-phone-menus.spec.ts \
             e2e/campaign-progression.spec.ts
 
       - name: Run non-physical Mission 6 completion and R3 controller certification

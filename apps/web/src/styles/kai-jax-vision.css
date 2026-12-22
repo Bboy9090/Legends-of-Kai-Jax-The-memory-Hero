@@ -315,3 +315,29 @@
   [data-testid="title-screen"] main button { justify-content: center; padding: .5rem; }
   [data-testid="title-screen"] [data-testid="title-portrait-hero-stage"] { left: 62%; height: 70%; }
 }
+
+
+/* Landscape phones. The native apps are landscape-locked (like the original
+   Android build), so every menu must fit a ~390-430px tall screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Menu shells may scroll instead of clipping controls below the fold. */
+  .kj-safe-screen {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-top: max(env(safe-area-inset-top), 6px);
+    padding-bottom: max(env(safe-area-inset-bottom), 6px);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .kj-safe-screen.h-\[100dvh\] { height: auto; min-height: 100dvh; }
+  /* Big sm:/lg: display titles would fill the whole first screen. */
+  .kj-safe-screen h1.kj-vision-title { font-size: min(6vw, 11vh) !important; line-height: 1.05 !important; margin-bottom: .25rem; }
+
+  /* Versus select: preview and roster side by side, compact header/footer. */
+  [data-layout="versus-select"] > header { padding-block: 6px; }
+  [data-layout="versus-select"] > header h1 { font-size: 1.1rem; }
+  [data-layout="versus-select"] > main { flex-direction: row; padding-block: 4px; gap: .75rem; }
+  [data-layout="versus-select"] > main > section { min-height: 0; }
+  [data-layout="versus-select"] > main > aside { width: 46%; max-height: none; }
+  [data-layout="versus-select"] > footer { flex-direction: row; align-items: center; padding-block: 4px 8px; }
+}
