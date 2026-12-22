@@ -24,10 +24,18 @@ function write(root, path, bytes) {
 }
 test('real registry and historical root assets are included, a duplicate path is audited once', t => {
   const root = setup(t);
-  assert.deepEqual(requiredSoundPaths(root), ['/sounds/background.mp3','/sounds/combat/kick.mp3','/sounds/hit.mp3','/sounds/success.mp3']);
+  assert.deepEqual(requiredSoundPaths(root), [
+    '/sounds/background.mp3',
+    '/sounds/combat/kick.mp3',
+    '/sounds/hit.mp3',
+    '/sounds/music/battle_rush.mp3',
+    '/sounds/music/boss_overdrive.mp3',
+    '/sounds/music/menu_anthem.mp3',
+    '/sounds/success.mp3',
+  ]);
   const result = auditAudioAssets(root);
   assert.equal(result.ready.length, 0);
-  assert.equal(result.missing.length, 4);
+  assert.equal(result.missing.length, 7);
   assert.equal(result.invalid.length, 0);
 });
 test('unrecognized and escaping registry paths fail closed', t => {
@@ -44,12 +52,12 @@ test('real MP3 decoding, corrupt bytes, missing packaging, hash mismatch and sym
   assert.equal(generated.status, 0, generated.stderr);
   const bytes = readFileSync(fixture);
   for (const path of requiredSoundPaths(root)) write(root, 'public'+path, bytes);
-  assert.equal(auditAudioAssets(root).ready.length, 4);
+  assert.equal(auditAudioAssets(root).ready.length, 7);
   const absent = auditAudioAssets(root, true);
   assert.equal(absent.ready.length, 0);
-  assert.equal(absent.missing.length, 4);
+  assert.equal(absent.missing.length, 7);
   for (const path of requiredSoundPaths(root)) write(root, 'dist'+path, bytes);
-  assert.equal(auditAudioAssets(root, true).ready.length, 4);
+  assert.equal(auditAudioAssets(root, true).ready.length, 7);
   write(root, 'dist/sounds/hit.mp3', Buffer.from('corrupt'));
   assert.match(auditAudioAssets(root, true).invalid.join(' '), /SHA-256 differ/);
   write(root, 'public/sounds/hit.mp3', Buffer.from('ID3 fake audio'));
