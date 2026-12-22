@@ -45,6 +45,18 @@ export function getDeviceType(): 'mobile' | 'tablet' | 'desktop' {
 }
 
 /**
+ * Render-resolution policy, matching the original Android engine
+ * (apps/kaijax-android GameEngine.applyGraphicsSettings): "low" renders at 1x,
+ * everything else up to 1.5x device pixels. The adaptive floor (0.75) is where
+ * <AdaptiveResolution> may settle on a GPU that cannot hold frame rate.
+ */
+export function resolutionPolicy(preference: QualityPreference, devicePixelRatio: number) {
+  const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const pixelRatio = preference === 'low' ? Math.min(dpr, 1) : Math.min(dpr, 1.5);
+  return { pixelRatio, minPixelRatio: Math.min(pixelRatio, 0.75) };
+}
+
+/**
  * Get optimal quality settings based on device
  */
 export function getQualitySettings() {
@@ -56,13 +68,10 @@ export function getQualitySettings() {
     deviceType,
     isMobile,
     isTablet,
-    // Render internally below device pixel density on compact screens. The
-    // UI remains CSS-resolution crisp while the 3D layer sheds the expensive
-    // fill-rate cost of dense fur/armor models.
-    pixelRatio: Math.min(
-      window.devicePixelRatio,
-      isMobile ? 0.5 : isTablet ? 0.42 : 1.5,
-    ),
+    // Start sharp and let <AdaptiveResolution> step down only under sustained
+    // load, as the original Android engine did. The fixed 0.5 / 0.42 cut made
+    // fighters blurry on every phone and tablet, fast or slow.
+    ...resolutionPolicy(getQualityPreference(), window.devicePixelRatio),
     antialias: deviceType === 'desktop',
     shadowMap: {
       // Dynamic shadow maps are one of the largest GPU costs in the adventure

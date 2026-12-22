@@ -1,4 +1,5 @@
 import AshblockAssetGate, { type AshblockAssetUrls } from "./components/game/cinematic/AshblockAssetGate";
+import AdaptiveResolution from "./lib/threejs/AdaptiveResolution";
 import { ASHBLOCK_STORY_ID, ASHBLOCK_STORY_HERO } from "./game/world/zones/AshblockHeights/AshblockStoryContext";
 import { Canvas } from "@react-three/fiber";
 import { Suspense, lazy, useState, useRef, useMemo, useEffect, useCallback } from "react";
@@ -210,6 +211,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
             gl.setSize(window.innerWidth, window.innerHeight, false);
           }}
         >
+          <AdaptiveResolution max={QUALITY.pixelRatio} min={QUALITY.minPixelRatio} />
           <Suspense fallback={null}>
             <AdventureArena ashblockAssets={ashblockAssets} />
           </Suspense>
@@ -475,7 +477,7 @@ function App() {
                 <Canvas
                   style={{ width: '100%', height: '100%', display: 'block' }}
                   shadows={QUALITY.shadowMap.enabled}
-                  dpr={QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio}
+                  dpr={QUALITY.pixelRatio}
                   camera={{
                     position: [0, 4, 7],
                     fov: 50,
@@ -483,7 +485,7 @@ function App() {
                     far: 200,
                   }}
                   onCreated={({ gl }) => {
-                    gl.setPixelRatio(QUALITY.isMobile ? 0.85 : QUALITY.pixelRatio);
+                    gl.setPixelRatio(QUALITY.pixelRatio);
                     gl.outputColorSpace = THREE.SRGBColorSpace;
                     gl.toneMapping = QUALITY.toneMapping;
                     gl.toneMappingExposure = QUALITY.isMobile ? 1.0 : 0.85;
@@ -495,6 +497,7 @@ function App() {
                     powerPreference: "high-performance",
                   }}
                 >
+                  <AdaptiveResolution max={QUALITY.pixelRatio} min={QUALITY.minPixelRatio} />
                   <Suspense fallback={null}>
                     <AdventureArena
                       characterId={charId}
@@ -538,6 +541,7 @@ function App() {
                   powerPreference: "high-performance"
                 }}
               >
+                <AdaptiveResolution max={QUALITY.pixelRatio} min={QUALITY.minPixelRatio} />
                 <Suspense fallback={null}>
                   <BattleScene />
                 </Suspense>

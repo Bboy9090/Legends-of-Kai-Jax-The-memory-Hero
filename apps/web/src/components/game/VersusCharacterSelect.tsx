@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import AdaptiveResolution from "../../lib/threejs/AdaptiveResolution";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -300,11 +301,11 @@ export default function VersusCharacterSelect() {
               <Canvas
                 style={{ pointerEvents: "auto" }}
                 shadows={!compact}
-                dpr={compact ? 0.85 : getQualitySettings().pixelRatio}
+                dpr={getQualitySettings().pixelRatio}
                 camera={{ position: [0, 1.4, 7.6], fov: 42 }}
                 onCreated={({ gl }) => {
                   const q = getQualitySettings();
-                  gl.setPixelRatio(compact ? 0.85 : q.pixelRatio);
+                  gl.setPixelRatio(q.pixelRatio);
                   gl.outputColorSpace = THREE.SRGBColorSpace;
                   gl.toneMapping = THREE.ACESFilmicToneMapping;
                   gl.toneMappingExposure = 1.2;
@@ -313,6 +314,7 @@ export default function VersusCharacterSelect() {
                 }}
                 gl={{ antialias: getQualitySettings().antialias, powerPreference: "high-performance" }}
               >
+                <AdaptiveResolution max={getQualitySettings().pixelRatio} min={getQualitySettings().minPixelRatio} />
                 <color attach="background" args={["#0b0b12"]} />
                 {compact ? <>
                   <hemisphereLight args={["#fff9ee", "#93a6cb", 1.8]} />
