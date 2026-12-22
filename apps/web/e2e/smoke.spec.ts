@@ -202,10 +202,12 @@ test("versus: boots, navigates menus, and starts a battle without crashing", asy
     null,
     { timeout: 15_000 },
   );
+  // The round starts only after both fighter rigs have loaded (BattleScene mounts
+  // inside Suspense), so allow the same asset budget as the controller wait below.
   await page.waitForFunction(
     () => (window as any).battleStore?.getState?.().battlePhase === "fighting",
     null,
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await page.waitForFunction(
     () => (window as any).__KAI_JAX_CONTROLLER_READY__?.mounted === true,
@@ -396,10 +398,12 @@ test("fusion rig: Kai-Jax visibly articulates instead of translating as a statue
     null,
     { timeout: 15_000 },
   );
+  // The round starts only after both fighter rigs have loaded (BattleScene mounts
+  // inside Suspense), so allow the same asset budget as the controller wait below.
   await page.waitForFunction(
     () => (window as any).battleStore?.getState?.().battlePhase === "fighting",
     null,
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await page.waitForFunction(
     () => (window as any).__KAI_JAX_CONTROLLER_READY__?.mounted === true,
