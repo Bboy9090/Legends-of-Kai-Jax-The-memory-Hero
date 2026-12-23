@@ -273,7 +273,7 @@ function App() {
   const screenShake = useBattle(s => QUALITY.isMobile || QUALITY.isTablet ? 0 : s.screenShake);
   const backgroundMusic = useAudio(s => s.backgroundMusic);
   const isMuted = useAudio(s => s.isMuted);
-  const { setBackgroundMusic, setBattleMusic, setHitSound, setSuccessSound } = useAudio.getState();
+  const { setBackgroundMusic, setBattleMusic, setBossMusic, setHitSound, setSuccessSound } = useAudio.getState();
 
   useEffect(() => {
     const onLoss = (event: Event) => {
@@ -326,26 +326,42 @@ function App() {
         audio.src = src;
         return audio;
       };
-      const bgMusic = createLazyAudio("/sounds/background.mp3");
+      const bgMusic = createLazyAudio("/sounds/music/menu_anthem.mp3");
       bgMusic.loop = true;
-      bgMusic.volume = 0.3;
+      bgMusic.volume = 0.32;
       setBackgroundMusic(bgMusic);
-      const battleMusic = createLazyAudio("/sounds/background.mp3");
+      const battleMusic = createLazyAudio("/sounds/music/battle_rush.mp3");
       battleMusic.loop = true;
-      battleMusic.volume = 0.4;
+      battleMusic.volume = 0.42;
       setBattleMusic(battleMusic);
+      const bossMusic = createLazyAudio("/sounds/music/boss_overdrive.mp3");
+      bossMusic.loop = true;
+      bossMusic.volume = 0.45;
+      setBossMusic(bossMusic);
       setHitSound(createLazyAudio("/sounds/hit.mp3"));
       setSuccessSound(createLazyAudio("/sounds/success.mp3"));
     } catch (e) {
       console.warn("Audio init skipped:", e);
     }
-  }, [setBackgroundMusic, setBattleMusic, setHitSound, setSuccessSound]);
+  }, [setBackgroundMusic, setBattleMusic, setBossMusic, setHitSound, setSuccessSound]);
 
   // Play background music in menu states
   useEffect(() => {
     if (!backgroundMusic || isMuted) return;
 
-    if (gameState === 'menu' || gameState === 'character-select') {
+    if (
+      gameState === 'menu' ||
+      gameState === 'character-select' ||
+      gameState === 'story-mode' ||
+      gameState === 'versus-select'
+    ) {
+      // Story missions start battle music from AdventureHUD, whose effect runs
+      // before this one; never layer the menu anthem over a combat track.
+      const { battleMusic, bossMusic } = useAudio.getState();
+      if ((battleMusic && !battleMusic.paused) || (bossMusic && !bossMusic.paused)) {
+        backgroundMusic.pause();
+        return;
+      }
       backgroundMusic.play().catch(() => {
         console.log("Background music autoplay blocked - waiting for user interaction");
       });

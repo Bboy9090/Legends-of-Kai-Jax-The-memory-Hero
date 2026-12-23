@@ -18,7 +18,14 @@ export function requiredSoundPaths(root) {
     throw new Error('sound registry contains unrecognized records');
   }
   const keys = new Set();
-  const paths = new Set(['/sounds/background.mp3', '/sounds/hit.mp3', '/sounds/success.mp3']);
+  const paths = new Set([
+    '/sounds/background.mp3',
+    '/sounds/hit.mp3',
+    '/sounds/music/battle_rush.mp3',
+    '/sounds/music/boss_overdrive.mp3',
+    '/sounds/music/menu_anthem.mp3',
+    '/sounds/success.mp3',
+  ]);
   for (const [, key, record] of records) {
     const matches = [...record.matchAll(/\bpath:\s*(['"])([^'"\r\n]+)\1/g)];
     if (keys.has(key) || matches.length !== 1 || !/^\/sounds\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.mp3$/.test(matches[0][2])) {

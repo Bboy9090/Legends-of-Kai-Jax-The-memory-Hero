@@ -9,6 +9,7 @@ export function isStatueFighter(id: string): boolean {
 let audioCtx: AudioContext | null = null;
 let resumeBackgroundMusicAfterVisibility = false;
 let resumeBattleMusicAfterVisibility = false;
+let resumeBossMusicAfterVisibility = false;
 function getAudioCtx(): AudioContext | null {
   if (!audioCtx) audioCtx = new AudioContext();
   if (audioCtx.state === "suspended") {
@@ -99,16 +100,20 @@ function playDodgeWhoosh() {
 interface AudioState {
   backgroundMusic: HTMLAudioElement | null;
   battleMusic: HTMLAudioElement | null;
+  bossMusic: HTMLAudioElement | null;
   hitSound: HTMLAudioElement | null;
   successSound: HTMLAudioElement | null;
   isMuted: boolean;
   setBackgroundMusic: (a: HTMLAudioElement | null) => void;
   setBattleMusic: (a: HTMLAudioElement | null) => void;
+  setBossMusic: (a: HTMLAudioElement | null) => void;
   setHitSound: (a: HTMLAudioElement | null) => void;
   setSuccessSound: (a: HTMLAudioElement | null) => void;
   setMuted: (m: boolean) => void;
   startBattleMusic: () => void;
   stopBattleMusic: () => void;
+  startBossMusic: () => void;
+  stopBossMusic: () => void;
   playJump: () => void;
   playPunch: () => void;
   playKick: () => void;
@@ -135,6 +140,7 @@ function tryPlay(a: HTMLAudioElement | null) {
 export const useAudio = create<AudioState>((set, get) => ({
   backgroundMusic: null,
   battleMusic: null,
+  bossMusic: null,
   hitSound: null,
   successSound: null,
   isMuted: false,
@@ -143,17 +149,32 @@ export const useAudio = create<AudioState>((set, get) => ({
     set({ battleIntensity: Math.max(0, Math.min(1, battleIntensity)) }),
   setBackgroundMusic: (backgroundMusic) => set({ backgroundMusic }),
   setBattleMusic: (battleMusic) => set({ battleMusic }),
+  setBossMusic: (bossMusic) => set({ bossMusic }),
   setHitSound: (hitSound) => set({ hitSound }),
   setSuccessSound: (successSound) => set({ successSound }),
   setMuted: (isMuted) => {
     if (isMuted) {
       const s=get();
-      for (const track of [s.backgroundMusic,s.battleMusic,s.hitSound,s.successSound]) track?.pause();
+      for (const track of [s.backgroundMusic,s.battleMusic,s.bossMusic,s.hitSound,s.successSound]) track?.pause();
     }
     set({isMuted});
   },
-  startBattleMusic: () => { if (!get().isMuted) tryPlay(get().battleMusic); },
+  // Combat tracks take over from the menu anthem; App's menu effect only restarts
+  // it when the screen changes, so two tempos never play on top of each other.
+  startBattleMusic: () => {
+    const s = get();
+    s.backgroundMusic?.pause();
+    s.bossMusic?.pause();
+    if (!s.isMuted) tryPlay(s.battleMusic);
+  },
   stopBattleMusic: () => { const b = get().battleMusic; if (b) b.pause(); },
+  startBossMusic: () => {
+    const s = get();
+    s.backgroundMusic?.pause();
+    s.battleMusic?.pause();
+    if (!s.isMuted) tryPlay(s.bossMusic);
+  },
+  stopBossMusic: () => { const b = get().bossMusic; if (b) b.pause(); },
   playJump: () => tryPlay(get().hitSound),
   playPunch: () => tryPlay(get().hitSound),
   playKick: () => tryPlay(get().hitSound),
@@ -173,13 +194,16 @@ if (typeof document !== "undefined") {
     const state = useAudio.getState();
     const background = state.backgroundMusic;
     const battle = state.battleMusic;
+    const boss = state.bossMusic;
 
     if (document.hidden) {
       resumeBackgroundMusicAfterVisibility = Boolean(background && !background.paused);
       resumeBattleMusicAfterVisibility = Boolean(battle && !battle.paused);
+      resumeBossMusicAfterVisibility = Boolean(boss && !boss.paused);
 
       background?.pause();
       battle?.pause();
+      boss?.pause();
 
       if (audioCtx?.state === "running") {
         audioCtx.suspend().catch(() => {});
@@ -190,6 +214,7 @@ if (typeof document !== "undefined") {
     if (state.isMuted) {
       resumeBackgroundMusicAfterVisibility = false;
       resumeBattleMusicAfterVisibility = false;
+      resumeBossMusicAfterVisibility = false;
       return;
     }
 
@@ -197,7 +222,9 @@ if (typeof document !== "undefined") {
       audioCtx.resume().catch(() => {});
     }
 
-    if (resumeBattleMusicAfterVisibility && battle) {
+    if (resumeBossMusicAfterVisibility && boss) {
+      boss.play().catch(() => {});
+    } else if (resumeBattleMusicAfterVisibility && battle) {
       battle.play().catch(() => {});
     } else if (resumeBackgroundMusicAfterVisibility && background) {
       background.play().catch(() => {});
@@ -205,5 +232,6 @@ if (typeof document !== "undefined") {
 
     resumeBackgroundMusicAfterVisibility = false;
     resumeBattleMusicAfterVisibility = false;
+    resumeBossMusicAfterVisibility = false;
   });
 }
