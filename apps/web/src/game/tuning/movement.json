@@ -8,6 +8,10 @@
     "accel": 38,
     "decel": 44,
     "attackDecel": 72,
+    "accelDamp": 19.5,
+    "decelDamp": 15.5,
+    "pivotDamp": 24,
+    "pivotMinSpeed": 1.5,
     "airControlMult": 0.55,
     "arenaXMin": -10,
     "arenaXMax": 10,
@@ -37,6 +41,10 @@
     "runSpeed": 22,
     "turnSpeed": 16,
     "moveAccel": 96,
-    "moveDecel": 96
+    "moveDecel": 96,
+    "accelDamp": 19.5,
+    "decelDamp": 15.5,
+    "pivotDamp": 24,
+    "pivotMinSpeed": 3
   }
 }

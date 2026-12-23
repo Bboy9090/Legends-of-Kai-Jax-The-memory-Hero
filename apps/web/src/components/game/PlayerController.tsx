@@ -10,7 +10,10 @@ import {
   tickBufferedAttack,
   type BufferedAttack,
 } from "../../game/combat/inputBuffer";
-import { moveTowards } from "../../game/movement/movementMath";
+import { canSteerOutOfAttack, stepResponsiveVelocity } from "../../game/movement/movementMath";
+import { getMoveKeyForPlayerAttack } from "../../game/combat/AttackResolver";
+import { MOVES } from "../../game/combat/moveData";
+import { getMoveFrameTime } from "../../game/combat/frameTiming";
 
 const b = MOVEMENT_TUNING.battle;
 const GRAVITY = b.gravity;
@@ -229,14 +232,29 @@ export default function PlayerController() {
 
     const blockMove = blockHeld && state.playerGrounded && !state.playerAttacking;
 
+    // Attacks plant the fighter, but once the hit window has closed the last
+    // recovery frames hand control back to a held direction (as the original
+    // engine did), so strings flow into footsies instead of feeling stuck.
+    let attackLocked = state.playerAttacking;
+    if (attackLocked && state.playerAttackType) {
+      const moveKey = getMoveKeyForPlayerAttack(state.playerAttackType, state.playerComboStep);
+      const move = moveKey ? MOVES[moveKey] : null;
+      if (move && canSteerOutOfAttack(state.playerAttackElapsed, getMoveFrameTime(move))) attackLocked = false;
+    }
+
     let targetVx = inputX * maxSpeed;
-    if (Math.abs(inputX) < 0.08) targetVx = 0;
-    if (state.playerAttacking) targetVx = 0;
+    if (Math.abs(inputX) < b.inputDeadzone) targetVx = 0;
+    if (attackLocked) targetVx = 0;
     if (blockMove) targetVx *= b.blockMoveSpeedMult;
 
-    let vx = state.playerVelocityX;
-    const rate = state.playerAttacking ? b.attackDecel : targetVx === 0 ? DECEL : ACCEL;
-    vx = moveTowards(vx, targetVx, rate * delta);
+    let vx = stepResponsiveVelocity(state.playerVelocityX, targetVx, delta, {
+      accelDamp: state.playerGrounded ? b.accelDamp : b.accelDamp * 0.5,
+      decelDamp: state.playerGrounded ? b.decelDamp : b.decelDamp * 0.25,
+      pivotDamp: state.playerGrounded ? b.pivotDamp : b.pivotDamp * 0.5,
+      pivotMinSpeed: b.pivotMinSpeed,
+      minAccel: ACCEL,
+      minDecel: attackLocked ? b.attackDecel : DECEL,
+    });
 
     const dx = vx * delta;
     const isAtLeftWall = state.playerX <= b.arenaXMin + 0.1;
