@@ -1,4 +1,5 @@
 import { useAdventure } from "../../../lib/stores/useAdventure";
+import { isBossEngaged } from "../../../lib/combatMusic";
 import { useRunner } from "../../../lib/stores/useRunner";
 import { getFighterById } from "../../../lib/characters";
 import { useGame } from "../../../lib/stores/useGame";
@@ -279,15 +280,21 @@ export default function AdventureHUD() {
   const meter=useDuoCombat(s=>s.meter);
   const hits=useDuoCombat(s=>s.comboCount);
   const muted = useAudio(s=>s.isMuted);
+  // Boss track while a boss-tier enemy is engaged; back to the battle track once it falls.
+  const bossEngaged = useAdventure((s) => isBossEngaged(s.enemies));
   useEffect(()=>{
     const audio=useAudio.getState();
     if (isPaused || muted) return;
-    const start=()=>{if(audio.battleMusic?.paused && !document.hidden) audio.startBattleMusic();};
+    const start=()=>{
+      if (document.hidden) return;
+      if (bossEngaged) { if (audio.bossMusic?.paused) audio.startBossMusic(); }
+      else if (audio.battleMusic?.paused) audio.startBattleMusic();
+    };
     start();
     window.addEventListener("touchend",start);
     window.addEventListener("keydown",start);
-    return ()=>{ window.removeEventListener("touchend",start);window.removeEventListener("keydown",start);audio.stopBattleMusic(); };
-  },[isPaused,muted]);
+    return ()=>{ window.removeEventListener("touchend",start);window.removeEventListener("keydown",start);audio.stopBattleMusic();audio.stopBossMusic(); };
+  },[isPaused,muted,bossEngaged]);
   const [showMoves, setShowMoves] = useState(trainingSession);
   const [touchCapable] = useState(() => isTouchDevice());
 

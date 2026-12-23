@@ -28,6 +28,7 @@ const BANTER_POOL = {
 export type BattlePhase = 'intro' | 'fighting' | 'ko' | 'paused' | 'results';
 
 import { useAudio } from "./useAudio";
+import { isBossOpponent } from "../combatMusic";
 import { useMissions } from "./useMissions";
 import { useDifficulty, getDamageTakenMultiplier } from "./useDifficulty";
 import { useRunner } from "./useRunner";
@@ -469,7 +470,8 @@ export const useBattle = create<BattleState>((set, get) => ({
       playerBlockHeld: false,
     });
     
-    useAudio.getState().startBattleMusic();
+    if (isBossOpponent(get().opponentFighterId)) useAudio.getState().startBossMusic();
+    else useAudio.getState().startBattleMusic();
   },
   
   resetRound: () => {
@@ -1311,6 +1313,7 @@ export const useBattle = create<BattleState>((set, get) => ({
   returnToMenu: () => {
     console.log("[Battle] 🏠 Returning to menu");
     useAudio.getState().stopBattleMusic();
+    useAudio.getState().stopBossMusic();
     set({ 
       timeScale: 1.0,
       playerTransformed: false,
