@@ -5,3 +5,59 @@ export function moveTowards(current: number, target: number, maxDelta: number): 
   if (Math.abs(delta) <= step) return target;
   return current + Math.sign(delta) * step;
 }
+
+export interface ResponsiveAxisTuning {
+  /** Exponential rate (1/s) while speeding up toward a held direction. */
+  accelDamp: number;
+  /** Exponential rate (1/s) while slowing down or releasing the stick. */
+  decelDamp: number;
+  /** Exponential rate (1/s) when the held direction opposes current motion. */
+  pivotDamp: number;
+  /** Reversals faster than this speed use the pivot brake. */
+  pivotMinSpeed: number;
+  /** Linear floor (units/s²) so the velocity always lands exactly on target. */
+  minAccel: number;
+  /** Linear floor (units/s²) while slowing down. */
+  minDecel: number;
+}
+
+/**
+ * Responsive velocity step modelled on the original Android engine:
+ * exponential damping toward the target (quick initial response, smooth
+ * landing), a stronger pivot brake for direction changes, and a linear floor
+ * so it is never slower than the previous constant-rate ramp and always
+ * reaches the target exactly.
+ */
+export function stepResponsiveVelocity(
+  current: number,
+  target: number,
+  delta: number,
+  tuning: ResponsiveAxisTuning,
+): number {
+  if (!(delta > 0)) return current;
+  const reversing =
+    target !== 0 && current !== 0 && Math.sign(target) !== Math.sign(current) && Math.abs(current) > tuning.pivotMinSpeed;
+  const slowing = target === 0 || (Math.sign(target) === Math.sign(current) && Math.abs(target) < Math.abs(current));
+  const damp = reversing ? tuning.pivotDamp : slowing ? tuning.decelDamp : tuning.accelDamp;
+  const floor = slowing || reversing ? tuning.minDecel : tuning.minAccel;
+  const damped = target + (current - target) * Math.exp(-damp * delta);
+  const linear = moveTowards(current, target, floor * delta);
+  // Take whichever step closes more of the gap; neither can overshoot.
+  return Math.abs(target - damped) < Math.abs(target - linear) ? damped : linear;
+}
+
+/** Seconds at the end of an attack's recovery where held movement takes over. */
+export const ATTACK_MOVE_CANCEL_TAIL_SEC = 0.08;
+
+/**
+ * True once an attack's hit window has closed and only the last few recovery
+ * frames remain, so a held direction can steer the fighter out of the move.
+ */
+export function canSteerOutOfAttack(
+  elapsed: number,
+  timing: { activeEndTime: number; totalTime: number },
+  tail = ATTACK_MOVE_CANCEL_TAIL_SEC,
+): boolean {
+  if (!Number.isFinite(elapsed)) return false;
+  return elapsed >= timing.activeEndTime && elapsed >= timing.totalTime - tail;
+}

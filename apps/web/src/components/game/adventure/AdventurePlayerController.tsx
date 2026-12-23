@@ -12,7 +12,7 @@ import { DODGE, STAMINA_CONFIG, COMBO_CONFIG } from "../../../game/tuning/advent
 import { getAutoTarget } from "../../../game/combat/targeting";
 import * as THREE from "three";
 import { MOVEMENT_TUNING } from "../../../game/tuning/movementTuning";
-import { moveTowards } from "../../../game/movement/movementMath";
+import { canSteerOutOfAttack, stepResponsiveVelocity } from "../../../game/movement/movementMath";
 import { MISSION6_ID, MISSION6_RESCUE_GAMEPAD_BUTTON, findRecoverableMemory, isGamepadRescueEdge } from "../../../lib/mission6";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { ELEMENTAL_FORCES } from "../../../game/combat/duoCombat";
@@ -369,8 +369,19 @@ export default function AdventurePlayerController() {
           }
         }
       }
-      rememberInputs();
-      return;
+      // Movement cancel: once the hit window is over, a held direction in the
+      // last recovery frames ends the attack and runs straight into movement.
+      const tailMove = p.attackType ? MOVES[p.attackType] : null;
+      const steerOut = hasInput && attackTimerRef.current > 0 && tailMove &&
+        canSteerOutOfAttack(getMoveFrameTime(tailMove).totalTime - attackTimerRef.current, getMoveFrameTime(tailMove));
+      if (!steerOut) {
+        rememberInputs();
+        return;
+      }
+      store.clearAttack();
+      store.setComboTimer(COMBO_CONFIG.resetTime);
+      attackTimerRef.current = 0;
+      attackHitRef.current = false;
     }
 
     const exhausted = p.stamina < STAMINA_CONFIG.exhaustedThreshold;
@@ -416,8 +427,12 @@ export default function AdventurePlayerController() {
 
     const targetVx = worldX * moveSpeed * throttle;
     const targetVz = worldZ * moveSpeed * throttle;
-    let svx = moveTowards(velSmoothRef.current.x, targetVx, (hasInput ? MOVE_ACCEL : MOVE_DECEL) * delta);
-    let svz = moveTowards(velSmoothRef.current.z, targetVz, (hasInput ? MOVE_ACCEL : MOVE_DECEL) * delta);
+    const responsive = {
+      accelDamp: adv.accelDamp, decelDamp: adv.decelDamp, pivotDamp: adv.pivotDamp,
+      pivotMinSpeed: adv.pivotMinSpeed, minAccel: MOVE_ACCEL, minDecel: MOVE_DECEL,
+    };
+    let svx = stepResponsiveVelocity(velSmoothRef.current.x, targetVx, delta, responsive);
+    let svz = stepResponsiveVelocity(velSmoothRef.current.z, targetVz, delta, responsive);
     if (!hasInput) {
       if (Math.abs(svx) < 0.05) svx = 0;
       if (Math.abs(svz) < 0.05) svz = 0;
