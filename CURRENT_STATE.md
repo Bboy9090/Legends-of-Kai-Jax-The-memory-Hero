@@ -2,9 +2,12 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Observed `main` SHA:** `57cf8b3275a6f2f92b60fb8435077b0051d387ec` (merge of `#481`, verified 2026-12-22). Post-merge CI on it: 13 product checks passed (Release Certification, build, Build APK, Validate MODEL_REGISTRY, dependency-audit, CodeQL); the only failures are 5 scheduled Dependabot update runs, not code checks. Merge of a green PR head is not a release blessing.
-- **Open PRs:** `#485` (Dependabot: `semver` 6.3.1 -> 6.3.2 in `/frontend`) and this docs-only `CURRENT_STATE.md` update. No feature PR is open.
+- **Observed `main` SHA:** `8b2569436d6783752745a0601931a08c0287ac92` (merge of `#487`, verified 2026-12-23). Post-merge CI on it: Release Certification, build, Build APK, dependency-audit and CodeQL analyses passed; the only failures are 4 scheduled Dependabot update runs, not code checks. Runtime Smoke Diagnostic does not run on `main` pushes; it passed on the merged PR head. Merge of a green PR head is not a release blessing.
+- **Open PRs:** `#488` (Dependabot: `es-toolkit` in `/frontend`) and this docs-only `CURRENT_STATE.md` update. No feature PR is open.
 - **Recent merges:**
+  - `#487` (`feat/original-franchise-soundtrack`, merged 2026-12-23 as `8b25694`; branch deleted). Three original synthesized instrumental loops from `apps/web/scripts/synthesize-soundtrack.py` (no samples or copied melodies): `menu_anthem` (122 BPM, menus/story/select), `battle_rush` (136 BPM, combat), `boss_overdrive` (144 BPM). Review fixes on the PR: combat music now pauses the menu anthem (it layered over battle music in story missions), and the boss track plays while a boss-tier enemy is engaged in story/adventure fights or against a boss-class versus opponent. Final head `906fdd9` passed all PR checks (15 success, 4 release-only skipped) including Runtime Smoke. Loops are 13-16 s; device playback and owner creative approval are separate gates.
+  - `#486` (merged 2026-12-22 as `0d3b35f`): original hero masters restored at full 1536 px textures, phones/tablets render up to 1.5x with adaptive step-down (was fixed 0.5x / 0.42x), Android `sensorLandscape` and iPhone landscape-only lock with landscape menu layout and `e2e/landscape-phone-menus.spec.ts`, smoke battle-start wait 45 s. Final head `04b75a3` passed all PR checks. Not tested on a physical device.
+  - `#485` (Dependabot `semver` in `/frontend`) merged.
   - `#481` (`feat/single-finisher-authority-and-gold-slice`, squash-merged by the owner 2026-12-21 22:37 UTC as `57cf8b3`; branch deleted). Final PR head `7d33874cc627f5b310b3c5ae295e9fed06a84517` passed all PR workflows: 16 checks success, 4 release-only jobs skipped, including Runtime Smoke Diagnostic 24/24 Chromium cases and separate M6-C + M6-D 2/2 (virtual gamepad). Scope: Duo Finisher authority, Sabertooth Gods, Ashblock Wave 3B, Bloodward Chapters 1–15 (Waves 6A–6P), release/asset/audio gates, mobile duo combat and touch HUD rework, battle framing. Evidence is hosted Chromium/SwiftShader only; native Android/iOS, physical controllers and devices are not qualified.
   - `#484` (docs-only) was closed unmerged on 2026-12-18 at the owner's request.
   - `#482` — stops the in-mission HUD (`kj-vision-shell`, opaque `#05070b` backdrop at z-40) from covering the 3D arena. Adds `kj-vision-overlay` and `apps/web/e2e/mission6-arena-visibility.spec.ts`. Post-merge CI on `4f5cf2a` passed 8/8.
@@ -47,11 +50,11 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 ## Next Single Priority Task
 
-1. Native Android/iOS runtime qualification of `main` at `57cf8b3` (Wave 3B.4): Gold Slice, Ashblock story and Bloodward playthroughs, touch controls, physical controller R3 rescue, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
-2. Release blockers still open: owner-approved final Kai/Jax/Kai-Jax GLBs (core-character gate exits 2), owner-approved audio to replace the 24 generated placeholder cues, signed Android/iOS artifacts.
+1. Native Android/iOS runtime qualification of `main` at `8b25694` (Wave 3B.4), now landscape-locked: Gold Slice, Ashblock story and Bloodward playthroughs, touch controls, physical controller R3 rescue, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
+2. Release blockers still open: owner-approved final Kai/Jax/Kai-Jax GLBs (core-character gate exits 2), owner-approved audio (the 24 generated placeholder cues and the three synthesized music loops are not owner-approved), signed Android/iOS artifacts.
 3. Any new feature work starts from fresh `origin/main` as a single PR (AGENTS.md rule 1).
 - Hero rigs (2026-12-22, owner-authorized): the five `*_master.glb` heroes (Kai, Jax, Kai-Jax, Boryn, Borax) were re-imported from the original Android Studio (P1-P) masters at full 1536x1536 texture resolution, compressed with webp + meshopt only (no resize, no simplification). Same rig, joints, 19 clips and 5 morph targets; 1.77-3.00 MB each, within the 3 MiB mobile budget. Ashblock Mission 1 asset hashes for Kai and Boryn re-bound. Core-character release approval is still pending.
-- Done since the last version: `#481` merged; M6-D gamepad devtest fixed and in CI; ffmpeg installed before audio gates in CI; Chapters 13–15 landed.
+- Done since the last version: `#481`, `#486` and `#487` merged; sharp adaptive rendering and landscape lock on phones; original soundtrack with boss music; M6-D gamepad devtest fixed and in CI; ffmpeg installed before audio gates in CI; Chapters 13–15 landed.
 
 
 
