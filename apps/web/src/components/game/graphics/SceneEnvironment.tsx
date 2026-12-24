@@ -19,17 +19,20 @@ interface SceneEnvironmentProps {
   mode?: SceneEnvironmentMode;
   /** Passed through to <Environment> (e.g. battle uses a lower intensity). */
   environmentIntensity?: number;
+  /** Cube-map size for the one-time light bake (lower on phones). */
+  resolution?: number;
 }
 
 export default function SceneEnvironment({
   mode = "sunset",
   environmentIntensity,
+  resolution = 256,
 }: SceneEnvironmentProps) {
   const warm = mode === "sunset";
 
   return (
     <Environment
-      resolution={256}
+      resolution={resolution}
       frames={1}
       environmentIntensity={environmentIntensity}
     >

@@ -219,6 +219,8 @@ test("versus: boots, navigates menus, and starts a battle without crashing", asy
   await page.waitForFunction(() => Boolean((window as any).__KAI_JAX_ANIMATION_PROBE__?.kai), null, { timeout: 20_000 });
 
   // Certify locomotion against the clip actually selected by the mounted fighter.
+  // P1-P heroes pick walk/run/sprint by speed with stride-matched playback, like the
+  // original Android engine: battle walking speed plays "run", sprinting plays "sprint".
   await page.keyboard.down("ArrowRight");
   await expect.poll(
     async () => page.evaluate(() => {
@@ -226,14 +228,14 @@ test("versus: boots, navigates menus, and starts a battle without crashing", asy
       return Boolean(
         probe?.requested === "walk" &&
         probe?.authored === true &&
-        /walk/i.test(probe?.selectedClip ?? "")
+        /^(walk|run)$/i.test(probe?.selectedClip ?? "")
       );
     }),
     { timeout: 60_000, intervals: [250, 500, 1_000, 2_000] },
   ).toBe(true);
   const walkProbe = await page.evaluate(() => (window as any).__KAI_JAX_ANIMATION_PROBE__);
   console.log("LIVE_ANIMATION_WALK_PROBE", JSON.stringify(walkProbe));
-  expect(Object.values(walkProbe ?? {}).some((p: any) => p?.requested === "walk" && /walk/i.test(p?.selectedClip ?? ""))).toBeTruthy();
+  expect(Object.values(walkProbe ?? {}).some((p: any) => p?.requested === "walk" && /^(walk|run)$/i.test(p?.selectedClip ?? ""))).toBeTruthy();
   let walkDeform: any;
   try {
     const proof = await page.waitForFunction(() => {
@@ -261,11 +263,11 @@ test("versus: boots, navigates menus, and starts a battle without crashing", asy
   await page.keyboard.down("ShiftLeft");
   await page.waitForFunction(() => {
     const probe = (window as any).__KAI_JAX_ANIMATION_PROBE__?.kai;
-    return probe?.requested === "run" && probe?.authored === true && /run/i.test(probe?.selectedClip ?? "");
+    return probe?.requested === "run" && probe?.authored === true && /^(run|sprint)$/i.test(probe?.selectedClip ?? "");
   }, null, { timeout: 45_000 });
   const runProbe = await page.evaluate(() => (window as any).__KAI_JAX_ANIMATION_PROBE__);
   console.log("LIVE_ANIMATION_RUN_PROBE", JSON.stringify(runProbe));
-  expect(Object.values(runProbe ?? {}).some((p: any) => p?.requested === "run" && /run/i.test(p?.selectedClip ?? ""))).toBeTruthy();
+  expect(Object.values(runProbe ?? {}).some((p: any) => p?.requested === "run" && /^(run|sprint)$/i.test(p?.selectedClip ?? ""))).toBeTruthy();
   await page.waitForFunction(() => {
     const probe = (window as any).__KAI_JAX_DEFORMATION_PROBE__?.kai;
     return probe?.requested === "run" && probe?.moving === true && probe?.skinVerified === true;

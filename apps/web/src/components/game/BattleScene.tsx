@@ -105,6 +105,8 @@ export default function BattleScene() {
       {compact ? <>
         <hemisphereLight args={["#fff4ee", "#8196bc", 1.8]} />
         <directionalLight position={[4, 7, 5]} intensity={1.55} />
+        {/* One-time light bake so the heroes' PBR metal/roughness maps read correctly on phones. */}
+        <SceneEnvironment mode="night" environmentIntensity={0.45} resolution={128} />
       </> : <>
       <LegendaryLightingRig />
       <SceneEnvironment mode="night" environmentIntensity={0.45} />
