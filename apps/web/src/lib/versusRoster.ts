@@ -88,3 +88,25 @@ export function getCombatProfileId(entry: VersusRosterEntry): string {
 export function isDefaultUnlockedVersusFighter(id: string): boolean {
   return getVersusRosterEntry(id)?.defaultUnlocked ?? false;
 }
+
+const CANON_ALIASES: Record<string, string> = { kaijax: "kai-jax", kai_jax: "kai-jax" };
+const CANON_IDS = new Set<string>(VERSUS_ROSTER_IDS);
+
+/**
+ * True when `id` belongs to the canon roster (this allowlist). Menu screens that
+ * list characters (Beast Preview, Fighters, Codex) show only canon characters;
+ * the older extended fighter list stays in data for saves and assets only.
+ */
+export function isCanonRosterId(id: string): boolean {
+  const key = id.trim().toLowerCase();
+  return CANON_IDS.has(CANON_ALIASES[key] ?? key);
+}
+
+export const VERSUS_FACTION_LABEL: Record<VersusFaction, string> = {
+  core: "Core legends",
+  "first-sabertooths": "First Sabertooths",
+  "fracture-circle": "Fracture Circle",
+  "bloodward-antagonist": "Bloodward antagonist",
+  covenant: "Anti-Sabertooth Covenant",
+  "engineered-horror": "Engineered horrors",
+};

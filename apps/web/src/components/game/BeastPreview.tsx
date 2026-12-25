@@ -4,6 +4,10 @@ import { OrbitControls } from "@react-three/drei";
 import SceneEnvironment from "./graphics/SceneEnvironment";
 import * as THREE from "three";
 import { FIGHTERS, getFighterById } from "../../lib/characters";
+import { VERSUS_ROSTER_IDS } from "../../lib/versusRoster";
+
+/** Only canon roster fighters with a model are previewed; the old extended roster stays hidden. */
+const CANON_FIGHTERS = FIGHTERS.filter((f) => VERSUS_ROSTER_IDS.includes(f.id));
 import GLBCharacterModel from "./models/GLBCharacterModel";
 import { LegendaryLightingRig } from "./graphics/LegendaryGraphicsSystem";
 import CinematicPostFX from "./graphics/CinematicPostFX";
@@ -132,7 +136,7 @@ export default function BeastPreview() {
 
       {/* The roster is long: cap its height (scrolls) so the 3D stage keeps most of the screen. */}
       <div className="flex gap-2 justify-center pb-2 shrink-0 flex-wrap px-2 max-h-[22vh] overflow-y-auto" data-testid="beast-preview-roster">
-        {FIGHTERS.map((f) => (
+        {CANON_FIGHTERS.map((f) => (
           <button
             key={f.id}
             onClick={() => {

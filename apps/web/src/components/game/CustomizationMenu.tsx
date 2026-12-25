@@ -1,124 +1,59 @@
 import { useRunner } from "../../lib/stores/useRunner";
-import { FIGHTERS, getFighterById } from "../../lib/characters";
-import { Button } from "../ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { ArrowLeft } from "lucide-react";
+import { getFighterById } from "../../lib/characters";
+import { VERSUS_FACTION_LABEL, VERSUS_ROSTER, type VersusFaction, type VersusRosterEntry } from "../../lib/versusRoster";
 
+const FACTION_ORDER: VersusFaction[] = ["core", "first-sabertooths", "fracture-circle", "bloodward-antagonist", "covenant", "engineered-horror"];
+const ROLE_LABEL: Record<VersusRosterEntry["role"], string> = { hero: "Hero", ally: "Ally", villain: "Villain", boss: "Boss" };
+
+/** Same rule as Versus select: unlocked by default and backed by a combat profile. */
+function isPlayable(entry: VersusRosterEntry): boolean {
+  return entry.defaultUnlocked && Boolean(getFighterById(entry.combatProfileId ?? entry.id));
+}
+
+/** The canon roster, grouped by faction, in the game's own visual style. */
 export default function CustomizationMenu() {
-  const { 
-    setGameState 
-  } = useRunner();
+  const setGameState = useRunner((s) => s.setGameState);
+  const playableCount = VERSUS_ROSTER.filter(isPlayable).length;
 
-  const categories = [
-    { name: 'Heroes', id: 'heroes' as const, color: 'from-blue-500 to-cyan-500' },
-    { name: 'Speedsters', id: 'speedsters' as const, color: 'from-yellow-500 to-orange-500' },
-    { name: 'Warriors', id: 'warriors' as const, color: 'from-green-500 to-emerald-500' },
-    { name: 'Legends', id: 'legends' as const, color: 'from-purple-500 to-pink-500' }
-  ];
-  
   return (
-    <div className="kj-safe-screen fixed inset-0 z-50 w-full overflow-y-auto bg-gradient-to-br from-purple-900 via-blue-900 to-cyan-900 text-white">
-      {/* Header */}
-      <div className="border-b-4 border-cyan-400 bg-black/40 p-3 sm:p-6">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-2xl font-bold text-transparent sm:text-4xl">
-              Fighters
-            </h1>
-            <p className="text-gray-300 mt-1">All fighters are unlocked and ready.</p>
-          </div>
-          <Button
-            onClick={() => setGameState('menu')}
-            className="bg-red-600 hover:bg-red-700 px-4 py-2.5 text-white font-bold sm:px-6 sm:py-3"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Menu
-          </Button>
-        </div>
-      </div>
-
-      
-      <div className="max-w-7xl mx-auto p-4 sm:p-6 pb-8 sm:pb-24">
-        {/* Fighter Categories */}
-        {categories.map(category => {
-          const categoryFighters = FIGHTERS.filter(f => f.category === category.id);
-          
+    <main className="kj-vision-shell kj-safe-screen fixed inset-0 z-50 overflow-y-auto bg-[#07080d] text-white" data-testid="fighters-roster">
+      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-10">
+        <button type="button" className="kj-vision-button self-start px-4 py-2" onClick={() => setGameState("menu")}>
+          Back to menu
+        </button>
+        <header>
+          <p className="text-xs uppercase tracking-[.25em] text-amber-300">Legends of Kai-Jax · Canon roster</p>
+          <h1 className="kj-vision-title mt-2 text-3xl sm:text-5xl">Fighters</h1>
+          <p className="mt-2 text-sm text-slate-300" data-testid="fighters-playable-count">
+            {playableCount} of {VERSUS_ROSTER.length} playable now · the rest unlock through the story
+          </p>
+        </header>
+        {FACTION_ORDER.map((faction) => {
+          const members = VERSUS_ROSTER.filter((entry) => entry.faction === faction);
+          if (members.length === 0) return null;
           return (
-            <div key={category.id} className="mb-8">
-              <h2 className={`text-3xl font-bold mb-4 bg-gradient-to-r ${category.color} bg-clip-text text-transparent`}>
-                {category.name}
-              </h2>
-              
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {categoryFighters.map(fighter => {
-                  const unlocked = true;
-                  
+            <section key={faction} className="kj-vision-panel space-y-3 p-4 sm:p-6">
+              <h2 className="text-lg font-semibold text-amber-200">{VERSUS_FACTION_LABEL[faction]}</h2>
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                {members.map((entry) => {
+                  const playable = isPlayable(entry);
                   return (
-                    <Card
-                      key={fighter.id}
-                      className={`${
-                        unlocked ? 'bg-gray-800/50' : 'bg-gray-900/70 opacity-60'
-                      } border-2`}
-                      style={{ borderColor: fighter.accentColor }}
+                    <li
+                      key={entry.id}
+                      data-fighter-id={entry.id}
+                      className={`border bg-black/40 p-3 ${playable ? "border-amber-300/60" : "border-slate-700 opacity-70"}`}
                     >
-                      <CardContent className="p-4 text-center">
-                        <div 
-                          className="w-20 h-20 mx-auto mb-3 flex items-center justify-center shadow-lg relative"
-                          style={{ 
-                            backgroundColor: fighter.color,
-                            clipPath: 'polygon(25% 6%, 75% 6%, 96% 50%, 75% 94%, 25% 94%, 4% 50%)',
-                            boxShadow: unlocked ? `0 0 20px ${fighter.accentColor}` : 'none'
-                          }}
-                        >
-                          <div className="text-center px-2">
-                            <div className="text-[10px] font-black tracking-widest text-white/95">
-                              {fighter.name}
-                            </div>
-                            <div className="text-[9px] font-bold text-white/70">
-                              {fighter.category.toUpperCase()}
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <h3 className="text-lg font-bold text-white mb-1">
-                          {fighter.displayName}
-                        </h3>
-                        
-                        <p className="text-xs text-gray-300">
-                          {fighter.description}
-                        </p>
-                      </CardContent>
-                    </Card>
+                      <span className="block font-semibold">{entry.displayName}</span>
+                      <span className="block text-xs text-slate-300">{ROLE_LABEL[entry.role]}{entry.bossClass ? " · Boss class" : ""}</span>
+                      <span className={`mt-1 block text-xs ${playable ? "text-emerald-300" : "text-slate-400"}`}>{playable ? "Playable" : "Locked"}</span>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </section>
           );
         })}
-        
-        {/* Progress Summary */}
-        <Card className="bg-black/40 border-4 border-yellow-400 mt-8">
-          <CardContent className="p-6">
-            <div className="text-center">
-              <h3 className="text-2xl font-bold text-yellow-300 mb-2">
-                Unlocked Fighters
-              </h3>
-              <p className="text-5xl font-bold text-white mb-4">
-                {FIGHTERS.length} / {FIGHTERS.length}
-              </p>
-              <div className="w-full bg-gray-700 rounded-full h-4 max-w-md mx-auto">
-                <div 
-                  className="bg-gradient-to-r from-green-400 via-yellow-400 to-cyan-400 h-4 rounded-full transition-all"
-                  style={{ width: `100%` }}
-                />
-              </div>
-              <p className="text-gray-300 mt-4">
-                All fighters are unlocked and ready.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
-    </div>
+    </main>
   );
 }
