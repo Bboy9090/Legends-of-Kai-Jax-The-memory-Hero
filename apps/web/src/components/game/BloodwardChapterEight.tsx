@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import {
   CHAPTER_EIGHT_TITLE,
   oathScene,
@@ -14,6 +16,7 @@ export default function BloodwardChapterEight() {
     run && run.phase !== "complete" && run.phase !== "defeat"
       ? oathScene(run)
       : null;
+  const next = bloodwardNextStep("eight", run);
   return (
     <main
       className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#100b13] text-white"
@@ -83,19 +86,7 @@ export default function BloodwardChapterEight() {
                       ? `Kai · ${run.kai}/3 threaded | Jax · ${run.jax}/3 suspended | Gap · ${run.gap} finger-widths`
                       : null}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {scene.choices.map((choice) => (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        data-oath-action={choice.id}
-                        className="kj-vision-button p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                        onClick={() => act(choice.id)}
-                      >
-                        {choice.label}
-                      </button>
-                    ))}
-                  </div>
+                  <BloodwardContinue step={next} onContinue={act} />
                 </>
               )
             )}

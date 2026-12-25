@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { CHAPTER_TWO_TITLE, COURTYARD_ROSTER, nextCourtyardThreat, type EnemyId } from "../../lib/bloodwardChapterTwo";
+import { CHAPTER_TWO_TITLE, COURTYARD_ROSTER, nextCourtyardThreat } from "../../lib/bloodwardChapterTwo";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
+import BloodwardContinue from "./BloodwardContinue";
 import { useRunner } from "../../lib/stores/useRunner";
 
 export default function BloodwardChapterTwo() {
@@ -7,9 +8,8 @@ export default function BloodwardChapterTwo() {
   const act = useRunner(s => s.actBloodwardChapterTwo);
   const retry = useRunner(s => s.retryBloodwardChapterTwo);
   const exit = useRunner(s => s.setGameState);
-  const [selected, setSelected] = useState<EnemyId>("brask");
-  const target = run?.enemies.find(e => e.id === selected && e.health > 0)
-    ?? run?.enemies.find(e => e.health > 0);
+  const next = bloodwardNextStep("two", run);
+  const target = next && "target" in next.action ? next.action.target : null;
   const threat = run && nextCourtyardThreat(run);
   const cleared = run?.enemies.filter(e => e.health === 0).length ?? 0;
   return (
@@ -28,10 +28,7 @@ export default function BloodwardChapterTwo() {
             {run.phase === "decision" && <>
               <h2 className="text-xl font-semibold text-sky-200">Jax · beneath the service stair</h2>
               <p className="text-slate-300">He saved part of his morning's food. He could keep moving, but Kai is alone and the fight is unfair.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button className="kj-vision-button p-4" onClick={() => act({ kind: "intervene" })}>Intervene as Jax</button>
-                <button className="kj-vision-button p-4" onClick={() => act({ kind: "leave" })}>Walk away</button>
-              </div>
+              <BloodwardContinue step={next} onContinue={act} />
             </>}
             {run.phase === "battle" && <>
               <div className="grid grid-cols-2 gap-3">
@@ -47,39 +44,28 @@ export default function BloodwardChapterTwo() {
               {threat && <p className="rounded border border-rose-400/50 bg-rose-950/30 p-3 text-sm text-rose-200" data-testid="courtyard-threat">
                 {threat.tell} Incoming: {threat.damage} against {threat.target === "kai" ? "Kai" : "Jax"}.
               </p>}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Select opponent">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Opponents">
                 {COURTYARD_ROSTER.map(enemy => {
                   const health = run.enemies.find(e => e.id === enemy.id)!.health;
-                  return <button key={enemy.id} type="button" data-enemy-id={enemy.id}
-                    aria-pressed={target?.id === enemy.id} disabled={health === 0}
-                    className={`border bg-black/40 p-3 text-left text-xs disabled:opacity-40 ${target?.id === enemy.id ? "border-amber-300" : "border-slate-600"}`}
-                    onClick={() => setSelected(enemy.id)}>
+                  return <div key={enemy.id} data-enemy-id={enemy.id}
+                    className={`border bg-black/40 p-3 text-left text-xs ${health === 0 ? "opacity-40" : ""} ${target === enemy.id ? "border-amber-300" : "border-slate-600"}`}>
                     <span className="block font-semibold">{enemy.name}</span>
                     <progress className="mt-2 w-full accent-rose-400" value={health} max={enemy.maxHealth} aria-label={`${enemy.name} stamina`} />
                     <span className="block">{health === 0 ? "Subdued" : `${health} / ${enemy.maxHealth}`}</span>
                     {run.mark === enemy.id && <span className="text-violet-200">Opening ready</span>}
-                  </button>;
+                  </div>;
                 })}
               </div>
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-slate-200">Actions — {COURTYARD_ROSTER.find(e => e.id === target?.id)?.name}</h2>
-                <div className="grid grid-cols-2 gap-2">
-                  <button className="kj-vision-button p-3" disabled={!target} onClick={() => target && act({ kind: "kai-strike", target: target.id })}>Kai · Strike (12)</button>
-                  <button className="kj-vision-button p-3" disabled={!target} onClick={() => target && act({ kind: "jax-strike", target: target.id })}>Jax · Strike (15)</button>
-                  <button className="kj-vision-button p-3" disabled={!target} onClick={() => target && act({ kind: "kai-bind", target: target.id })}>Kai · Silk setup (4)</button>
-                  <button className="kj-vision-button p-3 disabled:opacity-40" disabled={!target || run.mark !== target.id} onClick={() => target && act({ kind: "jax-counter", target: target.id })}>Jax · Paired counter (36)</button>
-                </div>
-                <p className="text-xs text-slate-300">Silk interrupts the selected incoming attacker and creates an opening for Jax's next action. Brask's guard requires a paired counter to end the fight.</p>
-              </div>
+              <BloodwardContinue step={next} onContinue={act} />
             </>}
             {run.phase === "defeat" && <>
               <h2 className="text-2xl font-semibold text-rose-300">Encounter failed</h2>
-              <button className="kj-vision-button p-4" onClick={() => { setSelected("brask"); retry(); }}>Retry courtyard</button>
+              <button className="kj-vision-button p-4" onClick={retry}>Retry courtyard</button>
             </>}
             {run.phase === "aftermath" && <>
               <h2 className="text-2xl font-semibold text-emerald-200" data-testid="courtyard-victory">Courtyard victory</h2>
               <p className="text-slate-200">Kai's tooth is recovered. Matron Ossa takes their names; Officer Dren sees only the damaged courtyard. Ossa asks them for separate accounts rather than a single forced version.</p>
-              <button className="kj-vision-button p-4" onClick={() => act({ kind: "give-statements" })}>Give separate statements to Ossa</button>
+              <BloodwardContinue step={next} onContinue={act} />
             </>}
             {run.phase === "complete" && <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-two-cleared">Chapter 2 cleared</h2>

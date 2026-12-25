@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_ONE_BEATS, CHAPTER_ONE_TITLE, isChapterOneReceipt } from "../../lib/bloodwardChapterOne";
 import { useRunner } from "../../lib/stores/useRunner";
 
@@ -9,6 +11,7 @@ export default function BloodwardChapterOne() {
   const complete = isChapterOneReceipt(run?.choices);
   const beat = run && CHAPTER_ONE_BEATS[run.choices.length];
   const previous = run && CHAPTER_ONE_BEATS[run.choices.length - 1];
+  const next = bloodwardNextStep("one", run);
   return (
     <main className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#090c15] text-white" data-testid="bloodward-chapter-one">
       <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(145deg,rgba(11,23,38,.8),rgba(8,8,15,.96)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center" />
@@ -38,11 +41,7 @@ export default function BloodwardChapterOne() {
               <h2 className="text-xl font-semibold text-amber-200">{beat.place}</h2>
               <p className="leading-relaxed text-slate-100">{beat.scene}</p>
               <p className="text-sm font-medium text-sky-200">{beat.objective}</p>
-              <div className="grid gap-3">
-                {beat.choices.map(choice => <button key={choice.id} data-choice-id={choice.id} type="button"
-                  className="kj-vision-button p-4 text-left leading-normal focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                  onClick={() => choose(choice.id)}>{choice.label}</button>)}
-              </div>
+              <BloodwardContinue step={next} onContinue={choose} />
             </>}
           </section>
         )}
