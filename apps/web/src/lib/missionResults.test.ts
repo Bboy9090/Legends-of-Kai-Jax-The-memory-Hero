@@ -30,6 +30,10 @@ describe("nextStoryMissionId", () => {
     const [first, second] = ALL_STORY_MISSIONS;
     expect(nextStoryMissionId(first.id, [])).toBe(second.id);
   });
+  it("skips missions completed under legacy story: ids", () => {
+    const [m1, m2, m3] = ALL_STORY_MISSIONS;
+    expect(nextStoryMissionId(m1.id, [`story:${m1.id}`, `story:${m2.id}`])).toBe(m3.id);
+  });
   it("returns null after the final mission and for unknown ids", () => {
     const all = ALL_STORY_MISSIONS.map((m) => m.id);
     expect(nextStoryMissionId(all[all.length - 1], all.slice(0, -1))).toBeNull();

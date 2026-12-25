@@ -2,6 +2,7 @@ import AshblockStoryAdventure from "./cinematic/AshblockStoryAdventure";
 import { ASHBLOCK_STORY_ID } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAdventure } from "../../lib/stores/useAdventure";
+import { useDuoCombat } from "../../lib/stores/useDuoCombat";
 import { useStoryOverlay, isTapOverlayPhase } from "../../lib/stores/useStoryOverlay";
 import { evaluateCampaignProgressionGating } from "../../lib/adventureEvaluator";
 import { MISSION6_ID } from "../../lib/mission6";
@@ -356,9 +357,17 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
   // Measured play for the results screen: active time (pauses excluded) and best combo.
   const playStats = useRef({ activeMs: 0, lastTickMs: 0, bestCombo: 0 });
   const completedStoryMissionIds = useRunner((s) => s.completedStoryMissionIds);
-  useEffect(() => useAdventure.subscribe((state) => {
-    if (state.player.combo > playStats.current.bestCombo) playStats.current.bestCombo = state.player.combo;
-  }), []);
+  // Campaign hits are counted by the duo combat runtime (applyDuoAttackHits), not
+  // useAdventure.player.combo; track the best of both.
+  useEffect(() => {
+    const unsubDuo = useDuoCombat.subscribe((state) => {
+      if (state.comboCount > playStats.current.bestCombo) playStats.current.bestCombo = state.comboCount;
+    });
+    const unsubAdventure = useAdventure.subscribe((state) => {
+      if (state.player.combo > playStats.current.bestCombo) playStats.current.bestCombo = state.player.combo;
+    });
+    return () => { unsubDuo(); unsubAdventure(); };
+  }, []);
 
   const initAdventure = useAdventure((s) => s.initAdventure);
   const spawnEnemies = useAdventure((s) => s.spawnEnemies);
@@ -501,7 +510,12 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
             const nowMs = performance.now();
             const elapsedMs = nowMs - lastTickMs;
             lastTickMs = nowMs;
-            remainingMs = advanceWaveDelayMs(remainingMs, elapsedMs, useAdventure.getState().isPaused);
+            const transitionPaused = useAdventure.getState().isPaused;
+            remainingMs = advanceWaveDelayMs(remainingMs, elapsedMs, transitionPaused);
+            // Count unpaused transition time and keep the play clock current, so a
+            // pause during the transition is never added to mission time.
+            if (!transitionPaused) playStats.current.activeMs += elapsedMs;
+            playStats.current.lastTickMs = nowMs;
             if (remainingMs > 0) return;
             if (waveDelayTimerRef.current) clearInterval(waveDelayTimerRef.current);
             waveDelayTimerRef.current = null;

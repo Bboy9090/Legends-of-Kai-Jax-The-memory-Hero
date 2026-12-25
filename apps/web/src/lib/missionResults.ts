@@ -1,5 +1,5 @@
 import { ALL_STORY_MISSIONS, type StoryMission } from "./story_missions";
-import { validateMissionUnlockState } from "./campaignProgression";
+import { normalizeStoryCompletionIds, validateMissionUnlockState } from "./campaignProgression";
 
 /** What actually happened in a story mission, measured during play. */
 export interface MissionStats {
@@ -39,11 +39,14 @@ export function gradeMission(stats: MissionStats, parSec: number): { grade: Miss
 
 /** The next campaign mission after `currentId` that is unlocked once it is completed, or null. */
 export function nextStoryMissionId(currentId: string, completedIds: readonly string[]): string | null {
-  const done = completedIds.includes(currentId) ? [...completedIds] : [...completedIds, currentId];
+  // Saves may hold legacy "story:<id>" records; normalize before comparing.
+  const done = new Set(normalizeStoryCompletionIds(completedIds));
+  done.add(currentId);
+  const doneList = [...done];
   const index = ALL_STORY_MISSIONS.findIndex((m) => m.id === currentId);
   if (index < 0) return null;
   for (const mission of ALL_STORY_MISSIONS.slice(index + 1)) {
-    if (!done.includes(mission.id) && validateMissionUnlockState(mission.id, done).isUnlocked) return mission.id;
+    if (!done.has(mission.id) && validateMissionUnlockState(mission.id, doneList).isUnlocked) return mission.id;
   }
   return null;
 }
