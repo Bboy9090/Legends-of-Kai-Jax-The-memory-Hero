@@ -5,10 +5,15 @@
 
 import React, { useState } from 'react';
 import AbilityDisplay from './AbilityDisplay';
+import CodexPortrait from './CodexPortrait';
 import CharacterStatsDisplay from './CharacterStatsDisplay';
 import LocationDisplay from './LocationDisplay';
 import BossEncounterDisplay from './BossEncounterDisplay';
-import { getCharacterData } from '../../lib/characterStats';
+import { CHARACTER_DATA_MAP, getCharacterData } from '../../lib/characterStats';
+import { VERSUS_ROSTER } from '../../lib/versusRoster';
+
+/** Canon roster characters that have Codex data, in roster order. */
+const CODEX_CHARACTER_IDS = VERSUS_ROSTER.map((entry) => entry.id).filter((id) => id in CHARACTER_DATA_MAP);
 import { BookOpen, Users, MapPin, Skull, Zap, Target } from 'lucide-react';
 
 type CodexTab = 'characters' | 'abilities' | 'locations' | 'bosses' | 'mechanics' | 'lore';
@@ -84,7 +89,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-1">
                   <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {['kai-jax', 'jax', 'kaison', 'silver'].map((charId) => {
+                    {CODEX_CHARACTER_IDS.map((charId) => {
                       const charData = getCharacterData(charId);
                       return (
                         <button
@@ -96,10 +101,10 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                               : 'border border-[#735a35]/50 bg-black/40 hover:bg-black/50'
                           }`}
                         >
-                          {charData?.portraitPath && (
-                            <img
+                          {charData && (
+                            <CodexPortrait
                               src={charData.portraitPath}
-                              alt={charData.displayName}
+                              name={charData.displayName}
                               className="w-12 h-12 object-cover rounded-sm flex-shrink-0"
                             />
                           )}
@@ -137,7 +142,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-1">
                   <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {['kai-jax', 'jax', 'kaison', 'silver'].map((charId) => {
+                    {CODEX_CHARACTER_IDS.map((charId) => {
                       const charData = getCharacterData(charId);
                       return (
                         <button
@@ -149,10 +154,10 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                               : 'border border-[#735a35]/50 bg-black/40 hover:bg-black/50'
                           }`}
                         >
-                          {charData?.portraitPath && (
-                            <img
+                          {charData && (
+                            <CodexPortrait
                               src={charData.portraitPath}
-                              alt={charData.displayName}
+                              name={charData.displayName}
                               className="w-12 h-12 object-cover rounded-sm flex-shrink-0"
                             />
                           )}

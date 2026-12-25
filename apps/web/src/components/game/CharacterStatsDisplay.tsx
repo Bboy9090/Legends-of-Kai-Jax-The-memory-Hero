@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import CodexPortrait from './CodexPortrait';
 import { getCharacterData } from '../../lib/characterStats';
 import { Heart, Zap, Shield, Flame } from 'lucide-react';
 
@@ -58,14 +59,12 @@ export default function CharacterStatsDisplay({ characterId, showLore = true }: 
                   {rarity}
                 </div>
               </div>
-              {characterData.portraitPath && (
-                <img
-                  src={characterData.portraitPath}
-                  alt={characterData.displayName}
-                  className="w-28 h-28 object-cover rounded-sm border border-[#8b6e3d]/50"
-                  style={{ borderColor: characterData.visualIdentity.primaryColor + '60' }}
-                />
-              )}
+              <CodexPortrait
+                src={characterData.portraitPath}
+                name={characterData.displayName}
+                className="w-28 h-28 object-cover rounded-sm border border-[#8b6e3d]/50 text-2xl"
+                style={{ borderColor: characterData.visualIdentity.primaryColor + '60' }}
+              />
             </div>
           </div>
           <div className="text-[11px] text-[#bbb0a0]">{bio}</div>
