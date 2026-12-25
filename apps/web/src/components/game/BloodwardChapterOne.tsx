@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_ONE_BEATS, CHAPTER_ONE_TITLE, isChapterOneReceipt } from "../../lib/bloodwardChapterOne";
@@ -32,7 +33,7 @@ export default function BloodwardChapterOne() {
             {complete ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-cleared">Chapter 1 cleared</h2>
               <p className="text-slate-200">Next: The Other Stray. Return to the Story Hub to begin Chapter 2.</p>
-              <button className="kj-vision-button px-5 py-3" onClick={() => exit("story-hub")}>Finish chapter</button>
+              <BloodwardChapterSummary chapter={1} beats={run.choices.length} />
             </> : run.failure ? <>
               <h2 className="text-xl font-semibold text-rose-300">Objective failed</h2>
               <p role="alert" className="text-slate-200">{run.failure}</p>

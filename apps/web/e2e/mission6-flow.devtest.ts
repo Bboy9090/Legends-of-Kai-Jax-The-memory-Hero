@@ -117,7 +117,11 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
   await expect(page.getByTestId("story-mission-loot-reward")).toContainText("Ashblock Memory");
   await expect(page.getByText("+500 XP", { exact: true })).toBeVisible();
   await expect(page.getByText("+350 Gold", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  // Results show measured stats and a computed grade; Continue offers the next mission.
+  await expect(page.getByTestId("story-mission-grade")).toHaveAttribute("data-grade", /^[SABCD]$/);
+  await expect(page.getByTestId("story-mission-stats")).toContainText("Enemies defeated");
+  await expect(page.getByRole("button", { name: /^Continue/ })).toContainText("Next:");
+  await page.getByRole("button", { name: "Campaign map", exact: true }).click();
 
   await expect.poll(async () => page.evaluate(() => {
     const r = (window as any).runnerStore.getState();

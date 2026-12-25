@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import {
@@ -160,7 +161,7 @@ export default function BloodwardChapterTwelve() {
               <>
                 <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-twelve-cleared">Chapter 12 cleared</h2>
                 <ShelterDetails run={run} />
-                <button type="button" className="kj-vision-button p-4" onClick={() => exit('story-hub')}>Finish chapter</button>
+                <BloodwardChapterSummary chapter={12} beats={run.actions.length} />
               </>
             ) : scene ? (
               <>

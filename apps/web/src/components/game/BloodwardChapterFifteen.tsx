@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_FIFTEEN_TITLE, hiddenArmsComplete, hiddenArmsScene, type HiddenArmsRun } from '../../lib/bloodwardChapterFifteen';
@@ -127,7 +128,7 @@ export default function BloodwardChapterFifteen() {
               <>
                 <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-fifteen-cleared">Chapter 15 cleared</h2>
                 <HiddenArmsDetails run={run} />
-                <button type="button" className="kj-vision-button p-4" onClick={() => exit('story-hub')}>Finish chapter</button>
+                <BloodwardChapterSummary chapter={15} beats={run.actions.length} />
               </>
             ) : scene && scene.choices.length > 0 ? (
               <>

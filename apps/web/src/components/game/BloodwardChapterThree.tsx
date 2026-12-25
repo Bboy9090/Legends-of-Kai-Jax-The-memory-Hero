@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_THREE_TITLE, HEARING_BEATS, hearingComplete } from "../../lib/bloodwardChapterThree";
@@ -40,7 +41,7 @@ export default function BloodwardChapterThree() {
             {complete ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-three-cleared">Chapter 3 cleared</h2>
               <p className="text-slate-200">Next: The Village That Screamed Once. Return to the Story Hub to begin Chapter 4.</p>
-              <button className="kj-vision-button p-4" onClick={() => exit("story-hub")}>Finish chapter</button>
+              <BloodwardChapterSummary chapter={3} beats={run.actions.length} />
             </> : run.failure ? <>
               <h2 className="text-xl font-semibold text-rose-300">Objective failed</h2>
               <p role="alert" className="text-slate-200">{run.failure}</p>

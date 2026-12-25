@@ -129,6 +129,9 @@ export default function OptimizedBeastModel({
   const skinSampleRef = useRef<Array<{ mesh: THREE.SkinnedMesh; vertexIndex: number; base: THREE.Vector3 }>>([]);
   const skinDeformationSampleRef = useRef<{ frames: number; motion: number; last: number[] | null }>({ frames: 0, motion: 0, last: null });
   const forceProceduralRef = useRef(false);
+  // Once the current authored clip is proven to deform the skin, stop re-sampling
+  // vertices every frame (it forces full matrix and skeleton updates).
+  const deformationVerifiedRef = useRef(false);
   const locomotionBaseline = isRunning ? 9.5 : 6;
   const locomotionRate = isMoving
     ? THREE.MathUtils.clamp((locomotionSpeed ?? locomotionBaseline) / locomotionBaseline, 0.6, 2.5)
@@ -361,15 +364,35 @@ export default function OptimizedBeastModel({
     // while preserving the approved character art direction and animation.
     if (p1pHero) {
       // Original GLBCharacterController: per-instance material clones, sRGB colour
-      // maps, anisotropic filtering and envMapIntensity 0.95 on every device.
-      // Real-time shadow casting stays desktop-only for mobile GPU budgets.
+      // maps, anisotropic filtering and envMapIntensity 0.95 (desktop PBR). Phones
+      // and tablets get lit Lambert clones; shadows stay desktop-only.
       const anisotropy = Math.min(maxAnisotropy || 1, quality.deviceType === 'desktop' ? 8 : 4);
       c.traverse((node: any) => {
         if (!node?.isMesh) return;
         node.castShadow = quality.deviceType === 'desktop';
         node.receiveShadow = quality.deviceType === 'desktop';
         if (node.isSkinnedMesh) node.frustumCulled = false;
-        const cloneMaterial = (source: THREE.Material) => {
+        const cloneMaterial = (source: THREE.Material): THREE.Material => {
+          if (quality.deviceType !== 'desktop' && source instanceof THREE.MeshStandardMaterial) {
+            // Phones/tablets: cheap per-vertex-lit Lambert keeps the shaded look of
+            // the original without per-pixel PBR, normal-map or environment cost.
+            const map = source.map;
+            if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = anisotropy; }
+            if (source.emissiveMap) source.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+            return new THREE.MeshLambertMaterial({
+              name: source.name,
+              color: source.color.clone(),
+              map,
+              emissive: source.emissive.clone(),
+              emissiveMap: source.emissiveMap,
+              emissiveIntensity: source.emissiveIntensity,
+              transparent: source.transparent,
+              opacity: source.opacity,
+              alphaTest: source.alphaTest,
+              side: source.side,
+              vertexColors: source.vertexColors,
+            });
+          }
           const material = source.clone() as THREE.MeshStandardMaterial;
           if (material.map) { material.map.colorSpace = THREE.SRGBColorSpace; material.map.anisotropy = anisotropy; }
           if (material.emissiveMap) { material.emissiveMap.colorSpace = THREE.SRGBColorSpace; material.emissiveMap.anisotropy = anisotropy; }
@@ -656,6 +679,7 @@ export default function OptimizedBeastModel({
           next.clampWhenFinished = false;
         }
         deformationSampleRef.current = { frames: 0, motion: 0, last: null };
+        deformationVerifiedRef.current = false;
         skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
         authoredActionStartedAtRef.current =
           typeof performance !== 'undefined' ? performance.now() : 0;
@@ -677,6 +701,7 @@ export default function OptimizedBeastModel({
     if (!isMoving && !isAttacking) {
       forceProceduralRef.current = false;
       deformationSampleRef.current = { frames: 0, motion: 0, last: null };
+        deformationVerifiedRef.current = false;
       skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
     }
   }, [actions, isAttacking, isMoving, isRunning, locomotionRate, locomotionSpeed, locomotionBaseline, attackType, beast.id, locomotionState, pose, p1pHero]);
@@ -720,7 +745,8 @@ export default function OptimizedBeastModel({
     // Measure actual arm/leg/spine quaternion changes. If an authored clip is
     // bound incorrectly and the visible skeleton remains static, fail over to
     // the articulated procedural rig instead of letting the fighter skate.
-    if (isMoving || isAttacking) {
+    const certifying = typeof window !== 'undefined' && Boolean((window as any).__KAI_JAX_CERTIFICATION__);
+    if ((isMoving || isAttacking) && (certifying || !deformationVerifiedRef.current)) {
       const pose = sampleRigPose();
       const skinPose = sampleVisibleSkinPose();
 
@@ -782,6 +808,7 @@ export default function OptimizedBeastModel({
           };
         }
 
+        if (moving && source === 'authored') deformationVerifiedRef.current = true;
         if (!moving && activeActionRef.current && !forceProceduralRef.current) {
           forceProceduralRef.current = true;
           activeActionRef.current.stop();

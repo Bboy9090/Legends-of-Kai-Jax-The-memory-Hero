@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_FOURTEEN_TITLE, trainingComplete, trainingScene, type TrainingRun } from '../../lib/bloodwardChapterFourteen';
@@ -91,7 +92,7 @@ export default function BloodwardChapterFourteen() {
               <>
                 <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-fourteen-cleared">Chapter 14 cleared</h2>
                 <TrainingDetails run={run} />
-                <button type="button" className="kj-vision-button p-4" onClick={() => exit('story-hub')}>Finish chapter</button>
+                <BloodwardChapterSummary chapter={14} beats={run.actions.length} />
               </>
             ) : scene && scene.choices.length > 0 ? (
               <>
