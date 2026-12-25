@@ -7,14 +7,10 @@ import { join, resolve } from "node:path";
  * progression capabilities, never tails. Player-facing copy must not describe Kai-Jax
  * (or the world) as nine-tailed.
  *
- * Allowed on purpose:
- * - systems/TransformationSystem.ts "Nine-Tail Sage" is unreachable legacy code (only its enum is imported);
- *   it is tracked as debt, not shown to players.
+ * No exceptions: the legacy TransformationSystem ("Nine-Tail Sage") was removed in #493.
  */
 const SRC = resolve(__dirname, "../../..");
-const ALLOW = [
-  { file: "systems/TransformationSystem.ts", text: "Nine-Tail Sage" },
-];
+const ALLOW: { file: string; text: string }[] = [];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
