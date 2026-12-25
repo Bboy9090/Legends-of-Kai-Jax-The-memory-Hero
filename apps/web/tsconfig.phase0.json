@@ -18,8 +18,6 @@
   ],
   "exclude": [
     "src/components/ui/**",
-    "src/components/game/models/**",
-    "src/hooks/useUpgrades.ts",
-    "src/ashblock-slice-entry.tsx"
+    "src/components/game/models/**"
   ]
 }

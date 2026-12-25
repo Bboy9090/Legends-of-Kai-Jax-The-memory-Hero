@@ -16,10 +16,8 @@
     "noEmit": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@beast-kin/shared": ["./src/shims/beast-kin-shared.ts"],
-      "@beast-kin/shared/data/complete_beast_roster": ["./src/shims/complete_beast_roster.ts"]
+      "@beast-kin/shared": ["./src/shims/beast-kin-shared.ts"]
     }
   },
-  "include": ["src"],
-  "exclude": ["src/hooks/useEnhancedAnimation.ts"]
+  "include": ["src"]
 }
