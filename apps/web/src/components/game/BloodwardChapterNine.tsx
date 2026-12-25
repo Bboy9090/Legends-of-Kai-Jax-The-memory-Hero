@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import {
   CHAPTER_NINE_TITLE,
   drillScene,
@@ -14,6 +16,7 @@ export default function BloodwardChapterNine() {
     run && run.phase !== "complete" && run.phase !== "defeat"
       ? drillScene(run)
       : null;
+  const next = bloodwardNextStep("nine", run);
   return (
     <main
       className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#100b13] text-white"
@@ -83,19 +86,7 @@ export default function BloodwardChapterNine() {
                       ? `Slack · ${run.slack} handspan | Kai · ${["Braced", "Replanted", "At the lip"][run.height]} | Pressure · ${run.pressure}/2`
                       : null}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {scene.choices.map((choice) => (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        data-drill-action={choice.id}
-                        className="kj-vision-button p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                        onClick={() => act(choice.id)}
-                      >
-                        {choice.label}
-                      </button>
-                    ))}
-                  </div>
+                  <BloodwardContinue step={next} onContinue={act} />
                 </>
               )
             )}

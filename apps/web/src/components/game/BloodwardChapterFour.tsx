@@ -1,4 +1,6 @@
-import { CHAPTER_FOUR_TITLE, RESCUE_SCENES, rescueChoices, rescueComplete } from "../../lib/bloodwardChapterFour";
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
+import { CHAPTER_FOUR_TITLE, RESCUE_SCENES, rescueComplete } from "../../lib/bloodwardChapterFour";
 import { useRunner } from "../../lib/stores/useRunner";
 
 export default function BloodwardChapterFour() {
@@ -7,6 +9,7 @@ export default function BloodwardChapterFour() {
   const retry = useRunner(s => s.retryBloodwardChapterFour);
   const exit = useRunner(s => s.setGameState);
   const scene = run && run.phase !== "complete" && run.phase !== "defeat" ? RESCUE_SCENES[run.phase] : null;
+  const next = bloodwardNextStep("four", run);
   return (
     <main className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#100b13] text-white" data-testid="bloodward-chapter-four">
       <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(145deg,rgba(35,19,22,.90),rgba(8,8,15,.97)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center" />
@@ -44,10 +47,7 @@ export default function BloodwardChapterFour() {
               <h2 className="text-xl font-semibold text-amber-200">{scene.place}</h2>
               <p className="leading-relaxed text-slate-100">{scene.scene}</p>
               <p className="text-sm font-medium text-sky-200">{scene.objective}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {rescueChoices(run).map(choice=><button key={choice.id} type="button" data-rescue-action={choice.id}
-                  className="kj-vision-button p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" onClick={()=>act(choice.id)}>{choice.label}</button>)}
-              </div>
+              <BloodwardContinue step={next} onContinue={act} />
             </>}
           </section>}
       </div>

@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_THREE_TITLE, HEARING_BEATS, hearingComplete } from "../../lib/bloodwardChapterThree";
 import { useRunner } from "../../lib/stores/useRunner";
 
@@ -9,6 +11,7 @@ export default function BloodwardChapterThree() {
   const complete = run && hearingComplete(run);
   const beat = run && HEARING_BEATS[run.actions.length];
   const previous = run && HEARING_BEATS[run.actions.length - 1];
+  const next = bloodwardNextStep("three", run);
   return (
     <main className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#090c15] text-white" data-testid="bloodward-chapter-three">
       <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(145deg,rgba(19,21,34,.88),rgba(8,8,15,.96)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center" />
@@ -46,11 +49,7 @@ export default function BloodwardChapterThree() {
               <h2 className="text-xl font-semibold text-amber-200">{beat.location}</h2>
               <p className="leading-relaxed text-slate-100">{beat.scene}</p>
               <p className="text-sm font-medium text-sky-200">{beat.objective}</p>
-              <div className="grid gap-3">
-                {beat.choices.map(choice => <button key={choice.id} data-hearing-choice={choice.id} type="button"
-                  className="kj-vision-button p-4 text-left leading-normal focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                  onClick={() => act(choice.id)}>{choice.label}</button>)}
-              </div>
+              <BloodwardContinue step={next} onContinue={act} />
             </>}
           </section>}
       </div>

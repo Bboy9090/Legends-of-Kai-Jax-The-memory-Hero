@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import {
   CHAPTER_TWELVE_TITLE,
   shelterComplete,
@@ -136,6 +138,7 @@ export default function BloodwardChapterTwelve() {
   const retry = useRunner((s) => s.retryBloodwardChapterTwelve);
   const exit = useRunner((s) => s.setGameState);
   const scene = run && run.phase === 'active' ? shelterScene(run) : null;
+  const next = bloodwardNextStep("twelve", run);
   return (
     <main className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#100b13] text-white" data-testid="bloodward-chapter-twelve">
       <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(145deg,rgba(35,19,22,.92),rgba(8,8,15,.97)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center" />
@@ -163,11 +166,7 @@ export default function BloodwardChapterTwelve() {
               <>
                 <h2 className="text-xl font-semibold text-amber-200">{scene.place}</h2>
                 <p className="leading-relaxed text-slate-100">{scene.scene}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {scene.choices.map((c) => (
-                    <button key={c.id} type="button" data-shelter-action={c.id} className="kj-vision-button p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300" onClick={() => act(c.id)}>{c.label}</button>
-                  ))}
-                </div>
+                <BloodwardContinue step={next} onContinue={act} />
                 <ShelterDetails run={run} />
               </>
             ) : <p role="alert">Chapter settlement is incomplete. Return to the hub to begin again.</p>}

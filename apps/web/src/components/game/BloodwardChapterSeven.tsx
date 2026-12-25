@@ -1,3 +1,5 @@
+import BloodwardContinue from "./BloodwardContinue";
+import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import {
   CHAPTER_SEVEN_TITLE,
   campScene,
@@ -14,6 +16,7 @@ export default function BloodwardChapterSeven() {
     run && run.phase !== "complete" && run.phase !== "defeat"
       ? campScene(run)
       : null;
+  const next = bloodwardNextStep("seven", run);
   return (
     <main
       className="kj-vision-shell fixed inset-0 z-50 overflow-y-auto bg-[#100b13] text-white"
@@ -83,19 +86,7 @@ export default function BloodwardChapterSeven() {
                       ? `Posts secured · ${5 + run.board.filter((chip, i) => chip === i).length}/12 · Swaps remaining · ${run.moves}`
                       : null}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {scene.choices.map((choice) => (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        data-camp-action={choice.id}
-                        className="kj-vision-button p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                        onClick={() => act(choice.id)}
-                      >
-                        {choice.label}
-                      </button>
-                    ))}
-                  </div>
+                  <BloodwardContinue step={next} onContinue={act} />
                 </>
               )
             )}
