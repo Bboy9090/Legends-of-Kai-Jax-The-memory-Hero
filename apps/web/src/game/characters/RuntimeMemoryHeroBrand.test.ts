@@ -11,7 +11,6 @@ const runtimeSurfaces = [
   'src/components/game/LegendaryMainMenu.tsx',
   'src/components/game/LoreHub.tsx',
   'src/lib/questSystem.ts',
-  'src/systems/TransformationSystem.ts',
   'src/lib/stores/useBattle.tsx',
 ];
 
