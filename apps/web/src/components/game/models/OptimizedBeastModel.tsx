@@ -7,7 +7,7 @@
 import { isRiggedClipSet, selectClip, type AttackKind } from '../../../lib/animationClips';
 import { useRef, useMemo, useEffect, useState } from 'react';
 import { rigFit } from './rigPresentation';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -16,6 +16,17 @@ import { attachMeshoptDecoder } from '../../../lib/threejs/GLBLoader';
 import { useBattle } from '../../../lib/stores/useBattle';
 import { MODEL_REGISTRY } from '../../../assets/modelRegistry';
 import { getQualitySettings } from '../../../lib/threejs/PerformanceOptimizer';
+import {
+  P1P_HERO_SCALE,
+  createRigDynamics,
+  p1pCrossFade,
+  p1pHeroForModel,
+  secondaryKind,
+  selectP1PLocomotion,
+  stepRigDynamics,
+  turnYawDeltaFromStep,
+  type SecondaryKind,
+} from '../../../game/characters/p1pRigRuntime';
 import {
   findLimbs,
   captureBaseRotations,
@@ -35,6 +46,8 @@ import {
 
 // Guaranteed-to-exist fallback if a fighter has no registered model.
 const FALLBACK_MODEL_PATH = '/models/characters/kaijax_master.glb';
+const _rigWorldPos = new THREE.Vector3();
+const _rigWorldDir = new THREE.Vector3();
 
 // Production combat uses each fighter's canonical registry asset. Performance
 // optimization must happen through real per-character LODs, texture/mesh
@@ -122,6 +135,16 @@ export default function OptimizedBeastModel({
     : 1;
   const modelPath = verifiedModelUrl ?? getBeastModelPath(beast.id);
   const animationPaths = verifiedModelUrl ? undefined : MODEL_REGISTRY[beast.id]?.animationPaths;
+  // The five original Android Studio (P1-P) hero rigs are presented exactly as the
+  // original engine did: lit PBR materials, uniform scale, stride-matched clips,
+  // secondary appendage motion and facial expressions (see p1pRigRuntime.ts).
+  // Story missions pass hash-verified blob: URLs, so fall back to the fighter's
+  // registered path to recognise the rig.
+  const p1pHero = p1pHeroForModel(modelPath) ?? p1pHeroForModel(MODEL_REGISTRY[beast.id]?.path);
+  const maxAnisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy());
+  const dynamicsRef = useRef(createRigDynamics());
+  const activeClipNameRef = useRef<string | null>(null);
+  const motionTrackRef = useRef<{ y: number; yaw: number; vy: number; turn: number; ready: boolean }>({ y: 0, yaw: 0, vy: 0, turn: 0, ready: false });
   const warmLocomotionDonors =
     beast.id === 'kai' ||
     beast.id === 'kaijax' ||
@@ -336,7 +359,27 @@ export default function OptimizedBeastModel({
     // silhouette, but swap expensive PBR materials for Lambert equivalents.
     // This removes normal/metal/roughness sampling and real-time shadow work
     // while preserving the approved character art direction and animation.
-    if (quality.deviceType !== 'desktop') {
+    if (p1pHero) {
+      // Original GLBCharacterController: per-instance material clones, sRGB colour
+      // maps, anisotropic filtering and envMapIntensity 0.95 on every device.
+      // Real-time shadow casting stays desktop-only for mobile GPU budgets.
+      const anisotropy = Math.min(maxAnisotropy || 1, quality.deviceType === 'desktop' ? 8 : 4);
+      c.traverse((node: any) => {
+        if (!node?.isMesh) return;
+        node.castShadow = quality.deviceType === 'desktop';
+        node.receiveShadow = quality.deviceType === 'desktop';
+        if (node.isSkinnedMesh) node.frustumCulled = false;
+        const cloneMaterial = (source: THREE.Material) => {
+          const material = source.clone() as THREE.MeshStandardMaterial;
+          if (material.map) { material.map.colorSpace = THREE.SRGBColorSpace; material.map.anisotropy = anisotropy; }
+          if (material.emissiveMap) { material.emissiveMap.colorSpace = THREE.SRGBColorSpace; material.emissiveMap.anisotropy = anisotropy; }
+          if (material.normalMap) material.normalMap.anisotropy = anisotropy;
+          if ('envMapIntensity' in material) material.envMapIntensity = 0.95;
+          return material;
+        };
+        node.material = Array.isArray(node.material) ? node.material.map(cloneMaterial) : cloneMaterial(node.material);
+      });
+    } else if (quality.deviceType !== 'desktop') {
       c.traverse((node: any) => {
         if (!node?.isMesh) return;
         node.castShadow = false;
@@ -382,10 +425,38 @@ export default function OptimizedBeastModel({
     // part of the rig and must remain intact for skin deformation.
     c.updateMatrixWorld(true);
     return c;
-  }, [scene, beast.id, quality.deviceType]);
+  }, [scene, beast.id, quality.deviceType, p1pHero, maxAnisotropy]);
   const { actions } = useAnimations(authoredAnimations, cloned);
 
-  const fit = useMemo(() => rigFit(cloned, TARGET_HEIGHT), [cloned, TARGET_HEIGHT]);
+  const fit = useMemo(() => {
+    if (!p1pHero) return rigFit(cloned, TARGET_HEIGHT);
+    // One uniform scale for all P1-P heroes keeps their authored height differences.
+    cloned.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    const minY = Number.isFinite(box.min.y) ? box.min.y : 0;
+    return { scale: P1P_HERO_SCALE, lift: -minY * P1P_HERO_SCALE };
+  }, [cloned, TARGET_HEIGHT, p1pHero]);
+
+  // Secondary appendage chains and facial morph meshes on this clone.
+  const rigParts = useMemo(() => {
+    const secondary: Array<{ bone: THREE.Bone; kind: SecondaryKind; index: number }> = [];
+    const counts: Record<SecondaryKind, number> = { tail: 0, spider: 0, mane: 0 };
+    const seen = new Set<THREE.Bone>();
+    const morphMeshes: THREE.Mesh[] = [];
+    if (!p1pHero) return { secondary, morphMeshes };
+    cloned.traverse((node: any) => {
+      if (node.isSkinnedMesh && node.skeleton) {
+        for (const bone of node.skeleton.bones as THREE.Bone[]) {
+          if (seen.has(bone)) continue;
+          seen.add(bone);
+          const kind = secondaryKind(bone.name);
+          if (kind) secondary.push({ bone, kind, index: counts[kind]++ });
+        }
+      }
+      if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) morphMeshes.push(node);
+    });
+    return { secondary, morphMeshes };
+  }, [cloned, p1pHero]);
 
   // Discover the actual cloned skeleton once. This gives models without a
   // useful baked clip a real articulated fallback instead of statue sliding.
@@ -537,7 +608,14 @@ export default function OptimizedBeastModel({
     if (startingAttack && selection && !isRiggedClipSet(available) && (attackType === 'kick' || attackType === 'heavy')) {
       kickVariantRef.current += 1;
     }
-    const match = selection?.clip;
+    let match = selection?.clip;
+    let p1pTimeScale: number | null = null;
+    if (p1pHero && selection && (selection.kind === 'walk' || selection.kind === 'run')) {
+      const loco = selectP1PLocomotion(locomotionSpeed ?? locomotionBaseline, isRunning, P1P_HERO_SCALE);
+      const clip = loco.clip === 'sprint' && !actions.sprint ? 'run' : loco.clip;
+      match = clip;
+      p1pTimeScale = clip === 'idle' ? 1 : loco.timeScale;
+    }
     const targetAction: 'idle' | 'walk' | 'run' | 'attack' =
       selection?.kind === 'walk' || selection?.kind === 'run' || selection?.kind === 'attack' ? selection.kind : 'idle';
     const playOnce = selection?.loop === 'once';
@@ -560,10 +638,13 @@ export default function OptimizedBeastModel({
       // Do not instantiate every lazy mixer action or reschedule fades on
       // each velocity change. Only the outgoing clip needs a fade.
       const next = actions[match];
-      next.setEffectiveTimeScale(targetAction === 'walk' || targetAction === 'run' ? locomotionRate : 1);
+      next.setEffectiveTimeScale(p1pTimeScale ?? (targetAction === 'walk' || targetAction === 'run' ? locomotionRate : 1));
       if (activeActionRef.current !== next || startingAttack) {
         const previous = activeActionRef.current;
-        const blend = playOnce ? 0.065 : 0.14;
+        const blend = p1pHero
+          ? p1pCrossFade(activeClipNameRef.current, match, playOnce ? 0.065 : 0.14)
+          : playOnce ? 0.065 : 0.14;
+        activeClipNameRef.current = match;
         if (previous !== next) previous?.fadeOut(blend);
         forceProceduralRef.current = false;
         next.reset();
@@ -588,6 +669,7 @@ export default function OptimizedBeastModel({
       const previous = activeActionRef.current;
       previous.fadeOut(0.12);
       activeActionRef.current = null;
+      activeClipNameRef.current = null;
       window.setTimeout(() => { if (activeActionRef.current !== previous) previous.stop(); }, 140);
     }
 
@@ -597,7 +679,7 @@ export default function OptimizedBeastModel({
       deformationSampleRef.current = { frames: 0, motion: 0, last: null };
       skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
     }
-  }, [actions, isAttacking, isMoving, isRunning, locomotionRate, attackType, beast.id, locomotionState, pose]);
+  }, [actions, isAttacking, isMoving, isRunning, locomotionRate, locomotionSpeed, locomotionBaseline, attackType, beast.id, locomotionState, pose, p1pHero]);
 
   // Hit animation and effects
   useFrame((state, rawDelta) => {
@@ -777,8 +859,67 @@ export default function OptimizedBeastModel({
       cloned.updateMatrixWorld(true);
     }
     
-    // Emotion intensity adds a subtle breathing pulse around 1.0
-    if (visualGroup) {
+    if (p1pHero) {
+      // Original P1-P secondary motion, applied after the mixer has posed the rig.
+      const track = motionTrackRef.current;
+      const step = Math.max(1e-4, delta);
+      const worldPos = _rigWorldPos;
+      const worldDir = _rigWorldDir;
+      cloned.getWorldPosition(worldPos);
+      cloned.getWorldDirection(worldDir);
+      const yaw = Math.atan2(worldDir.x, worldDir.z);
+      let landingImpact = 0;
+      if (track.ready) {
+        let yawStep = yaw - track.yaw;
+        yawStep = Math.atan2(Math.sin(yawStep), Math.cos(yawStep));
+        const vy = (worldPos.y - track.y) / step;
+        const grounded = locomotionState !== 'airborne';
+        if (grounded && !dynamicsRef.current.wasGrounded) landingImpact = THREE.MathUtils.clamp(-track.vy / 14.5, 0.16, 1);
+        track.vy = vy;
+        track.turn = Math.abs(yawStep) > 1e-4
+          ? turnYawDeltaFromStep(yawStep, step)
+          : THREE.MathUtils.damp(track.turn, 0, 12, step);
+      }
+      track.y = worldPos.y;
+      track.yaw = yaw;
+      track.ready = true;
+
+      const rig = stepRigDynamics(dynamicsRef.current, {
+        planarSpeed: locomotionSpeed ?? (isMoving ? locomotionBaseline : 0),
+        sprinting: isRunning,
+        grounded: locomotionState !== 'airborne',
+        verticalVel: track.vy,
+        turnYawDelta: track.turn,
+        landingImpact,
+        attackActive: isAttacking,
+        abilityActive: isAttacking && (attackType === 'special' || attackType === 'skill' || attackType === 'ultimate'),
+        hurtActive: hitAnim > 0 || locomotionState === 'hitstun',
+        guardActive: locomotionState === 'block' || locomotionState === 'parry',
+        isDefeat: pose === 'defeat',
+      }, step, state.clock.elapsedTime);
+
+      // Every secondary bone is keyed in the authored clips, so the mixer resets
+      // it each frame; only add the lag on top of a playing authored clip.
+      if (activeActionRef.current && !forceProceduralRef.current) {
+        for (const { bone, kind, index } of rigParts.secondary) {
+          const offset = rig.secondary(kind, index);
+          bone.rotation.x += offset.x;
+          bone.rotation.y += offset.y;
+        }
+      }
+      cloned.rotation.z = rig.bank;
+      cloned.rotation.x = rig.pitch;
+      cloned.scale.set(rig.scaleXZ, rig.scaleY, rig.scaleXZ);
+      for (const mesh of rigParts.morphMeshes) {
+        const dict = mesh.morphTargetDictionary!;
+        const influences = mesh.morphTargetInfluences!;
+        for (const [name, weight] of Object.entries(rig.morphs)) {
+          const slot = dict[name];
+          if (slot !== undefined) influences[slot] = weight;
+        }
+      }
+    } else if (visualGroup) {
+      // Emotion intensity adds a subtle breathing pulse around 1.0
       const pulse = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.03 * emotionIntensity;
       visualGroup.scale.setScalar(pulse);
     }

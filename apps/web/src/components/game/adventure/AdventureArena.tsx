@@ -19,6 +19,7 @@ import WorldMeshBackdrop from "../world/WorldMeshBackdrop";
 import * as THREE from "three";
 import { MISSION6_ID } from "../../../lib/mission6";
 import { getQualitySettings } from "../../../lib/threejs/PerformanceOptimizer";
+import SceneEnvironment from "../graphics/SceneEnvironment";
 
 const VISUAL_ARENA_SIZE = 76;
 const VISUAL_ARENA_HALF = VISUAL_ARENA_SIZE / 2;
@@ -359,6 +360,8 @@ function ArenaLighting({ config }: { config: ArenaConfig }) {
       <hemisphereLight args={["#fff2db", "#a2bcff", 1.65]} />
       <directionalLight position={[6,10,5]} color="#ffe6c0" intensity={1.7} />
       <directionalLight position={[-6,5,-8]} color="#8ccaff" intensity={1.1} />
+      {/* One-time light bake so the heroes' PBR metal/roughness maps read correctly on phones. */}
+      <SceneEnvironment mode="sunset" environmentIntensity={0.5} resolution={128} />
     </>;
   }
 
