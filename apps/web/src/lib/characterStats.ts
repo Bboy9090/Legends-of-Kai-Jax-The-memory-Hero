@@ -503,18 +503,18 @@ export const BORAX_DATA: CharacterData = {
   ],
 };
 
-export const VHARCK_DATA: CharacterData = {
-  id: 'vharck',
+export const VHAROK_DATA: CharacterData = {
+  id: 'vharok',
   name: 'Vharok',
   displayName: 'VHAROK',
   title: 'The Elder Fang',
   description: 'Historical mercenary master behind the coercive child-selection doctrine that Boryn and Borax survived.',
-  faction: 'CHRONOS ORDER',
+  faction: 'BLOODWARD ANTAGONIST',
   role: 'Mage',
   tier: 'S',
   rarity: 'Legendary',
   stats: {
-    characterId: 'vharck',
+    characterId: 'vharok',
     name: 'Vharok',
     health: 200,
     maxHealth: 200,
@@ -540,14 +540,19 @@ export const VHARCK_DATA: CharacterData = {
   visualIdentity: {
     primaryColor: '#9d4edd',
     accentColor: '#e0aaff',
-    visualThemes: ['Void Purple', 'Ancient Runes', 'Ethereal Glow', 'Time Ripples'],
-    silhouette: 'elder-prophet',
+    visualThemes: ['Elder Fang', 'Mercenary Doctrine', 'Old Scars'],
+    silhouette: 'elder-sabertooth',
   },
   relationships: [
     {
-      characterId: 'kai-jax',
-      type: 'mentor',
-      description: 'Guides through prophecy and ancient wisdom',
+      characterId: 'boryn',
+      type: 'enemy',
+      description: 'Raised Boryn under his mercenary doctrine; Boryn chose strength that protects instead',
+    },
+    {
+      characterId: 'borax',
+      type: 'enemy',
+      description: 'Raised Borax under the same coercive child-selection doctrine',
     },
   ],
 };
@@ -877,7 +882,7 @@ export const CHARACTER_DATA_MAP: Record<string, CharacterData> = {
   'silver': SILVER_DATA,
   'boryn': BORYN_DATA,
   'borax': BORAX_DATA,
-  'vharck': VHARCK_DATA,
+  'vharok': VHAROK_DATA,
   'aurelion': AURELION_DATA,
   'selene': SELENE_DATA,
   'miri': MIRI_DATA,

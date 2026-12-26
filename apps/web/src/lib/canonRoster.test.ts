@@ -40,4 +40,11 @@ describe("canon roster filter", () => {
     expect(jaxLinks).toContain("kai");
     expect(jaxLinks).not.toContain("kaison");
   });
+
+  it("shows Vharok in the Codex under his canon id and name", () => {
+    const codex = VERSUS_ROSTER.map((e) => e.id).filter((id) => id in CHARACTER_DATA_MAP);
+    expect(codex).toContain("vharok");
+    expect(codex).not.toContain("vharck");
+    expect(CHARACTER_DATA_MAP.vharok.name).toBe("Vharok");
+  });
 });

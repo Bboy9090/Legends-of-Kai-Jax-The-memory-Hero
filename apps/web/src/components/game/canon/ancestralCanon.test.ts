@@ -44,13 +44,16 @@ describe("ancestral canon in player-facing character data", () => {
   });
 
   it("Vharok is the Elder Fang who ran the child-selection institution, not a prophet", () => {
-    const v = CHARACTER_DATA_MAP["vharck"];
+    const v = CHARACTER_DATA_MAP["vharok"];
     expect(v?.name).toBe("Vharok");
     expect(v?.displayName).toBe("VHAROK");
     expect(v?.description).not.toMatch(/prophec|prophet/i);
     expect(v?.id).not.toBe(CHARACTER_DATA_MAP.borax.id);
-    expect(bio("vharck")).toMatch(/Elder Fang/);
-    expect(bio("vharck")).not.toMatch(/prophec|transcended normal lifespans/i);
+    expect(bio("vharok")).toMatch(/Elder Fang/);
+    expect(bio("vharok")).not.toMatch(/prophec|transcended normal lifespans/i);
+    expect(v?.id).toBe("vharok");
+    expect(CHARACTER_DATA_MAP["vharck"]).toBeUndefined();
+    expect(JSON.stringify(v)).not.toMatch(/prophec|prophet|CHRONOS/i);
   });
 
   it("Legend Select never presents the living Borax as an echo of the dead", () => {
