@@ -46,6 +46,70 @@ export interface CharacterData {
   }>;
 }
 
+// ============ KAI CHARACTER DATA ============
+// Canon sources: CURRENT_STATE.md canon lock, docs/canon/BLOODWARD_VERSUS_ROSTER_AUDIT.md,
+// docs/canon/WAVE6_BLOODWARD_CAMPAIGN_AUTHORITY.md. Combat numbers are the existing
+// Kai line (roster `kai` shares the `kaison` lineage in LineageRoster/FighterCombatProfile).
+
+export const KAI_DATA: CharacterData = {
+  id: 'kai',
+  name: 'Kai',
+  displayName: 'KAI',
+  title: 'Memory-Web Heir',
+  description: 'A pale ash-and-silver sabertooth who reads memory and fights with four articulated dorsal spider limbs.',
+  faction: 'BLOODLINE PROTECTORS',
+  role: 'Assassin',
+  tier: 'A',
+  rarity: 'Epic',
+  stats: {
+    characterId: 'kai',
+    name: 'Kai',
+    health: 260,
+    maxHealth: 260,
+    mana: 200,
+    maxMana: 200,
+    attack: 85,
+    defense: 75,
+    speed: 105,
+    critChance: 35,
+    critDamage: 160,
+    lifesteal: 8,
+    elementalResistance: {
+      'Wind': 40,
+      'Physical': 25,
+      'Web': 35,
+      'Memory': 15,
+      'Void': 5,
+    },
+  },
+  bio: 'Kai is a pale ash-and-silver anthropomorphic sabertooth with violet eyes, violet-black memory-web markings, ember accents and twin brow horn-crests. Four independent dorsal spider limbs let him bind, brace and set up attacks with memory silk, opening paired counters for his brother Jax.',
+  lore: 'One of two cubs nobody claimed, Kai survived the Raging City alongside Jax until Boryn took them in. He carries the inheritances of Myrr\'Kai and Pyraxis: memory silk and ember. He can read the memories of others but chooses carefully when to use it, and he keeps his own name, room and decisions.',
+  portraitPath: '/images/canon/portraits/kai.webp',
+  visualIdentity: {
+    primaryColor: '#c76cff',
+    accentColor: '#ff8c3a',
+    visualThemes: ['Violet Memory-Web', 'Ember Accents', 'Four Spider Limbs', 'White/Purple Street Techwear'],
+    silhouette: 'feline-sabertooth',
+  },
+  relationships: [
+    {
+      characterId: 'jax',
+      type: 'ally',
+      description: 'His brother; Kai\'s silk setups open paired counters for Jax',
+    },
+    {
+      characterId: 'kai-jax',
+      type: 'ally',
+      description: 'Converges with Jax to become Kai-Jax',
+    },
+    {
+      characterId: 'boryn',
+      type: 'mentor',
+      description: 'The father-warrior who took both cubs in',
+    },
+  ],
+};
+
 // ============ KAI-JAX CHARACTER DATA ============
 
 export const KAI_JAX_DATA: CharacterData = {
@@ -153,12 +217,12 @@ export const JAX_DATA: CharacterData = {
     {
       characterId: 'kai-jax',
       type: 'ally',
-      description: 'Can merge with Kaison to become Kai-Jax',
+      description: 'Converges with Kai to become Kai-Jax',
     },
     {
-      characterId: 'kaison',
+      characterId: 'kai',
       type: 'ally',
-      description: 'Twin heroes with complementary powers',
+      description: 'His brother; they fight as a pair',
     },
   ],
 };
@@ -806,6 +870,7 @@ export const SABLE_NINE_DATA: CharacterData = {
 // ============ CHARACTER DATA REGISTRY ============
 
 export const CHARACTER_DATA_MAP: Record<string, CharacterData> = {
+  'kai': KAI_DATA,
   'kai-jax': KAI_JAX_DATA,
   'jax': JAX_DATA,
   'kaison': KAISON_DATA,
