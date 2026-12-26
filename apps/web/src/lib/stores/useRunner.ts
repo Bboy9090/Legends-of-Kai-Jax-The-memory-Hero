@@ -51,7 +51,6 @@ export type GameState =
   | "adventure"
   | "controller-test"
   | "abilities"
-  | "mission-complete"
   | "settings"
   | "credits"
   | "codex"
