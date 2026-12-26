@@ -28,4 +28,16 @@ describe("canon roster filter", () => {
     expect(codex).not.toContain("silver");
     expect(codex.every(isCanonRosterId)).toBe(true);
   });
+
+  it("gives Kai a canon Codex entry and points Jax at Kai, not Kaison", () => {
+    const codex = VERSUS_ROSTER.map((e) => e.id).filter((id) => id in CHARACTER_DATA_MAP);
+    expect(codex.slice(0, 3)).toEqual(["kai", "jax", "kai-jax"]);
+    const kai = CHARACTER_DATA_MAP.kai;
+    expect(kai.portraitPath).toBe("/images/canon/portraits/kai.webp");
+    expect(`${kai.description} ${kai.bio}`).toMatch(/four .*spider limbs/i);
+    expect(kai.visualIdentity.silhouette).not.toMatch(/fox|wolf|hedgehog/);
+    const jaxLinks = CHARACTER_DATA_MAP.jax.relationships.map((r) => r.characterId);
+    expect(jaxLinks).toContain("kai");
+    expect(jaxLinks).not.toContain("kaison");
+  });
 });
