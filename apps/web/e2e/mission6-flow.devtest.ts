@@ -7,7 +7,10 @@ import { expect, test } from "@playwright/test";
  * Not included in the production/headless physical gameplay smoke lane.
  */
 test("M6-C real mission UI: waves, timed transition, rescues, results and persisted reward", async ({ page }) => {
-  test.setTimeout(360_000);
+  // Full mission (two waves, rescues, four-beat outro, results) on CI's software-rendered
+  // runners measured 5.7m (#489), 5.2m (#491), 4.6m (#494) and 6.1m (#497) against the old
+  // 6-minute budget; locally it takes 2.3-2.8m. 10 minutes leaves real headroom.
+  test.setTimeout(600_000);
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/");
