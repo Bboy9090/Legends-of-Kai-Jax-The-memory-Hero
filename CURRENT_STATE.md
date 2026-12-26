@@ -2,9 +2,11 @@
 
 > Read this file FIRST before creating a branch or editing code. See `AGENTS.md` for the 4-Rule Single-Lane Protocol.
 
-- **Observed `main` SHA:** `97f0b90cf78e31c79035fd159fbd6fd45cb32356` (merge of `#497`, verified 2026-12-26). The `#497` head `fef3eb7` passed all PR checks (15 success, 4 release-only skipped), including Runtime Smoke with M6-C and M6-D. Merge of a green PR head is not a release blessing.
-- **Open PRs:** this docs `CURRENT_STATE.md` update, and Dependabot `#496` (`axios` in `/frontend`). No feature PR is open.
+- **Observed `main` SHA:** `235465dfdd870d693f84a3e67bd37428a82e45dc` (merge of `#499`, verified 2026-12-26). The `#499` head `756a9be` passed all PR checks (15 success, 4 release-only skipped), including Runtime Smoke. Merge of a green PR head is not a release blessing.
+- **Open PRs:** this docs `CURRENT_STATE.md` update; `#500` (canon Kai Codex entry, CI running); Dependabot `#496` (`axios` in `/frontend`).
 - **Recent merges:**
+  - `#499` (merged 2026-12-26 as `235465d`): removed the unreachable `MissionCompleteScreen.tsx`, which showed hard-coded results (Rank S, 45,800, Storm Ronin). Nothing ever set the `"mission-complete"` game state, and that state was not saved; the route and the unused `GameState` value are removed too. Real results are `StoryAdventure`'s results screen from `#497`.
+  - `#498` (docs, merged 2026-12-26 as `f50f1af`): state after `#497`.
   - `#497` (merged 2026-12-26 as `97f0b90`): smoother battles on phones and results screens with Continue.
     - Phones: the `#491` light bake was removed from compact battle and adventure scenes (desktop keeps it). Phone/tablet P1-P heroes use Lambert materials (desktop keeps PBR). The authored-deformation check now runs once per fight instead of every frame (still every frame under certification). In a 844x390 SwiftShader training battle, frame time went from about 900 ms to about 37 ms. Not tested on a physical phone.
     - Campaign missions: the results screen shows real measured stats (active time without pauses, enemies defeated, health kept, best combo) and an S–D grade from `src/lib/missionResults.ts` (health 50%, pace against par 30%, combo 20%). **Continue** starts the next unlocked story mission (`nextStoryMissionId`, legacy `story:` save ids normalized); **Campaign map** returns to the map. Failure shows Retry / Return to Campaign.
@@ -64,11 +66,11 @@ Per the Beast-Kin canon pack (`kai_jax_vertical_teaser_production_pack_v2.md`):
 
 ## Next Single Priority Task
 
-1. Native Android/iOS runtime qualification of `main` at `97f0b90` (Wave 3B.4), now landscape-locked, with the new movement, soundtrack, original-engine rig presentation, `#497` phone battle smoothness (check frame rate on a real phone), mission results/grades with Continue, and linear Bloodward with chapter summaries: Gold Slice, Ashblock story and Bloodward playthroughs, touch controls, physical controller R3 rescue, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
+1. Native Android/iOS runtime qualification of `main` at `235465d` (Wave 3B.4), now landscape-locked, with the new movement, soundtrack, original-engine rig presentation, `#497` phone battle smoothness (check frame rate on a real phone), mission results/grades with Continue, and linear Bloodward with chapter summaries: Gold Slice, Ashblock story and Bloodward playthroughs, touch controls, physical controller R3 rescue, camera, loading, memory, and save persistence across a real app relaunch. The owner's MacBook check at 390x844 and 412x915 is also still pending.
 2. Release blockers still open: owner-approved final Kai/Jax/Kai-Jax GLBs (core-character gate exits 2), owner-approved audio (the 24 generated placeholder cues and the three synthesized music tracks are not owner-approved), signed Android/iOS artifacts.
 3. Any new feature work starts from fresh `origin/main` as a single PR (AGENTS.md rule 1).
 - Hero rigs (2026-12-22, owner-authorized): the five `*_master.glb` heroes (Kai, Jax, Kai-Jax, Boryn, Borax) were re-imported from the original Android Studio (P1-P) masters at full 1536x1536 texture resolution, compressed with webp + meshopt only (no resize, no simplification). Same rig, joints, 19 clips and 5 morph targets; 1.77-3.00 MB each, within the 3 MiB mobile budget. Ashblock Mission 1 asset hashes for Kai and Boryn re-bound. Core-character release approval is still pending.
-- Done since the last version: `#481`, `#486`, `#487`, `#489`, `#491`–`#495` and `#497` merged; smoother phone battles and mission/chapter results with Continue; original-engine rig presentation, linear Bloodward, old-code removal and canon-only roster screens; faster battle/adventure movement and full-length soundtrack; sharp adaptive rendering and landscape lock on phones; original soundtrack with boss music; M6-D gamepad devtest fixed and in CI; ffmpeg installed before audio gates in CI; Chapters 13–15 landed.
+- Done since the last version: `#481`, `#486`, `#487`, `#489`, `#491`–`#495` and `#497`–`#499` merged; fake mission-complete screen removed; smoother phone battles and mission/chapter results with Continue; original-engine rig presentation, linear Bloodward, old-code removal and canon-only roster screens; faster battle/adventure movement and full-length soundtrack; sharp adaptive rendering and landscape lock on phones; original soundtrack with boss music; M6-D gamepad devtest fixed and in CI; ffmpeg installed before audio gates in CI; Chapters 13–15 landed.
 
 
 
