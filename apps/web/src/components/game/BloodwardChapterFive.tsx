@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_FIVE_TITLE, HIGH_ROAD_SCENES, highRoadComplete } from "../../lib/bloodwardChapterFive";
@@ -48,7 +49,7 @@ export default function BloodwardChapterFive() {
               <p className="text-slate-200">The family cleared the opening. The boys have been carried north, but the pursuing collectors and their relationship with Boryn remain unresolved.</p>
               <p className="text-sm text-slate-300">Earlier memory: in their rooftop game, the brothers learned to go back for anyone who fell behind. Neither could win alone.</p>
               <p className="text-slate-200">Next: The Last Warning. Return to the story hub to continue.</p>
-              <button className="kj-vision-button p-4" onClick={()=>exit("story-hub")}>Finish chapter</button>
+              <BloodwardChapterSummary chapter={5} beats={run.actions.length} />
             </>:scene&&<>
               <h2 className="text-xl font-semibold text-amber-200">{scene.place}</h2>
               <p className="leading-relaxed text-slate-100">{scene.scene}</p>

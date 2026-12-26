@@ -222,7 +222,7 @@ const bloodwardReceipt = (page: import('@playwright/test').Page, chapter: string
 /** Plays an open chapter to the end using only Continue, checking no option list appears. */
 async function playBloodwardChapter(page: import('@playwright/test').Page) {
   const proceed = page.locator('[data-story-continue]');
-  const finish = page.getByRole('button', { name: 'Finish chapter' });
+  const finish = page.getByRole('button', { name: 'Story hub', exact: true });
   for (let beat = 0; beat < 120; beat++) {
     await expect(proceed.or(finish)).toBeVisible();
     await expect(page.locator(LEGACY_CHOICE_SELECTOR)).toHaveCount(0);
@@ -251,7 +251,7 @@ test('Bloodward Chapter 1 is linear, persists per profile and never clears legac
   expect(profiles[0].bloodwardChapterOneReceipt).toEqual(['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask']);
   expect(profiles[0].completedStoryMissionIds).toEqual([]);
   expect(profiles[1].bloodwardChapterOneReceipt).toBeNull();
-  await page.getByRole('button', { name: 'Finish chapter' }).click();
+  await page.getByRole('button', { name: 'Story hub', exact: true }).click();
   await expect(launch).toContainText('Cleared');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
@@ -279,7 +279,9 @@ test('Bloodward Chapters 1–15 clear through Continue only, save receipts and s
     expect(receipt, `Chapter ${chapter} receipt`).toBeTruthy();
     expect(await bloodwardReceipt(page, chapter, 1), `Chapter ${chapter} profile 2`).toBeNull();
     if (chapter === 'Two') expect(receipt.actions).toHaveLength(15);
-    await page.getByRole('button', { name: 'Finish chapter' }).click();
+    await expect(page.locator(`[data-chapter-summary="${index + 1}"]`)).toBeVisible();
+    if (index + 1 < BLOODWARD.length) await expect(page.locator(`[data-chapter-continue="${index + 2}"]`)).toBeVisible();
+    await page.getByRole('button', { name: 'Story hub', exact: true }).click();
     await expect(launch).toContainText('Cleared');
     if (chapter === 'Five' || chapter === 'Ten' || chapter === 'Fifteen') {
       await reloadThroughTitle(page);
@@ -289,4 +291,17 @@ test('Bloodward Chapters 1–15 clear through Continue only, save receipts and s
   }
   const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0]);
   expect(profile.completedStoryMissionIds).toEqual([]);
+});
+
+test('Bloodward chapter summary Continue starts the next chapter directly', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await reloadThroughTitle(page);
+  await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await page.getByTestId('bloodward-chapter-one-launch').click();
+  await playBloodwardChapter(page);
+  await expect(page.getByTestId('chapter-summary-beats')).toHaveText('5');
+  await page.locator('[data-chapter-continue="2"]').click();
+  await expect(page.getByTestId('bloodward-chapter-two')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().gameState)).toBe('bloodward-chapter-two');
 });

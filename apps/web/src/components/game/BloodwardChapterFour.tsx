@@ -1,3 +1,4 @@
+import BloodwardChapterSummary from "./BloodwardChapterSummary";
 import BloodwardContinue from "./BloodwardContinue";
 import { bloodwardNextStep } from "../../lib/bloodwardLinear";
 import { CHAPTER_FOUR_TITLE, RESCUE_SCENES, rescueComplete } from "../../lib/bloodwardChapterFour";
@@ -42,7 +43,7 @@ export default function BloodwardChapterFour() {
             </> : rescueComplete(run) ? <>
               <h2 className="text-2xl font-semibold" data-testid="bloodward-chapter-four-cleared">Chapter 4 cleared</h2>
               <p className="text-slate-200">Next: Take the High Road. Return to the Story Hub to begin Chapter 5.</p>
-              <button className="kj-vision-button p-4" onClick={()=>exit("story-hub")}>Finish chapter</button>
+              <BloodwardChapterSummary chapter={4} beats={run.actions.length} />
             </> : scene && <>
               <h2 className="text-xl font-semibold text-amber-200">{scene.place}</h2>
               <p className="leading-relaxed text-slate-100">{scene.scene}</p>

@@ -2,17 +2,21 @@ import AshblockStoryAdventure from "./cinematic/AshblockStoryAdventure";
 import { ASHBLOCK_STORY_ID } from "../../game/world/zones/AshblockHeights/AshblockStoryContext";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAdventure } from "../../lib/stores/useAdventure";
+import { useDuoCombat } from "../../lib/stores/useDuoCombat";
 import { useStoryOverlay, isTapOverlayPhase } from "../../lib/stores/useStoryOverlay";
 import { evaluateCampaignProgressionGating } from "../../lib/adventureEvaluator";
 import { MISSION6_ID } from "../../lib/mission6";
 import { normalizeWaveEnemies, getWaveDelaySeconds, advanceWaveDelayMs } from "../../lib/storyWaveRuntime";
 import { shouldMarkChaseTargetEscaped, findCivilianAttack, CIVILIAN_ATTACK_DAMAGE } from "../../lib/adventureTelemetry";
 import { getStoryMissionById, type StoryMission, type StoryDialogue } from "../../lib/story_missions";
+import { formatMissionTime, gradeMission, missionParSeconds, nextStoryMissionId, type MissionStats } from "../../lib/missionResults";
+import { useRunner } from "../../lib/stores/useRunner";
 
 interface StoryAdventureProps {
   missionId: string;
   characterId: string;
-  onComplete: (success: boolean) => void;
+  /** goNext: the player chose Continue to start the next campaign mission. */
+  onComplete: (success: boolean, goNext?: boolean) => void;
   onBack: () => void;
 }
 
@@ -259,16 +263,40 @@ function MissionBriefing({ mission, onStart, onBack }: { mission: StoryMission; 
   );
 }
 
-function ResultsScreen({ mission, success, onContinue, onRetry }: { mission: StoryMission; success: boolean; onContinue: () => void; onRetry: () => void }) {
+function ResultsScreen({ mission, success, stats, nextTitle, onContinue, onCampaign, onRetry }: {
+  mission: StoryMission; success: boolean; stats: MissionStats; nextTitle: string | null;
+  onContinue: () => void; onCampaign: () => void; onRetry: () => void;
+}) {
+  const { grade, score } = gradeMission(stats, missionParSeconds(mission));
+  const cells: Array<[string, string]> = [
+    ["Time", formatMissionTime(stats.timeSec)],
+    ["Enemies defeated", String(stats.enemiesDefeated)],
+    ["Health kept", `${Math.round(stats.healthKept * 100)}%`],
+    ["Best combo", `${stats.bestCombo} hits`],
+  ];
   return (
     <div className="fixed inset-0 z-50 flex overflow-y-auto p-4" style={{ background: "radial-gradient(ellipse at center, rgba(10,10,30,0.95), rgba(0,0,0,0.98))" }}>
-      <div className="m-auto max-w-md w-full text-center">
-        <h1 className={`text-4xl font-black mb-4 ${success ? "text-green-400" : "text-red-400"}`}>
+      <div className="m-auto max-w-md w-full text-center" data-testid="story-mission-results">
+        <h1 className={`text-4xl font-black mb-2 ${success ? "text-green-400" : "text-red-400"}`}>
           {success ? "Mission Complete" : "Mission Failed"}
         </h1>
-        <p className="text-slate-300 text-sm mb-6">
-          {success ? `You completed "${mission.title}" and earned your rewards.` : `You were defeated. Train harder and try again.`}
+        <p className="text-slate-300 text-sm mb-4">
+          {success ? `You completed "${mission.title}".` : `You were defeated. Train harder and try again.`}
         </p>
+        {success && (
+          <div className="mb-4" data-testid="story-mission-grade" data-grade={grade}>
+            <div className="text-6xl font-black italic text-amber-400 drop-shadow-[0_0_24px_rgba(251,191,36,0.5)]">RANK {grade}</div>
+            <div className="text-xs text-slate-400 mt-1">Score {score} / 100 · health 50% · pace 30% · combo 20%</div>
+          </div>
+        )}
+        <dl className="grid grid-cols-2 gap-2 mb-5 text-left" data-testid="story-mission-stats">
+          {cells.map(([label, value]) => (
+            <div key={label} className="rounded-lg bg-white/5 border border-white/10 p-3">
+              <dt className="text-[10px] uppercase tracking-widest text-slate-400">{label}</dt>
+              <dd className="text-lg font-bold text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
         {success && mission.rewards.loot.length > 0 && (
           <div data-testid="story-mission-loot-reward" className="mb-5 text-center text-sm text-cyan-200">
             Memory recovered: {mission.rewards.loot.join(", ")}
@@ -280,25 +308,27 @@ function ResultsScreen({ mission, success, onContinue, onRetry }: { mission: Sto
             <span className="px-3 py-1.5 rounded-lg bg-green-500/20 text-green-300 font-bold">+{mission.rewards.currency} Gold</span>
           </div>
         )}
-        <div className={`flex gap-3 ${success ? "flex-col" : "flex-col"}`}>
+        <div className="flex flex-col gap-3">
           {!success && (
-            <button
-              onClick={onRetry}
-              className="w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-yellow-600 to-amber-600 text-white"
-            >
+            <button onClick={onRetry} className="w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-yellow-600 to-amber-600 text-white">
               Retry Mission
             </button>
           )}
-          <button
-            onClick={onContinue}
-            className={`w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] ${
-              success
-                ? "bg-gradient-to-r from-green-600 to-cyan-600 text-white"
-                : "bg-gradient-to-r from-red-600 to-red-700 text-white"
-            }`}
-          >
-            {success ? "Continue" : "Return to Campaign"}
-          </button>
+          {success ? (
+            <>
+              <button onClick={onContinue} className="w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-green-600 to-cyan-600 text-white">
+                Continue
+                {nextTitle && <span className="block text-xs font-medium opacity-80">Next: {nextTitle}</span>}
+              </button>
+              <button onClick={onCampaign} className="w-full py-3 rounded-xl font-semibold border border-white/20 text-slate-200">
+                Campaign map
+              </button>
+            </>
+          ) : (
+            <button onClick={onCampaign} className="w-full py-4 rounded-xl font-bold text-lg bg-gradient-to-r from-red-600 to-red-700 text-white">
+              Return to Campaign
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -324,6 +354,20 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
   const checkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const waveDelayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const civilianAttackTimes = useRef(new Map<string, number>());
+  // Measured play for the results screen: active time (pauses excluded) and best combo.
+  const playStats = useRef({ activeMs: 0, lastTickMs: 0, bestCombo: 0 });
+  const completedStoryMissionIds = useRunner((s) => s.completedStoryMissionIds);
+  // Campaign hits are counted by the duo combat runtime (applyDuoAttackHits), not
+  // useAdventure.player.combo; track the best of both.
+  useEffect(() => {
+    const unsubDuo = useDuoCombat.subscribe((state) => {
+      if (state.comboCount > playStats.current.bestCombo) playStats.current.bestCombo = state.comboCount;
+    });
+    const unsubAdventure = useAdventure.subscribe((state) => {
+      if (state.player.combo > playStats.current.bestCombo) playStats.current.bestCombo = state.player.combo;
+    });
+    return () => { unsubDuo(); unsubAdventure(); };
+  }, []);
 
   const initAdventure = useAdventure((s) => s.initAdventure);
   const spawnEnemies = useAdventure((s) => s.spawnEnemies);
@@ -388,6 +432,7 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     waveDelayTimerRef.current = null;
     spawnedWaves.current.clear();
     civilianAttackTimes.current.clear();
+    playStats.current = { activeMs: 0, lastTickMs: performance.now(), bestCombo: 0 };
     console.log(`[StoryAdventure] Spawning wave 0 with ${mission.enemyWaves[0]?.count} enemies`);
 
     // Narrative-only missions (for example the epilogue) must resolve
@@ -409,6 +454,7 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     waveDelayTimerRef.current = null;
     spawnedWaves.current.clear();
     civilianAttackTimes.current.clear();
+    playStats.current = { activeMs: 0, lastTickMs: performance.now(), bestCombo: 0 };
     spawnWave(0);
     setPhase("playing");
   }, [retryMissionAction, spawnWave]);
@@ -419,6 +465,9 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     checkIntervalRef.current = setInterval(() => {
       const state = useAdventure.getState();
       const { enemies, player, isPaused } = state;
+      const tickNow = performance.now();
+      if (!isPaused && playStats.current.lastTickMs > 0) playStats.current.activeMs += tickNow - playStats.current.lastTickMs;
+      playStats.current.lastTickMs = tickNow;
       if (isPaused) return;
       if (shouldMarkChaseTargetEscaped(mission.id, state.objectives.milestones.stalkerIntercepted, player, enemies)) {
         state.markChaseTargetEscaped();
@@ -461,7 +510,12 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
             const nowMs = performance.now();
             const elapsedMs = nowMs - lastTickMs;
             lastTickMs = nowMs;
-            remainingMs = advanceWaveDelayMs(remainingMs, elapsedMs, useAdventure.getState().isPaused);
+            const transitionPaused = useAdventure.getState().isPaused;
+            remainingMs = advanceWaveDelayMs(remainingMs, elapsedMs, transitionPaused);
+            // Count unpaused transition time and keep the play clock current, so a
+            // pause during the transition is never added to mission time.
+            if (!transitionPaused) playStats.current.activeMs += elapsedMs;
+            playStats.current.lastTickMs = nowMs;
             if (remainingMs > 0) return;
             if (waveDelayTimerRef.current) clearInterval(waveDelayTimerRef.current);
             waveDelayTimerRef.current = null;
@@ -530,7 +584,21 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
         <ResultsScreen
           mission={mission}
           success={success}
-          onContinue={() => onComplete(success)}
+          stats={(() => {
+            const a = useAdventure.getState();
+            return {
+              timeSec: playStats.current.activeMs / 1000,
+              enemiesDefeated: a.enemiesDefeated,
+              healthKept: a.player.maxHealth > 0 ? Math.max(0, a.player.health) / a.player.maxHealth : 0,
+              bestCombo: playStats.current.bestCombo,
+            };
+          })()}
+          nextTitle={(() => {
+            const next = success ? nextStoryMissionId(mission.id, completedStoryMissionIds) : null;
+            return next ? getStoryMissionById(next)?.title ?? null : null;
+          })()}
+          onContinue={() => onComplete(success, true)}
+          onCampaign={() => onComplete(success, false)}
           onRetry={handleRetry}
         />
       )}

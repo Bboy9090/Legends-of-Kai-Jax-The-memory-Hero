@@ -67,6 +67,7 @@ import { useAdventure } from "./lib/stores/useAdventure";
 import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { getFighterById } from "./lib/characters";
+import { nextStoryMissionId } from "./lib/missionResults";
 import { getStoryMissionById } from "./lib/story_missions";
 import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
@@ -220,7 +221,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
         <StoryAdventure
           missionId={storyMissionId}
           characterId={charId}
-          onComplete={(success) => {
+          onComplete={(success, goNext) => {
             if (success) {
               useMissions.getState().startMission("story", storyMissionId);
               useMissions.getState().completeMission(true);
@@ -228,8 +229,16 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
                 getStoryMissionById(storyMissionId)?.title ?? storyMissionId
               );
             }
-            if (ashblockAssets) exitAshblockStory();
-            else useRunner.getState().setGameState("campaign-map");
+            if (ashblockAssets) { exitAshblockStory(); return; }
+            // Continue: launch the next unlocked campaign mission straight away.
+            const runner = useRunner.getState();
+            const next = success && goNext ? nextStoryMissionId(storyMissionId, runner.completedStoryMissionIds) : null;
+            if (next) {
+              useMissions.getState().startMission("story", next);
+              runner.setActiveStoryMission(next);
+              return;
+            }
+            runner.setGameState("campaign-map");
           }}
           onBack={() => ashblockAssets ? exitAshblockStory() : useRunner.getState().setGameState("campaign-map")}
         />
