@@ -692,6 +692,10 @@ function AdmittedBeastModel({
         next.play();
         activeActionRef.current = next;
       }
+      if (typeof window !== 'undefined') {
+        const probe = (window as any).__KAI_JAX_ANIMATION_PROBE__?.[beast.id];
+        if (probe) probe.effectiveTimeScale = next.getEffectiveTimeScale();
+      }
     } else if (activeActionRef.current) {
       // When the next state intentionally falls back to procedural animation,
       // release the prior authored clip. Otherwise a LoopRepeat kick can keep

@@ -37,22 +37,24 @@ export default function CampaignMap() {
 
   return (
     <div
-      className="kj-vision-shell kj-vision-city-vignette h-screen w-full overflow-auto p-6 text-white"
+      data-layout="campaign-map"
+      className="kj-vision-shell kj-vision-city-vignette h-[100dvh] w-full overflow-auto p-6 text-white"
       style={{
         backgroundColor: "#05070b",
         paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))"
       }}
     >
       <div className="max-w-3xl mx-auto">
+        <header className="kj-route-header">
         <button
           onClick={() => setGameState("menu")}
-          className="kj-vision-button mb-6 flex items-center gap-2 px-4 py-2.5"
+          className="kj-route-back kj-vision-button kj-touch-target mb-6 flex items-center gap-2 px-4 py-2.5"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Menu
         </button>
 
-        <div className="text-center mb-8">
+        <div className="kj-route-heading text-center mb-8">
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.32em] text-[#a88e65]">Story Mode</p>
           <h1 className="kj-vision-title mb-2 text-4xl font-black">
             Legends of Kai-Jax Campaign
@@ -62,7 +64,9 @@ export default function CampaignMap() {
           </p>
         </div>
 
-        <div className="mb-6 flex items-center gap-3">
+        </header>
+
+        <div className="kj-route-progress mb-6 flex items-center gap-3">
           <span className="text-slate-500 text-sm">Progress</span>
           <div className="flex-1 h-2 max-w-[240px] bg-slate-800 rounded-full overflow-hidden">
             <div
@@ -73,12 +77,13 @@ export default function CampaignMap() {
           <span className="text-cyan-300 font-bold tabular-nums text-sm">{completedInAct} / {missions.length}</span>
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="kj-route-acts flex gap-2 mb-6">
           {[1, 2, 3].map((a) => (
             <button
               key={a}
               onClick={() => { setAct(a); setSelectedMissionId(null); }}
-              className={`px-4 py-2 rounded-xl border-2 font-bold transition-all ${
+              aria-pressed={act === a}
+              className={`kj-touch-target px-4 py-2 rounded-xl border-2 font-bold transition-all ${
                 act === a
                   ? "kj-vision-button text-[#f0cf87] border-[#f0cf87]"
                   : "kj-vision-button text-[#9d927f]"
@@ -89,7 +94,7 @@ export default function CampaignMap() {
           ))}
         </div>
 
-        <div className="space-y-2 mb-8">
+        <div className="kj-route-list space-y-2 mb-8">
           {missions.map((m) => {
             const completed = isCompleted(m.id);
             const unlocked = validateMissionUnlockState(m.id, completedStoryMissionIds).isUnlocked;
@@ -102,14 +107,14 @@ export default function CampaignMap() {
                 data-mission-id={m.id}
                 onClick={() => unlocked ? setSelectedMissionId(isSelected ? null : m.id) : undefined}
                 disabled={!unlocked}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-4 ${
+                className={`kj-route-card w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-4 ${
                   isSelected
                     ? "kj-vision-panel border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.20)]"
                     : completed
                       ? "kj-vision-panel border-emerald-500/50"
                       : unlocked
                         ? "kj-vision-panel hover:border-[#c69b55]"
-                        : "kj-vision-panel text-slate-500 cursor-not-allowed opacity-50"
+                        : "kj-vision-panel kj-route-locked cursor-not-allowed"
                 }`}
               >
                 <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-slate-800 border border-slate-600">
@@ -124,6 +129,7 @@ export default function CampaignMap() {
                     {m.title}
                     {isBoss && <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/30 text-amber-300 uppercase">Boss</span>}
                     {completed && <span className="text-green-400">✓</span>}
+                    {!unlocked && <span className="kj-route-lock-label">Locked</span>}
                   </div>
                   <p className="text-xs text-slate-400 truncate">{m.storyBeat}</p>
                 </div>

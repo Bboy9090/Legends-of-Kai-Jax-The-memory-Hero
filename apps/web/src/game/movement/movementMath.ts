@@ -94,6 +94,30 @@ export function turnTowardYaw(current: number, target: number, rate: number, del
   return current + difference * Math.min(1, Math.max(0, rate * delta));
 }
 
+/** Convert mixed adventure input to unit direction plus a separate speed throttle.
+ * A radial deadzone preserves diagonals; analog-only gamepad travel is not
+ * promoted to digital full speed. Touch keeps its established response curve. */
+export function resolveAdventureMovementInput(
+  digital: PlanarPoint, gamepad: PlanarPoint, touch: PlanarPoint | null,
+  gamepadDeadzone = 0.18,
+): { x: number; z: number; throttle: number; hasInput: boolean } {
+  const finite = (n: number) => Number.isFinite(n) ? n : 0;
+  const dx = finite(digital.x), dz = finite(digital.z);
+  const px = finite(gamepad.x), pz = finite(gamepad.z);
+  const padRadius = Math.hypot(px, pz);
+  const padActive = padRadius > gamepadDeadzone;
+  const x = dx + (padActive ? px : 0) + finite(touch?.x ?? 0);
+  const z = dz + (padActive ? pz : 0) + finite(touch?.z ?? 0);
+  const length = Math.hypot(x, z);
+  if (length <= (touch ? 0.12 : 0.01)) return { x: 0, z: 0, throttle: 0, hasInput: false };
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  const throttle = touch
+    ? clamp((length - 0.12) / 0.68)
+    : (dx !== 0 || dz !== 0) ? 1
+    : clamp((length - gamepadDeadzone) / (1 - gamepadDeadzone));
+  return { x: x / length, z: z / length, throttle, hasInput: throttle > 0 };
+}
+
 export type PlanarControlBasis = { x: number; z: number };
 /** Hold a camera-relative planar basis through a continuous input gesture.
  * A camera following facing must not turn a held strafe into a circle.

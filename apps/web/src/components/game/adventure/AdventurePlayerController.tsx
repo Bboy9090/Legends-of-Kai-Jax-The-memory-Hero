@@ -12,7 +12,7 @@ import { DODGE, STAMINA_CONFIG, COMBO_CONFIG } from "../../../game/tuning/advent
 import { getAutoTarget } from "../../../game/combat/targeting";
 import * as THREE from "three";
 import { MOVEMENT_TUNING } from "../../../game/tuning/movementTuning";
-import { canSteerOutOfAttack, stepResponsiveVelocity, resolveBoundedPlanarStep, PLANTED_LOCOMOTION, turnTowardYaw, locomotionTargetYaw, resolvePlanarControlBasis, planarInputToWorld, type PlanarControlBasis } from "../../../game/movement/movementMath";
+import { canSteerOutOfAttack, stepResponsiveVelocity, resolveBoundedPlanarStep, PLANTED_LOCOMOTION, turnTowardYaw, locomotionTargetYaw, resolvePlanarControlBasis, planarInputToWorld, resolveAdventureMovementInput, type PlanarControlBasis } from "../../../game/movement/movementMath";
 import { MISSION6_ID, MISSION6_RESCUE_GAMEPAD_BUTTON, findRecoverableMemory, isGamepadRescueEdge } from "../../../lib/mission6";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { ELEMENTAL_FORCES } from "../../../game/combat/duoCombat";
@@ -147,8 +147,6 @@ export default function AdventurePlayerController() {
     };
     const rawPadX = pad?.axes?.[0] ?? 0;
     const rawPadY = pad?.axes?.[1] ?? 0;
-    const padX = Math.abs(rawPadX) >= GAMEPAD_DEADZONE ? rawPadX : 0;
-    const padY = Math.abs(rawPadY) >= GAMEPAD_DEADZONE ? rawPadY : 0;
 
     if (p.hitStopTimer > 0) {
       store.setHitStopTimer(Math.max(0, p.hitStopTimer - rawDelta));
@@ -244,14 +242,15 @@ export default function AdventurePlayerController() {
     if (keys["KeyS"] || keys["ArrowDown"] || padPressed(13)) inputZ += 1;
     if (keys["KeyA"] || keys["ArrowLeft"] || padPressed(14)) inputX -= 1;
     if (keys["KeyD"] || keys["ArrowRight"] || padPressed(15)) inputX += 1;
-    inputX += padX;
-    inputZ += padY;
-    if (touch.isJoystickActive) { inputX += touch.joystickX; inputZ += touch.joystickY; }
-
-    const inputLen = Math.sqrt(inputX * inputX + inputZ * inputZ);
-    const hasInput = inputLen > (touch.isJoystickActive ? 0.12 : 0.01);
-    const throttle = touch.isJoystickActive ? Math.min(1, Math.max(0,(inputLen-.12)/.68)) : 1;
-    if (hasInput) { inputX /= inputLen; inputZ /= inputLen; }
+    const input = resolveAdventureMovementInput(
+      { x: inputX, z: inputZ },
+      { x: rawPadX, z: rawPadY },
+      touch.isJoystickActive ? { x: touch.joystickX, z: touch.joystickY } : null,
+      GAMEPAD_DEADZONE,
+    );
+    const { hasInput, throttle } = input;
+    inputX = input.x;
+    inputZ = input.z;
 
     let worldX = 0;
     let worldZ = 0;

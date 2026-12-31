@@ -18,7 +18,7 @@ export default function CustomizationMenu() {
   return (
     <main className="kj-vision-shell kj-safe-screen fixed inset-0 z-50 overflow-y-auto bg-[#07080d] text-white" data-testid="fighters-roster">
       <div className="relative mx-auto flex min-h-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-10">
-        <button type="button" className="kj-vision-button self-start px-4 py-2" onClick={() => setGameState("menu")}>
+        <button type="button" className="kj-vision-button kj-touch-target self-start px-4 py-2" onClick={() => setGameState("menu")}>
           Back to menu
         </button>
         <header>

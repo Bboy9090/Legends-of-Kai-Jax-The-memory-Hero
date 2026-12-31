@@ -47,8 +47,10 @@ export type LocomotionClip = "idle" | "walk" | "run" | "sprint";
 const CLIP_REFERENCE_SPEED = { walk: 2.62, run: 6.85, sprint: 10.1 } as const;
 
 /**
- * Picks the locomotion clip and its playback rate exactly like the original state
- * machine, with speeds converted from world units into the rig's native units.
+ * Preserves the original clip selection thresholds and upper rate bound.
+ * At partial analog travel the walk cycle may need to play below the original
+ * 0.62 floor; that floor advances the feet faster than the moving root.
+ * Run/sprint retain their authored timing bounds until separately qualified.
  */
 export function selectP1PLocomotion(
   worldSpeed: number,
@@ -61,7 +63,7 @@ export function selectP1PLocomotion(
   else if (speed > 3.4) clip = "run";
   else if (speed > 0.28) clip = "walk";
   if (clip === "idle") return { clip, timeScale: 1 };
-  return { clip, timeScale: clamp(speed / CLIP_REFERENCE_SPEED[clip], 0.62, 1.38) };
+  return { clip, timeScale: clamp(speed / CLIP_REFERENCE_SPEED[clip], clip === "walk" ? 0 : 0.62, 1.38) };
 }
 
 const COMBAT_START = new Set(["attack_1", "attack_2", "attack_3", "heavy_strike", "parry", "dodge", "hit_reaction"]);
