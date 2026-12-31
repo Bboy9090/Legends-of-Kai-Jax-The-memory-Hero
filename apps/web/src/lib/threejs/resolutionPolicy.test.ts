@@ -36,3 +36,14 @@ describe("adaptivePixelRatio", () => {
     expect(adaptivePixelRatio(1, 0.75, 0)).toBe(0.75);
   });
 });
+
+// Fractional device DPR must never be exceeded when rounding to 0.05 steps.
+it("honors fractional device caps and floors after quantization", () => {
+  for (const [min,max] of [[0.75,1.28],[0.78,0.78],[0.76,1.29],[0.51,0.51]]) {
+    for (const factor of [0,0.01,0.5,0.99,1]) {
+      const ratio = adaptivePixelRatio(min,max,factor);
+      expect(ratio).toBeGreaterThanOrEqual(min);
+      expect(ratio).toBeLessThanOrEqual(max);
+    }
+  }
+});

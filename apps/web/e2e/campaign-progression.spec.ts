@@ -128,7 +128,15 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   // 19 typed lines and three encounters; CI's software renderer is several times slower than local.
   test.setTimeout(540_000);
   await enterHub(page, []);
-  await page.locator('[data-mission-id="ashblock_story_m1"]').click();
+  const play = page.getByTestId('ashblock-play');
+  await expect(play).toBeVisible();
+  await expect(play).toContainText('Play');
+  await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeHidden();
+  const baseline = await page.evaluate(() => {
+    const state = (window as any).runnerStore.getState();
+    return { score: state.totalScore, profile: state.activeProfileIndex, other: state.profiles[1] };
+  });
+  await play.click();
   const overlay = page.getByTestId('ashblock-beat-overlay');
   const line = page.getByTestId('beat-line-text');
   await expect(overlay).toBeVisible({ timeout: 60_000 });
@@ -158,6 +166,18 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
     const speaker = await page.getByTestId('beat-speaker').textContent();
     expect(speaker).not.toMatch(/^(Jax|Borax)$/i);
     if (/captain/i.test(speaker ?? '')) expect(encounter).toBe('d1-e3');
+    // Fail the actual primary save only at final dialogue completion. The
+    // in-memory first-clear settlement must not be mistaken for durable data.
+    if (expected === ASHBLOCK_ORIGINAL_LINES[ASHBLOCK_ORIGINAL_LINES.length - 1]) {
+      await page.evaluate(() => {
+        const original = Storage.prototype.setItem;
+        (window as any).__restoreAshblockPrimarySave = () => { Storage.prototype.setItem = original; };
+        Storage.prototype.setItem = function (key, value) {
+          if (key === 'kai-jax-save') throw new DOMException('fixture primary quota failure', 'QuotaExceededError');
+          return original.call(this, key, value);
+        };
+      });
+    }
     await overlay.click({ position: { x: 100, y: 150 } });
     if (step !== 'escalation') continue;
     await expect.poll(() => page.evaluate(() => (window as any).useAdventure.getState().enemies.filter((e: any) => !e.isDead).length), { timeout: 20_000 }).toBe(counts.length === 0 ? 2 : 3);
@@ -179,7 +199,28 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   expect(observed).toEqual(ASHBLOCK_ORIGINAL_LINES);
   expect(counts).toEqual([2,3,3]);
   await expect(page.getByText('Ashblock secured', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByTestId('ashblock-mission-save-warning')).toBeVisible();
+  const proceed = page.getByRole('button', { name: 'Continue', exact: true });
+  const returnToHub = page.getByRole('button', { name: 'Return to story hub', exact: true });
+  await expect(proceed).toBeDisabled();
+  await expect(returnToHub).toBeDisabled();
+  const failed = await page.evaluate(() => {
+    const state = (window as any).runnerStore.getState();
+    const saved = JSON.parse(localStorage.getItem('kai-jax-save')!).state;
+    return { score: state.totalScore, persistedIds: saved.profiles[state.activeProfileIndex].completedStoryMissionIds };
+  });
+  expect(failed.score).toBe(baseline.score + 155);
+  expect(failed.persistedIds).not.toContain('ashblock_story_m1');
+  await page.evaluate(() => {
+    (window as any).__restoreAshblockPrimarySave();
+    delete (window as any).__restoreAshblockPrimarySave;
+  });
+  await page.getByRole('button', { name: 'Retry save', exact: true }).click();
+  await expect(page.getByTestId('ashblock-mission-save-warning')).toHaveCount(0);
+  await expect(page.getByTestId('ashblock-mission-reward-status')).toContainText('155');
+  await expect(proceed).toBeEnabled();
+  await expect(returnToHub).toBeEnabled();
+  await proceed.click();
   await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().completedStoryMissionIds)).toContain('ashblock_story_m1');
   await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
 
@@ -190,7 +231,10 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
     return raw ? JSON.parse(raw).state : null;
   });
   expect(persisted).not.toBeNull();
+  expect(persisted.activeProfileIndex).toBe(baseline.profile);
   expect(persisted.profiles[persisted.activeProfileIndex].completedStoryMissionIds.filter((id: string) => id === 'ashblock_story_m1')).toHaveLength(1);
+  expect(persisted.profiles[persisted.activeProfileIndex].totalScore).toBe(baseline.score + 155);
+  expect(persisted.profiles[1]).toEqual(baseline.other);
   await reloadThroughTitle(page);
   await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().completedStoryMissionIds)).toContain('ashblock_story_m1');
   await page.getByRole('button', { name: /^STORY\b/i }).click();
@@ -216,6 +260,17 @@ const LEGACY_CHOICE_SELECTOR = [
   'data-oath-action', 'data-drill-action', 'data-loft-action', 'data-household-action', 'data-shelter-action', 'data-school-action',
   'data-training-action', 'data-hidden-arms-action',
 ].map(attr => `[${attr}]`).join(', ');
+async function openBloodwardArchive(page: import('@playwright/test').Page) {
+  const archive = page.getByTestId('bloodward-narrative-archive');
+  await expect(archive).toBeVisible();
+  if (await archive.getAttribute('open') === null) {
+    await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeHidden();
+    await page.getByTestId('bloodward-archive-toggle').click();
+  }
+  await expect(archive).toHaveAttribute('open', '');
+  await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeVisible();
+}
+
 const bloodwardReceipt = (page: import('@playwright/test').Page, chapter: string, profile = 0) =>
   page.evaluate(([c, i]) => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[i as number][`bloodwardChapter${c}Receipt`], [chapter, profile] as const);
 
@@ -238,6 +293,7 @@ test('Bloodward Chapter 1 is linear, persists per profile and never clears legac
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await openBloodwardArchive(page);
   const launch = page.getByTestId('bloodward-chapter-one-launch');
   await expect(page.getByTestId('bloodward-chapter-two-launch')).toBeDisabled();
   await launch.click();
@@ -252,9 +308,11 @@ test('Bloodward Chapter 1 is linear, persists per profile and never clears legac
   expect(profiles[0].completedStoryMissionIds).toEqual([]);
   expect(profiles[1].bloodwardChapterOneReceipt).toBeNull();
   await page.getByRole('button', { name: 'Story hub', exact: true }).click();
+  await openBloodwardArchive(page);
   await expect(launch).toContainText('Cleared');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await openBloodwardArchive(page);
   await expect(launch).toContainText('Cleared');
   await expect(page.getByTestId('bloodward-chapter-two-launch')).toBeEnabled();
 });
@@ -264,6 +322,7 @@ test('Bloodward Chapters 1–15 clear through Continue only, save receipts and s
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await openBloodwardArchive(page);
   const launchOf = (chapter: string) => page.getByTestId(`bloodward-chapter-${chapter.toLowerCase()}-launch`);
   await expect(launchOf('Fifteen')).toBeDisabled();
   await expect(launchOf('Fifteen')).toContainText('Complete Chapter 14 first');
@@ -282,10 +341,12 @@ test('Bloodward Chapters 1–15 clear through Continue only, save receipts and s
     await expect(page.locator(`[data-chapter-summary="${index + 1}"]`)).toBeVisible();
     if (index + 1 < BLOODWARD.length) await expect(page.locator(`[data-chapter-continue="${index + 2}"]`)).toBeVisible();
     await page.getByRole('button', { name: 'Story hub', exact: true }).click();
+    await openBloodwardArchive(page);
     await expect(launch).toContainText('Cleared');
     if (chapter === 'Five' || chapter === 'Ten' || chapter === 'Fifteen') {
       await reloadThroughTitle(page);
       await page.getByRole('button', { name: /^STORY\b/i }).click();
+      await openBloodwardArchive(page);
       for (const done of BLOODWARD.slice(0, index + 1)) await expect(launchOf(done)).toContainText('Cleared');
     }
   }
@@ -298,6 +359,7 @@ test('Bloodward chapter summary Continue starts the next chapter directly', asyn
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
+  await openBloodwardArchive(page);
   await page.getByTestId('bloodward-chapter-one-launch').click();
   await playBloodwardChapter(page);
   await expect(page.getByTestId('chapter-summary-beats')).toHaveText('5');

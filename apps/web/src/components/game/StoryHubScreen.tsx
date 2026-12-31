@@ -142,6 +142,15 @@ export default function StoryHubScreen() {
             <h2 className="mt-2 text-2xl uppercase tracking-[0.12em] text-[#efcf91]">{selectedDistrict.name}</h2>
           </div>
 
+          <div className="mb-4">
+            <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
+              data-testid="ashblock-play"
+              className="kj-vision-button min-h-11 w-full px-3 py-3 text-left text-sm font-semibold"
+              onClick={() => { setActiveStoryMission(ASHBLOCK_STORY_MISSION.id); setGameState("story-mode"); }}>
+              {completed.has(ASHBLOCK_STORY_MISSION.id) ? "Replay" : "Play"} {ASHBLOCK_STORY_MISSION.title}
+            </button>
+            <p className="mt-2 text-xs text-[#a48c65]">3D combat preview · Kai · three encounters. Full Book I campaign is not yet available.</p>
+          </div>
           <div className="space-y-4">
             <div>
               <div className="text-[10px] uppercase tracking-[0.25em] text-[#8d806d]">Main Quest</div>
@@ -166,7 +175,7 @@ export default function StoryHubScreen() {
           </div>
 
           <button onClick={() => handleEnterMission(nextMission.id)} className="kj-vision-button mt-auto px-4 py-3 text-xs">
-            View Quest Details
+            View Legacy Quest Details
           </button>
         </aside>
 
@@ -257,89 +266,6 @@ export default function StoryHubScreen() {
           </div>
 
           <div className="kj-vision-panel max-h-72 overflow-y-auto p-4" data-testid="campaign-mission-list">
-            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Book I</div>
-            <button type="button" data-testid="bloodward-chapter-one-launch"
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
-              onClick={startBloodwardChapterOne}>
-              Chapter 1: {CHAPTER_ONE_TITLE}{chapterOneCleared ? " · Cleared — Replay" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-two-launch" disabled={!chapterOneCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterTwo}>
-              Chapter 2: {CHAPTER_TWO_TITLE}{chapterTwoCleared ? " · Cleared — Replay" : !chapterOneCleared ? " · Complete Chapter 1 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-three-launch" disabled={!chapterTwoCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterThree}>
-              Chapter 3: {CHAPTER_THREE_TITLE}{chapterThreeCleared ? " · Cleared — Replay" : !chapterTwoCleared ? " · Complete Chapter 2 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-four-launch" disabled={!chapterThreeCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterFour}>
-              Chapter 4: {CHAPTER_FOUR_TITLE}{chapterFourCleared ? " · Cleared — Replay" : !chapterThreeCleared ? " · Complete Chapter 3 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-five-launch" disabled={!chapterFourCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterFive}>
-              Chapter 5: {CHAPTER_FIVE_TITLE}{chapterFiveCleared ? " · Cleared — Replay" : !chapterFourCleared ? " · Complete Chapter 4 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-six-launch" disabled={!chapterFiveCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterSix}>
-              Chapter 6: {CHAPTER_SIX_TITLE}{chapterSixCleared ? " · Cleared — Replay" : !chapterFiveCleared ? " · Complete Chapter 5 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-seven-launch" disabled={!chapterSixCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterSeven}>
-              Chapter 7: {CHAPTER_SEVEN_TITLE}{chapterSevenCleared ? " · Cleared — Replay" : !chapterSixCleared ? " · Complete Chapter 6 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-eight-launch" disabled={!chapterSevenCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterEight}>
-              Chapter 8: {CHAPTER_EIGHT_TITLE}{chapterEightCleared ? " · Cleared — Replay" : !chapterSevenCleared ? " · Complete Chapter 7 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-nine-launch" disabled={!chapterEightCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterNine}>
-              Chapter 9: {CHAPTER_NINE_TITLE}{chapterNineCleared ? " · Cleared — Replay" : !chapterEightCleared ? " · Complete Chapter 8 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-ten-launch" disabled={!chapterNineCleared}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterTen}>
-              Chapter 10: {CHAPTER_TEN_TITLE}{chapterTenCleared ? " · Cleared — Replay" : !chapterNineCleared ? " · Complete Chapter 9 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-eleven-launch" disabled={!chapterElevenUnlocked}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterEleven}>
-              Chapter 11: {CHAPTER_ELEVEN_TITLE}{chapterElevenCleared ? " · Cleared — Replay" : !chapterElevenUnlocked ? " · Complete Chapter 10 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-twelve-launch" disabled={!chapterTwelveUnlocked}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterTwelve}>
-              Chapter 12: {CHAPTER_TWELVE_TITLE}{chapterTwelveCleared ? " · Cleared — Replay" : !chapterTwelveUnlocked ? " · Complete Chapter 11 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-thirteen-launch" disabled={!chapterThirteenUnlocked}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterThirteen}>
-              Chapter 13: {CHAPTER_THIRTEEN_TITLE}{chapterThirteenCleared ? " · Cleared — Replay" : !chapterThirteenUnlocked ? " · Complete Chapter 12 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-fourteen-launch" disabled={!chapterFourteenUnlocked}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterFourteen}>
-              Chapter 14: {CHAPTER_FOURTEEN_TITLE}{chapterFourteenCleared ? " · Cleared — Replay" : !chapterFourteenUnlocked ? " · Complete Chapter 13 first" : ""}
-            </button>
-            <button type="button" data-testid="bloodward-chapter-fifteen-launch" disabled={!chapterFifteenUnlocked}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
-              onClick={startBloodwardChapterFifteen}>
-              Chapter 15: {CHAPTER_FIFTEEN_TITLE}{chapterFifteenCleared ? " · Cleared — Replay" : !chapterFifteenUnlocked ? " · Complete Chapter 14 first" : ""}
-            </button>
-            <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Bloodward · Preview</div>
-            <button type="button" data-mission-id={ASHBLOCK_STORY_MISSION.id}
-              className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
-              onClick={() => { setActiveStoryMission(ASHBLOCK_STORY_MISSION.id); setGameState("story-mode"); }}>
-              {ASHBLOCK_STORY_MISSION.title}{completed.has(ASHBLOCK_STORY_MISSION.id) ? " · Cleared" : ""}
-            </button>
-            <p className="mb-3 text-xs text-[#a48c65]">Full Book I campaign is not yet available.</p>
             <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Legacy Campaign Missions</div>
             {ALL_STORY_MISSIONS.map((mission) => {
               const access = validateMissionUnlockState(mission.id, completedStoryMissionIds);
@@ -353,6 +279,85 @@ export default function StoryHubScreen() {
                 </button>
               );
             })}
+            <details className="mt-4 border-t border-[#735a35]/50 pt-3" data-testid="bloodward-narrative-archive">
+              <summary className="min-h-11 cursor-pointer rounded p-2 text-xs font-semibold text-amber-200" data-testid="bloodward-archive-toggle">Bloodward · optional Book I narrative archive</summary>
+              <p className="mb-3 text-xs text-[#a48c65]">Read the archived story chapters separately from the playable combat missions.</p>
+              <button type="button" data-testid="bloodward-chapter-one-launch"
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200"
+                onClick={startBloodwardChapterOne}>
+                Chapter 1: {CHAPTER_ONE_TITLE}{chapterOneCleared ? " · Cleared — Replay" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-two-launch" disabled={!chapterOneCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterTwo}>
+                Chapter 2: {CHAPTER_TWO_TITLE}{chapterTwoCleared ? " · Cleared — Replay" : !chapterOneCleared ? " · Complete Chapter 1 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-three-launch" disabled={!chapterTwoCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterThree}>
+                Chapter 3: {CHAPTER_THREE_TITLE}{chapterThreeCleared ? " · Cleared — Replay" : !chapterTwoCleared ? " · Complete Chapter 2 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-four-launch" disabled={!chapterThreeCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterFour}>
+                Chapter 4: {CHAPTER_FOUR_TITLE}{chapterFourCleared ? " · Cleared — Replay" : !chapterThreeCleared ? " · Complete Chapter 3 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-five-launch" disabled={!chapterFourCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterFive}>
+                Chapter 5: {CHAPTER_FIVE_TITLE}{chapterFiveCleared ? " · Cleared — Replay" : !chapterFourCleared ? " · Complete Chapter 4 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-six-launch" disabled={!chapterFiveCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterSix}>
+                Chapter 6: {CHAPTER_SIX_TITLE}{chapterSixCleared ? " · Cleared — Replay" : !chapterFiveCleared ? " · Complete Chapter 5 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-seven-launch" disabled={!chapterSixCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterSeven}>
+                Chapter 7: {CHAPTER_SEVEN_TITLE}{chapterSevenCleared ? " · Cleared — Replay" : !chapterSixCleared ? " · Complete Chapter 6 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-eight-launch" disabled={!chapterSevenCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterEight}>
+                Chapter 8: {CHAPTER_EIGHT_TITLE}{chapterEightCleared ? " · Cleared — Replay" : !chapterSevenCleared ? " · Complete Chapter 7 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-nine-launch" disabled={!chapterEightCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterNine}>
+                Chapter 9: {CHAPTER_NINE_TITLE}{chapterNineCleared ? " · Cleared — Replay" : !chapterEightCleared ? " · Complete Chapter 8 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-ten-launch" disabled={!chapterNineCleared}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterTen}>
+                Chapter 10: {CHAPTER_TEN_TITLE}{chapterTenCleared ? " · Cleared — Replay" : !chapterNineCleared ? " · Complete Chapter 9 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-eleven-launch" disabled={!chapterElevenUnlocked}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterEleven}>
+                Chapter 11: {CHAPTER_ELEVEN_TITLE}{chapterElevenCleared ? " · Cleared — Replay" : !chapterElevenUnlocked ? " · Complete Chapter 10 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-twelve-launch" disabled={!chapterTwelveUnlocked}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterTwelve}>
+                Chapter 12: {CHAPTER_TWELVE_TITLE}{chapterTwelveCleared ? " · Cleared — Replay" : !chapterTwelveUnlocked ? " · Complete Chapter 11 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-thirteen-launch" disabled={!chapterThirteenUnlocked}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterThirteen}>
+                Chapter 13: {CHAPTER_THIRTEEN_TITLE}{chapterThirteenCleared ? " · Cleared — Replay" : !chapterThirteenUnlocked ? " · Complete Chapter 12 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-fourteen-launch" disabled={!chapterFourteenUnlocked}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterFourteen}>
+                Chapter 14: {CHAPTER_FOURTEEN_TITLE}{chapterFourteenCleared ? " · Cleared — Replay" : !chapterFourteenUnlocked ? " · Complete Chapter 13 first" : ""}
+              </button>
+              <button type="button" data-testid="bloodward-chapter-fifteen-launch" disabled={!chapterFifteenUnlocked}
+                className="mb-2 w-full border border-amber-500/60 bg-black/40 p-2 text-left text-xs text-amber-200 disabled:opacity-40"
+                onClick={startBloodwardChapterFifteen}>
+                Chapter 15: {CHAPTER_FIFTEEN_TITLE}{chapterFifteenCleared ? " · Cleared — Replay" : !chapterFifteenUnlocked ? " · Complete Chapter 14 first" : ""}
+              </button>
+            </details>
           </div>
           <div className="kj-vision-panel flex-1 p-4">
             <div className="text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">Map Legend</div>

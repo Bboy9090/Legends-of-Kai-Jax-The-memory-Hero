@@ -427,3 +427,23 @@
 .kj-profile-dialog button:focus-visible {
   outline: 2px solid #ffdc91; outline-offset: 2px;
 }
+
+/* Bloodward chapters: readable first beat and accessible return control on
+   short landscape screens without suppressing prose, objectives or scrolling. */
+@media (max-height: 500px) and (orientation: landscape) {
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] > div.relative {
+    max-width: 960px; justify-content: flex-start; gap: .5rem;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] > div.relative > button {
+    min-height: 44px; min-width: 44px; padding-block: .35rem;
+  }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] header h1.kj-vision-title {
+    font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.12;
+    letter-spacing: .065em; margin-top: .2rem;
+  }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] header > p:last-child { margin-top: .2rem; }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] .kj-vision-panel { padding: .75rem 1rem; }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] .kj-vision-panel > * + * { margin-top: .55rem; }
+  main.kj-vision-shell[data-testid^="bloodward-chapter-"] [data-story-continue] { min-height: 44px; padding-block: .5rem; }
+}

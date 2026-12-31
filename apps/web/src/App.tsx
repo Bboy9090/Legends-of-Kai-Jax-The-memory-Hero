@@ -68,7 +68,6 @@ import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { getFighterById } from "./lib/characters";
 import { nextStoryMissionId } from "./lib/missionResults";
-import { getStoryMissionById } from "./lib/story_missions";
 import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
@@ -139,52 +138,16 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
   const QUALITY = useMemo(() => getQualitySettings(), []);
   const charId = ashblockAssets ? ASHBLOCK_STORY_HERO : selectedCharacter || "kai-jax";
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
-  const containerRef = useRef<HTMLDivElement>(null);
   const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
   const storyOverlayOpen = useStoryOverlay(s => s.open);
 
-  useEffect(() => {
-    if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
-
-    const forceCanvasResize = () => {
-      const canvas = document.querySelector('canvas');
-      if (!canvas) return;
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-
-      if (canvas.width !== w || canvas.height !== h) {
-        if (import.meta.env.DEV) console.log(`[StoryModeScene] Canvas: ${canvas.width}x${canvas.height} → ${w}x${h}`);
-        canvas.width = w;
-        canvas.height = h;
-        canvas.style.position = 'fixed';
-        canvas.style.top = '0';
-        canvas.style.left = '0';
-        canvas.style.width = `${w}px`;
-        canvas.style.height = `${h}px`;
-        canvas.style.zIndex = '1';
-
-        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-        if (gl) {
-          gl.viewport(0, 0, w, h);
-        }
-      }
-    };
-
-    forceCanvasResize();
-    const interval = setInterval(forceCanvasResize, 50);
-    window.addEventListener('resize', forceCanvasResize);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('resize', forceCanvasResize);
-    };
-  }, []);
+  // Let R3F own canvas sizing and AdaptiveResolution own render DPR. Writing
+  // CSS dimensions into the drawing buffer bypasses both and can clear it
+  // repeatedly during mobile resizing or adaptive quality changes.
 
   return (
     <>
       <div
-        ref={containerRef}
         className="relative w-full h-screen"
         style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10, overflow: 'hidden' }}
       >
@@ -203,13 +166,11 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
             powerPreference: "high-performance",
           }}
           onCreated={({ gl }) => {
-            gl.setPixelRatio(QUALITY.pixelRatio);
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.toneMapping = QUALITY.toneMapping;
             gl.toneMappingExposure = QUALITY.isMobile ? 1.0 : 0.85;
             gl.shadowMap.enabled = QUALITY.shadowMap.enabled;
             gl.shadowMap.type = QUALITY.shadowMap.type as THREE.ShadowMapType;
-            gl.setSize(window.innerWidth, window.innerHeight, false);
           }}
         >
           <AdaptiveResolution max={QUALITY.pixelRatio} min={QUALITY.minPixelRatio} />
@@ -222,15 +183,8 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
           missionId={storyMissionId}
           characterId={charId}
           onComplete={(success, goNext) => {
-            // The legacy story settles on actual results entry, before
-            // navigation/reload. Ashblock retains its independent handler.
-            if (success && ashblockAssets) {
-              useMissions.getState().startMission("story", storyMissionId);
-              useMissions.getState().completeMission(true);
-              useRunner.getState().setLastPlayedTitle(
-                getStoryMissionById(storyMissionId)?.title ?? storyMissionId
-              );
-            }
+            // Both story result paths settle before navigation. The Ashblock
+            // results screen also owns the primary-save readback and retry.
             if (ashblockAssets) { exitAshblockStory(); return; }
             // Continue: launch the next unlocked campaign mission straight away.
             const runner = useRunner.getState();
