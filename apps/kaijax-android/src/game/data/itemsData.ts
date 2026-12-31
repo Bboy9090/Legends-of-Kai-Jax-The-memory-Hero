@@ -48,14 +48,14 @@ export const EQUIPMENT_CATALOG: EquipmentItem[] = [
   },
   {
     id: 'rel-bovar-charm',
-    name: 'Bovar\'s Iron Pendant',
+    name: 'Iron Pendant',
     slot: 'relic',
     rarity: 'Common',
     heroRestriction: 'any',
     attackBonus: 4,
     defenseBonus: 5,
     energyBonus: 8,
-    description: 'A scarred medallion gifted by Bovar so neither brother forgets where they came from.',
+    description: 'A scarred medallion carried to remember where the brothers came from.',
   },
 
   // Craftable / Reward Upgrades [GAMEPLAY ADAPTATION]

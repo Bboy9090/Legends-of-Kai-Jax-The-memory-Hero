@@ -87,6 +87,8 @@ import {
 import { COSMETIC_PRESETS } from '../data/itemsData.ts';
 import {
   FINAL_CAMPAIGN_VICTORY_DIALOGUE,
+  FUSION_AWAKENING_DIALOGUE,
+  MISSION_1_VICTORY_DIALOGUE,
   MISSION_1_STEPS,
   MISSION_6_STEPS,
   MISSION_7_STEPS,
@@ -137,9 +139,13 @@ const serializedCanon = JSON.stringify({
   CANON_AUDIT_NOTES,
   HERO_ABILITIES,
   MISSION_1_STEPS,
+  MISSION_1_VICTORY_DIALOGUE,
+  FUSION_AWAKENING_DIALOGUE,
 });
 assert.equal(/\bVoid\b/.test(serializedCanon), false, 'Canon modules must use Erasure, not off-canon Void');
 assert.equal(/\b(Kaison|Silver|Volter)\b/i.test(serializedCanon), false, 'Reject unapproved PR #374 hero names');
+assert.equal(/\bBovarr?\b/i.test(serializedCanon), false, 'Retired developmental name is not a canonical character or active speaker');
+assert.deepEqual(FAMILY_AND_MENTORS.map((f) => f.name), ['Boryn', 'Borax', 'Vharok']);
 assert.ok(
   CANON_AUDIT_NOTES.some((n) => /strictly three primary physical tails/i.test(n.detail)),
   'Canon bible must enforce Kai-Jax strictly three primary physical tails'
@@ -562,7 +568,8 @@ for (const doc of Object.values(OFFLINE_LEGAL_DOCS)) {
 import('../data/characterAssetRegistry.ts').then(
   async ({ CHARACTER_ASSET_REGISTRY, resolveCharacterGlbUrl }) => {
   const entries = Object.values(CHARACTER_ASSET_REGISTRY);
-  assert.equal(entries.length, 6, 'Must define Kai, Jax, Kai-Jax, Boryn, Borax, and Bovar');
+  assert.equal(entries.length, 6, 'Five review fighter entries plus one retired compatibility key');
+  assert.deepEqual(entries.filter((entry) => entry.id !== 'bovar').map((entry) => entry.id).sort(), ['borax', 'boryn', 'jax', 'kai', 'kaijax']);
 
   const approvedIds = ['kai', 'jax', 'kaijax', 'boryn', 'borax'] as const;
   for (const id of approvedIds) {
@@ -578,6 +585,8 @@ import('../data/characterAssetRegistry.ts').then(
   assert.equal(resolveCharacterGlbUrl('bovar', 'high'), null);
   assert.equal(resolveCharacterGlbUrl('bovar', 'low'), null);
   assert.equal(CHARACTER_ASSET_REGISTRY.kaijax.physicalTailCount, 3);
+  assert.deepEqual(CHARACTER_ASSET_REGISTRY.kaijax.tailIdentities, ['Bloodward', 'Storm Current', 'Memory Weave']);
+  assert.match(CHARACTER_ASSET_REGISTRY.bovar.notes, /Retired mixed Boryn\/Borax/);
 
   // 17. P1-E Responsive Mobile HUD Settings & GLB UV / Skeleton Binary Invariants Suite
   const { DEFAULT_SETTINGS, loadSettings, saveSettings } = await import('../save/SaveManager.ts');

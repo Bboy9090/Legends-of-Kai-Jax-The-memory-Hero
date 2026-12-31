@@ -61,7 +61,10 @@ export interface CharacterAssetManifestEntry {
   spiderLimbCount: number;
   maneSpikeCount: number;
   physicalTailCount: number;
+  /** Canonical displayed tail names; no individual divine assignment implied. */
   tailIdentities?: readonly string[];
+  /** Historical implementation wording, reference only; not a binding table. */
+  legacyTailIdentities?: readonly string[];
   requiredClips: readonly CharacterAnimClipName[];
   requiredMorphs: readonly FacialMorphName[];
   notes: string;
@@ -75,8 +78,8 @@ export interface CharacterAssetManifestEntry {
  *   - `p1g_mastered` (Preserved P1-G v3.0 Mastered checkpoint)
  *   - `meshy_custom` (External Meshy / Blender imported + auto-rigged GLBs)
  *   - `procedural_fallback` (In-engine CharacterBuilder rig)
- * Characters without an approved character sheet (Bovar) remain strictly gated as
- * `awaiting_visual_approval` rather than inventing an unapproved design.
+ * The retired Bovar identifier is retained only for legacy compatibility.
+ * It remains non-loadable; it is not a character awaiting a new visual master.
  */
 export const CHARACTER_ASSET_REGISTRY: Record<RosterCharacterId, CharacterAssetManifestEntry> = {
   kai: {
@@ -158,7 +161,8 @@ export const CHARACTER_ASSET_REGISTRY: Record<RosterCharacterId, CharacterAssetM
     spiderLimbCount: 4,
     maneSpikeCount: 7,
     physicalTailCount: 3,
-    tailIdentities: ['Ember Memory (Pyraxis)', 'Storm Current (Kar-Voth)', 'Memory Weave (Myrr\'Kai)'],
+    tailIdentities: ['Bloodward', 'Storm Current', 'Memory Weave'],
+    legacyTailIdentities: ['Ember Memory (Pyraxis)', 'Storm Current (Kar-Voth)', 'Memory Weave (Myrr\'Kai)'],
     requiredClips: REQUIRED_HERO_ANIMATION_CLIPS,
     requiredMorphs: REQUIRED_FACIAL_MORPHS,
     notes:
@@ -224,10 +228,10 @@ export const CHARACTER_ASSET_REGISTRY: Record<RosterCharacterId, CharacterAssetM
   },
   bovar: {
     id: 'bovar',
-    displayName: 'Bovar — Adoptive Father',
+    displayName: 'Retired development identifier (Bovar)',
     role: 'family-anchor',
     visualAuthorityStatus: 'awaiting_visual_approval',
-    authorityReferences: ['Awaiting Official Bovar Character Sheet'],
+    authorityReferences: ['Retired owner-confirmed development identifier; no separate character'],
     masterGlbUrl: null,
     lod1GlbUrl: null,
     p1iMasterGlbUrl: null,
@@ -246,7 +250,7 @@ export const CHARACTER_ASSET_REGISTRY: Record<RosterCharacterId, CharacterAssetM
     requiredClips: REQUIRED_HERO_ANIMATION_CLIPS,
     requiredMorphs: REQUIRED_FACIAL_MORPHS,
     notes:
-      'Gated per Visual Authority Rule: Fathers/Mentors sheet depicts Boryn, Borax, and Vharok. Bovar GLB remains withheld until official Bovar reference art is approved.',
+      'Retired mixed Boryn/Borax development name. Do not create a model or resolve this identifier globally; reconcile historical references in context.',
   },
 };
 
