@@ -106,6 +106,7 @@ export default function AdventureCharacter({
 
       <Suspense fallback={null}>
         <OptimizedBeastModel
+          presentationAxis="adventure-z"
           key={resolvedFighterId}
           beast={beast}
           verifiedModelUrl={resolvedFighterId === "kai" ? verifiedModelUrl : undefined}

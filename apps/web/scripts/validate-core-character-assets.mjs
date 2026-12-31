@@ -9,7 +9,7 @@ const ids = ["kai", "jax", "kai-jax"];
 const approvedState = "approved-current";
 const pendingState = "blocked-pending-approved-assets";
 
-function registryPath(registry, id) {
+export function registryPath(registry, id) {
   // The registry uses literal path-first records. Fail closed if that contract
   // changes: a release receipt must name the actual runtime path, not a decoy.
   const key = id === "kai-jax" ? '["\']kai-jax["\']' : `(?:${id}|["']${id}["'])`;
@@ -22,7 +22,7 @@ function registryPath(registry, id) {
   return matches[0][2];
 }
 
-function readRegularAsset(appRoot, path) {
+export function readRegularAsset(appRoot, path) {
   // Only the canonical literal paths above can reach this helper. Refuse
   // symlinks at every component, including public and the models directory.
   const parts = ["public", ...path.slice(1).split("/")];
@@ -37,7 +37,7 @@ function readRegularAsset(appRoot, path) {
   return readFileSync(file);
 }
 
-function inspectRiggedGlb(bytes) {
+export function inspectRiggedGlb(bytes) {
   if (bytes.length < 20 || bytes.toString("ascii", 0, 4) !== "glTF" ||
       bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
     throw new Error("invalid GLB header or length");

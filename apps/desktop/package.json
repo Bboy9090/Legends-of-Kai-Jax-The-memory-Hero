@@ -81,15 +81,15 @@
     "cors": "^2.8.6",
     "electron-updater": "^6.8.11",
     "express": "^5.3.0",
-    "ws": "^8.23.4"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
+    "@types/node": "^20.19.30",
     "@types/ws": "^8.18.2",
-    "electron": "45.8.2",
+    "electron": "42.11.18",
     "electron-builder": "^26.18.1",
-    "typescript": "^7.1.2"
+    "typescript": "^5.6.3"
   }
 }

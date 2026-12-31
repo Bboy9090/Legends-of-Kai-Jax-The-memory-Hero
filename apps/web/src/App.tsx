@@ -31,6 +31,7 @@ import AdventureHUD from "./components/game/adventure/AdventureHUD";
 import AdventureTouchControls from "./components/game/adventure/AdventureTouchControls";
 import StoryAdventure from "./components/game/StoryAdventure";
 import SettingsMenu from "./components/game/SettingsMenu";
+import { useAccessibility } from "./lib/stores/useAccessibility";
 import TitleScreen from "./components/game/TitleScreen";
 import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
@@ -249,6 +250,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
 
 function App() {
   const { phase } = useGame();
+  const reduceMotion = useAccessibility((s) => s.reduceMotion);
   const [qualityRevision, setQualityRevision] = useState(0);
   const QUALITY = useMemo(() => getQualitySettings(), [qualityRevision]);
   const gameState = useRunner(s => s.gameState);
@@ -386,7 +388,7 @@ function App() {
   // Calculate screen shake transform - stable random offsets per shake intensity change
   const shakeOffsetRef = useRef({ x: 0, y: 0 });
   const shakeTransform = useMemo(() => {
-    if (screenShake > 0) {
+    if (!reduceMotion && screenShake > 0) {
       shakeOffsetRef.current = {
         x: (Math.random() - 0.5) * screenShake * 5,
         y: (Math.random() - 0.5) * screenShake * 5,
@@ -394,10 +396,10 @@ function App() {
       return `translate(${shakeOffsetRef.current.x}px, ${shakeOffsetRef.current.y}px)`;
     }
     return 'none';
-  }, [screenShake]);
+  }, [screenShake, reduceMotion]);
 
   return (
-    <div 
+    <div data-reduce-motion={reduceMotion ? "true" : "false"}
       style={{ 
         width: '100vw', 
         height: '100dvh',

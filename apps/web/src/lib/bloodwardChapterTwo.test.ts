@@ -60,10 +60,10 @@ describe("courtyard encounter", () => {
     expect(won.enemies.map(e => e.health)).toEqual([0, 0, 0, 0, 0]);
     expect([won.kai, won.jax, won.synchronized]).toEqual([63, 50, 6]);
     expect(readChapterTwoReceipt({ ruleset: 1, actions: won.actions })).toBeNull();
-    const complete = advanceCourtyard(won, route.at(-1));
+    const complete = advanceCourtyard(won, route[route.length - 1]);
     expect(complete.phase).toBe("complete");
     expect(readChapterTwoReceipt({ ruleset: 1, actions: route })).toEqual({ ruleset: 1, actions: route });
-    expect(advanceCourtyard(complete, route.at(-1))).toBe(complete);
+    expect(advanceCourtyard(complete, route[route.length - 1])).toBe(complete);
   });
   it("solo attacks cannot break Brask's guard; repeated bad decisions cause genuine stamina defeat", () => {
     let run = advanceCourtyard(newCourtyardRun(), route[0]);
@@ -74,8 +74,8 @@ describe("courtyard encounter", () => {
     expect(readChapterTwoReceipt({ ruleset: 1, actions: run.actions })).toBeNull();
   });
   it("rejects bogus, early, or altered receipts and dead targets", () => {
-    for (const v of [null, true, {ruleset: 2, actions: route}, {ruleset: 1, actions: [route.at(-1)]},
-      {ruleset: 1, actions: [...route, route.at(-1)]}, {ruleset: 1, actions: [route[0], {kind: "kai-bind", target: "ghost"}]},
+    for (const v of [null, true, {ruleset: 2, actions: route}, {ruleset: 1, actions: [route[route.length - 1]]},
+      {ruleset: 1, actions: [...route, route[route.length - 1]]}, {ruleset: 1, actions: [route[0], {kind: "kai-bind", target: "ghost"}]},
       {ruleset: 1, actions: [route[0], route[2], ...route.slice(3)]}]) expect(readChapterTwoReceipt(v)).toBeNull();
     const partiallyWon = route.slice(0, 5).reduce(advanceCourtyard, newCourtyardRun());
     expect(advanceCourtyard(partiallyWon, { kind: "kai-strike", target: "hyena-one" })).toBe(partiallyWon);
@@ -98,7 +98,7 @@ describe("chapter two save authority", () => {
     route.slice(0, -1).forEach(state().actBloodwardChapterTwo);
     expect(state().bloodwardChapterTwoRun?.phase).toBe("aftermath");
     expect(saved().profiles[0].bloodwardChapterTwoReceipt).toBeNull();
-    state().actBloodwardChapterTwo(route.at(-1)!);
+    state().actBloodwardChapterTwo(route[route.length - 1]!);
     expect(saved().profiles[0].bloodwardChapterTwoReceipt).toEqual({ ruleset: 1, actions: route });
     expect(saved().profiles[0].completedStoryMissionIds).toEqual([]);
     expect(saved().profiles[0].campaignCompletedNodes).toEqual([]);
@@ -113,7 +113,7 @@ describe("chapter two save authority", () => {
   it("invalidates unfinished fight after exit, profile switch, and active reset", () => {
     clearChapterOne(); state().startBloodwardChapterTwo();
     route.slice(0, -1).forEach(state().actBloodwardChapterTwo);
-    state().switchProfile(1); state().actBloodwardChapterTwo(route.at(-1)!);
+    state().switchProfile(1); state().actBloodwardChapterTwo(route[route.length - 1]!);
     expect(state().gameState).toBe("story-hub");
     expect(state().profiles[0].bloodwardChapterTwoReceipt).toBeNull();
     expect(state().profiles[1].bloodwardChapterTwoReceipt).toBeNull();

@@ -1,14 +1,16 @@
 import { verifiedAshblockUrl, type AshblockAssetUrls } from "../cinematic/AshblockAssetGate";
 import { useRef, Suspense, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useAdventure, type AdventureEnemy } from "../../../lib/stores/useAdventure";
-import { getModelConfig } from "../../../assets/modelRegistry";
+import { getModelConfig, type GLBModelConfig } from "../../../assets/modelRegistry";
 import { useAudio, isStatueFighter } from "../../../lib/stores/useAudio";
 import { ENEMY_TIERS } from "../../../game/tuning/enemyTuning";
 import { civilianPursuitStep } from "../../../lib/civilianPursuit";
-import { retreatMovementStep } from "../../../lib/enemyMovement";
+import { approachMovementStep, retreatMovementStep, withinAttackRange } from "../../../lib/enemyMovement";
+import { turnTowardYaw } from "../../../game/movement/movementMath";
+import { enemyRegistryId } from "../../../game/characters/modelPresentation";
 import { stepAirborne } from "../../../game/combat/airborneJuggle";
 import {
   findLimbs,
@@ -28,7 +30,8 @@ import {
 } from "../../../lib/animationUtils";
 import * as THREE from "three";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
-import { isCounterWindowOpen } from "../../../game/combat/duoCombat";
+import { isCounterReady } from "../../../game/combat/duoCombat";
+import { counterCandidates } from "../../../game/combat/duoRuntime";
 
 interface EnemyMeshProps {
   enemy: AdventureEnemy;
@@ -43,7 +46,7 @@ const POST_HIT_INVULN_SEC = 0.42;
 function TelegraphRing({ enemy }: { enemy: AdventureEnemy }) {
   if (enemy.aiState !== "telegraph" || enemy.isDead) return null;
   const cfg = ENEMY_TIERS[enemy.tier] || ENEMY_TIERS.minion1;
-  const progress = Math.min(1, enemy.telegraphTimer / Math.max(0.01, cfg.telegraphDuration));
+  const progress = Math.min(1, enemy.telegraphTimer / Math.max(0.01, enemy.telegraphDuration ?? cfg.telegraphDuration));
   const isBoss = enemy.tier === "boss1" || enemy.tier === "boss2";
   const outer = (isBoss ? 3.4 : 2.7) - progress * 0.25;
 
@@ -86,16 +89,17 @@ const ENEMY_TARGET_HEIGHTS: Record<string, number> = {
  */
 function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
   const partner = useDuoCombat((s) => s.partner);
+  const counterLockout = useDuoCombat((s) => s.counterLockout);
+  const player = useAdventure((s) => s.player);
+  const paused = useAdventure((s) => s.isPaused);
+  const finisherTimer = useAdventure((s) => s.duoFinisherTimer);
   const meshRef = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (meshRef.current) meshRef.current.rotation.y = state.clock.elapsedTime * 4;
   });
   if (enemy.aiState !== "telegraph" || enemy.isDead) return null;
-  const cfg = ENEMY_TIERS[enemy.tier] || ENEMY_TIERS.minion1;
-  const open = isCounterWindowOpen(
-    { telegraphTimer: enemy.telegraphTimer, telegraphDuration: cfg.telegraphDuration },
-    partner,
-  );
+  const open = !paused && player.health > 0 && finisherTimer <= 0 &&
+    isCounterReady({ partner, counterLockout }, counterCandidates([enemy], player));
   const height = (ENEMY_TARGET_HEIGHTS[enemy.tier] ?? 2.4) + 0.7;
   const size = open ? 0.42 : 0.26;
   return (
@@ -115,8 +119,21 @@ function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
 }
 
 function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
-  const config = getModelConfig(enemy.fighterId);
-  const modelPath = ashblockAssets ? verifiedAshblockUrl(ashblockAssets, `/models/enemies/${enemy.fighterId}_master.glb`) : config?.path || "/models/enemies/hollow_architect_master.glb";
+  const config = getModelConfig(enemyRegistryId(enemy.fighterId));
+  const modelPath = ashblockAssets ? verifiedAshblockUrl(ashblockAssets, `/models/enemies/${enemy.fighterId}_master.glb`) : config?.path;
+  if (!modelPath) {
+    if (enemy.isDead) return null;
+    // Keep the combat target locatable, but do not identify another master's body
+    // as this missing enemy. This visible marker is a review blocker, not artwork.
+    return <group position={[enemy.posX, enemy.posY, enemy.posZ]} name={`missing-enemy-${enemy.fighterId}`}>
+      <mesh position={[0, 1, 0]}><boxGeometry args={[0.9, 2, 0.9]} /><meshBasicMaterial color="#ffbc64" wireframe /></mesh>
+      <Html center position={[0, 2.4, 0]}><span role="status" className="whitespace-nowrap rounded bg-black/90 px-2 py-1 text-xs text-amber-100">Model unavailable: {enemy.fighterId}</span></Html>
+    </group>;
+  }
+  return <AdmittedEnemyMesh key={enemy.id + ':' + modelPath} enemy={enemy} modelPath={modelPath} config={config} />;
+}
+
+function AdmittedEnemyMesh({ enemy, modelPath, config }: { enemy: AdventureEnemy; modelPath: string; config: GLBModelConfig | null }) {
   const { scene, animations } = useGLTF(modelPath);
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
 
@@ -331,7 +348,9 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
 
       if (enemy.stunTimer > 0) {
         delete attackStateTimers.current[enemy.id];
-        adv.setEnemyStun(enemy.id, Math.max(0, enemy.stunTimer - delta));
+        const remaining = Math.max(0, enemy.stunTimer - delta);
+        adv.setEnemyStun(enemy.id, remaining);
+        if (remaining === 0 && enemy.aiState === "stun") adv.setEnemyAIState(enemy.id, "chase");
         adv.setEnemyAttacking(enemy.id, false);
         return;
       }
@@ -355,7 +374,7 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
         const fleeRot = flee.fleeRotation;
         useAdventure.setState((s) => ({
           enemies: s.enemies.map((e) =>
-            e.id === enemy.id ? { ...e, rotY: THREE.MathUtils.lerp(e.rotY, fleeRot, 5 * delta) } : e,
+            e.id === enemy.id ? { ...e, rotY: turnTowardYaw(e.rotY, fleeRot, 5, delta) } : e,
           ),
         }));
         return;
@@ -391,7 +410,7 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
           useAdventure.setState((s) => ({
             enemies: s.enemies.map((e) =>
               e.id === enemy.id
-                ? { ...e, rotY: THREE.MathUtils.lerp(e.rotY, angle, 3 * delta), aiState: "patrol" }
+                ? { ...e, rotY: turnTowardYaw(e.rotY, angle, 3, delta), aiState: "patrol" }
                 : e,
             ),
           }));
@@ -408,8 +427,8 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
       }
 
       if (!enemy.isAggro) return;
-      const targetRot = Math.atan2(dx, dz);
-      const newRot = THREE.MathUtils.lerp(enemy.rotY, targetRot, 6 * delta);
+      const targetRot = dist > 1e-6 ? Math.atan2(dx, dz) : enemy.rotY;
+      const newRot = turnTowardYaw(enemy.rotY, targetRot, 6, delta);
 
       if (enemy.aiState === "telegraph") {
         const newTimer = enemy.telegraphTimer + delta;
@@ -421,15 +440,10 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
         if (newTimer >= tierConfig.telegraphDuration) {
           adv.setEnemyTelegraph(enemy.id, 0);
 
-          if (dist > tierConfig.attackRange) {
+          if (!withinAttackRange(dist, tierConfig.attackRange)) {
             adv.setEnemyAttacking(enemy.id, false);
             adv.setEnemyAIState(enemy.id, "chase");
             recoveryTimers.current[enemy.id] = ATTACK_RECOVERY_SEC * 0.75;
-            activeThreats = Math.max(0, activeThreats - 1);
-            return;
-          }
-
-          if (adv.resolveParry(enemy.id, tierConfig.attackRange + 0.35)) {
             activeThreats = Math.max(0, activeThreats - 1);
             return;
           }
@@ -464,10 +478,9 @@ export default function AdventureEnemyAI({ ashblockAssets }: { ashblockAssets?: 
         return;
       }
 
-      if (dist > tierConfig.attackRange) {
-        const moveX = Math.sin(targetRot) * tierConfig.speed * delta;
-        const moveZ = Math.cos(targetRot) * tierConfig.speed * delta;
-        adv.setEnemyPos(enemy.id, enemy.posX + moveX, enemy.posY, enemy.posZ + moveZ);
+      if (!withinAttackRange(dist, tierConfig.attackRange)) {
+        const step = approachMovementStep(enemy, player, tierConfig.speed, delta, tierConfig.attackRange);
+        adv.setEnemyPos(enemy.id, step.nextX, enemy.posY, step.nextZ);
         adv.setEnemyAttacking(enemy.id, false);
         adv.setEnemyAIState(enemy.id, "chase");
       } else {

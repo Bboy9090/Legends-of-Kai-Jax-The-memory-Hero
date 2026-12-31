@@ -4,8 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { getCharacterPowerMatrix, getCharacterAbilities, type Ability } from '../../lib/abilitySystems';
-import { getCharacterData } from '../../lib/characterStats';
+import type { Ability } from '../../lib/abilitySystems';
+import { getPublicCodexPowerProfile } from '../../lib/codexAuthority';
 import { Zap, Shield, Sparkles, Wind } from 'lucide-react';
 
 interface AbilityDisplayProps {
@@ -45,14 +45,13 @@ const getElementColor = (element: string): string => {
 
 export default function AbilityDisplay({ characterId, compact = false }: AbilityDisplayProps) {
   const [selectedAbility, setSelectedAbility] = useState<Ability | null>(null);
-  const powerMatrix = getCharacterPowerMatrix(characterId);
-  const characterData = getCharacterData(characterId);
-  const abilities = getCharacterAbilities(characterId);
+  const powerMatrix = getPublicCodexPowerProfile(characterId);
+  const abilities = powerMatrix?.abilities ?? [];
 
   if (!powerMatrix || !abilities.length) {
     return (
       <div className="text-center text-[#a79372] text-sm">
-        No abilities available for this character
+        No qualified Codex ability profile available for this character
       </div>
     );
   }
@@ -89,6 +88,7 @@ export default function AbilityDisplay({ characterId, compact = false }: Ability
 
   return (
     <div className="space-y-6">
+      {powerMatrix.reviewPending && <p className="text-xs text-[#a79372]">Some legacy profile entries are withheld pending canon review.</p>}
       {/* ABILITIES GRID */}
       <div>
         <div className="mb-4 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">

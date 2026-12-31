@@ -15,6 +15,28 @@ export function retreatMovementStep(
   return {
     nextX: enemy.posX + fleeX * step,
     nextZ: enemy.posZ + fleeZ * step,
-    fleeRotation: Math.atan2(-dx, -dz),
+    fleeRotation: Math.atan2(fleeX, fleeZ),
   };
+}
+
+/** Chase at the existing tier speed, but stop exactly at the melee boundary. */
+export function approachMovementStep(
+  enemy: { posX: number; posZ: number },
+  player: { posX: number; posZ: number },
+  speed: number,
+  delta: number,
+  stopDistance: number,
+) {
+  const dx = player.posX - enemy.posX;
+  const dz = player.posZ - enemy.posZ;
+  const distance = Math.hypot(dx, dz);
+  const step = Math.min(Math.max(0, speed) * Math.max(0, delta), Math.max(0, distance - Math.max(0, stopDistance)));
+  if (distance === 0 || step === 0) return { nextX: enemy.posX, nextZ: enemy.posZ };
+  return { nextX: enemy.posX + dx / distance * step, nextZ: enemy.posZ + dz / distance * step };
+}
+
+/** A clamped step can land a few ULPs outside the intended radius. Use the
+ * same negligible tolerance for pursuit and telegraph admission. */
+export function withinAttackRange(distance: number, attackRange: number): boolean {
+  return distance <= attackRange + 1e-6;
 }

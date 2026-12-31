@@ -56,7 +56,7 @@ describe("Shame for Winning encounter", () => {
     const partial = route.slice(0, -1).reduce(advanceHearing, newHearingRun());
     expect(partial).toMatchObject({ route: "low-hearth", routeMark: true, rolls: 0, kaiRolls: 2, jaxRolls: 2, searched: true });
     expect(hearingComplete(partial)).toBe(false);
-    const final = advanceHearing(partial, route.at(-1));
+    const final = advanceHearing(partial, route[route.length - 1]);
     expect(hearingComplete(final)).toBe(true);
     expect(readChapterThreeReceipt({ ruleset: 1, actions: route })).toEqual({ ruleset: 1, actions: route });
     expect(advanceHearing(final, route[0])).toBe(final);
@@ -92,7 +92,7 @@ describe("chapter three save authority", () => {
     state().retryBloodwardChapterThree();
     route.slice(0,-1).forEach(state().actBloodwardChapterThree);
     expect(saved().profiles[0].bloodwardChapterThreeReceipt).toBeNull();
-    state().actBloodwardChapterThree(route.at(-1)!);
+    state().actBloodwardChapterThree(route[route.length - 1]!);
     expect(saved().profiles[0].bloodwardChapterThreeReceipt).toEqual({ ruleset: 1, actions: route });
     expect(saved().profiles[0].completedStoryMissionIds).toEqual([]);
     expect(saved().profiles[0].campaignCompletedNodes).toEqual([]);
@@ -106,7 +106,7 @@ describe("chapter three save authority", () => {
   });
   it("discards partial sessions on profile switch, exit and reset", () => {
     clearTwo(); state().startBloodwardChapterThree(); route.slice(0,-1).forEach(state().actBloodwardChapterThree);
-    state().switchProfile(1); state().actBloodwardChapterThree(route.at(-1)!);
+    state().switchProfile(1); state().actBloodwardChapterThree(route[route.length - 1]!);
     expect(state().profiles.map(p => p.bloodwardChapterThreeReceipt)).toEqual([null,null,null]);
     state().switchProfile(0); state().startBloodwardChapterThree(); state().setGameState("menu");
     expect(state().bloodwardChapterThreeRun).toBeNull();

@@ -20,6 +20,10 @@ export default function Opponent() {
   const opponentAttackType = useBattle((s) => s.opponentAttackType);
   const opponentVelocityX = useBattle((s) => s.opponentVelocityX);
   const opponentGrounded = useBattle((s) => s.opponentGrounded);
+  const opponentHitStunTimer = useBattle((s) => s.opponentHitStunTimer);
+  const opponentStaggerTimer = useBattle((s) => s.opponentStaggerTimer);
+  const opponentInvulnerable = useBattle((s) => s.opponentInvulnerable);
+  const hitStunned = opponentHitStunTimer > 0 || opponentStaggerTimer > 0;
   const opponentHealth = useBattle((s) => s.opponentHealth);
   const timeScale = useBattle((s) => s.timeScale);
 
@@ -54,14 +58,15 @@ export default function Opponent() {
           bodyRef={bodyRef}
           headRef={headRef}
           emotionIntensity={emotionIntensityRef.current}
-          hitAnim={0}
+          hitAnim={hitStunned ? 1 : 0}
           animTime={animTimeRef.current}
           isAttacking={opponentAttacking}
-          isInvulnerable={false}
+          isInvulnerable={opponentInvulnerable}
           isMoving={Math.abs(opponentVelocityX) > 0.08 && !opponentAttacking}
           isRunning={Math.abs(opponentVelocityX) > MOVEMENT_TUNING.battle.walkMaxSpeed}
+          locomotionSpeed={Math.abs(opponentVelocityX)}
           attackType={opponentAttackType}
-          locomotionState={opponentGrounded ? 'neutral' : 'airborne'}
+          locomotionState={hitStunned ? 'hitstun' : opponentGrounded ? 'neutral' : 'airborne'}
         />
 
         {opponentAttacking && (

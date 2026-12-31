@@ -101,3 +101,83 @@ function selectLegacyClip(r: ClipRequest): ClipChoice | null {
   const idle = available.find((n) => /idle|breath|stand/i.test(n));
   return idle ? { clip: idle, loop: "repeat", kind: "idle" } : null;
 }
+
+/** Mixer-clock retirement of outgoing authored actions.
+ * Three fades a weight to zero but leaves the action scheduled. Stop it once
+ * the fade has completed, not at a wall-clock timeout (which can fire while
+ * the mixer is paused, or during a later reuse of the same cached action).
+ */
+interface RetirableAnimationAction {
+  getMixer(): { time: number; timeScale: number };
+  weight: number;
+  getEffectiveWeight(): number;
+  setEffectiveWeight(weight: number): unknown;
+  fadeIn(duration: number): unknown;
+  fadeOut(duration: number): unknown;
+  stop(): unknown;
+}
+export class AnimationFadeRetirement<T extends RetirableAnimationAction> {
+  private readonly pending = new Map<T, number>();
+  private readonly resumed = new Map<T, { start: number; duration: number; gain: number }>();
+
+  /** Three's fade curves multiply the action's base weight. Seed a new
+   * fade-in with an effective zero before the next mixer tick and restore
+   * its full base weight, including after a prior retirement. */
+  fadeIn(action: T, duration: number, sampledGain = 0): void {
+    this.resumed.delete(action);
+    // An already visible cached action must not disappear when it is selected
+    // again (including repeat attacks). Three.fadeIn always starts from zero.
+    if (sampledGain > 0) {
+      const gain = Math.min(1, sampledGain);
+      action.setEffectiveWeight(gain);
+      if (gain < 1 && duration > 0) {
+        this.resumed.set(action, { start: action.getMixer().time, duration, gain });
+      } else {
+        action.setEffectiveWeight(1);
+      }
+      return;
+    }
+    action.setEffectiveWeight(0);
+    action.weight = 1;
+    action.fadeIn(duration);
+  }
+
+  /** Advance only visible re-entry ramps before the mixer samples its pose. */
+  prepareFrame(delta: number): void {
+    for (const [action, ramp] of this.resumed) {
+      const mixer = action.getMixer();
+      const progress = Math.min(1, Math.max(0, (mixer.time + delta * mixer.timeScale - ramp.start) / ramp.duration));
+      action.setEffectiveWeight(ramp.gain + (1 - ramp.gain) * progress);
+      if (progress >= 1) this.resumed.delete(action);
+    }
+  }
+
+  retire(action: T, duration: number): void {
+    this.resumed.delete(action);
+    // Three fadeOut starts its multiplier at one. Freeze the last sampled
+    // gain as the new base so interrupting a fade-in cannot flash the pose.
+    action.setEffectiveWeight(action.getEffectiveWeight());
+    action.fadeOut(duration);
+    this.pending.set(action, action.getMixer().time + duration);
+  }
+
+  cancel(action: T): void {
+    this.pending.delete(action);
+    this.resumed.delete(action);
+  }
+
+  update(): void {
+    for (const [action, deadline] of this.pending) {
+      if (action.getMixer().time >= deadline) {
+        this.pending.delete(action);
+        action.stop();
+      }
+    }
+  }
+
+  stopAll(): void {
+    for (const action of this.pending.keys()) action.stop();
+    this.pending.clear();
+    this.resumed.clear();
+  }
+}

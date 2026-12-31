@@ -5,13 +5,10 @@ import { MISSION6_ID, freshMission6Memories, isMemoryInRange, unlockMission6Memo
 import { STAMINA_CONFIG } from "../../game/tuning/adventureTuning";
 import type { CampaignNodeId } from "./useRunner";
 import {
-  addDuoMeter as clampDuoMeter,
-  DUO_METER_PER_COUNTER,
   DUO_METER_PER_PIZZA,
   ELEMENTAL_COMBAT_PROFILES,
   nextElementalForce,
   resolveDuoPair,
-  isTargetInFrontArc,
   type DuoHeroId,
   type ElementalForce,
 } from "../../game/combat/duoCombat";
@@ -74,6 +71,8 @@ export interface AdventureEnemy {
   isDead: boolean;
   aiState: EnemyAIState;
   telegraphTimer: number;
+  /** Actual encounter-owner wind-up duration in seconds (generic enemies use tier tuning). */
+  telegraphDuration?: number;
   patrolTargetX: number;
   patrolTargetZ: number;
   stunTimer: number;
@@ -119,6 +118,7 @@ interface AdventureState {
   enemies: AdventureEnemy[];
   /** Scripted encounter damage authority; rendering snapshots are not simulation. */
   encounterDamageHandler: ((id: string, amount: number, heavy: boolean) => number) | null;
+  encounterCounterHandler: ((id: string) => number) | null;
   encounterLaunchHandler: ((id: string, directionX: number, directionZ: number, verticalVelocity: number, horizontalSpeed: number) => void) | null;
   duoEnabled: boolean;
   partnerHero: DuoHeroId;
@@ -128,7 +128,6 @@ interface AdventureState {
   nearbyPizzaId: string | null;
   duoBanter: string | null;
   duoBanterTimer: number;
-  parryWindowTimer: number;
   tagSwitchCooldown: number;
   tagSwitchTimer: number;
   duoFinisherTimer: number;
@@ -179,8 +178,6 @@ interface AdventureState {
   advanceDuoTimers: (delta: number) => void;
   setNearbyPizza: (id: string | null) => void;
   collectPizzaSlice: (id: string) => boolean;
-  startParryWindow: () => boolean;
-  resolveParry: (enemyId: string, maxDistance: number) => boolean;
   executeDuoFinisher: (targetId: string) => boolean;
 
   spawnEnemies: (enemies: AdventureEnemy[]) => void;
@@ -244,6 +241,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   player: { ...defaultPlayer },
   enemies: [],
   encounterDamageHandler: null,
+  encounterCounterHandler: null,
   encounterLaunchHandler: null,
   duoEnabled: false,
   partnerHero: "jax",
@@ -253,7 +251,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   nearbyPizzaId: null,
   duoBanter: null,
   duoBanterTimer: 0,
-  parryWindowTimer: 0,
+
   tagSwitchCooldown: 0,
   tagSwitchTimer: 0,
   duoFinisherTimer: 0,
@@ -334,19 +332,19 @@ export const useAdventure = create<AdventureState>((set, get) => ({
         isAttacking: false,
         attackType: null,
         attackCooldown: 0,
+        attackTimer: 0,
+        superArmor: false,
         combatState: CombatState.FREE,
       },
     })),
 
   damagePlayer: (amount) => {
     const p = get().player;
-    // @ts-ignore - Avoid circular dependency if useRunner is not imported yet, 
-    // but we can check the trainingSession flag via the global runner store if needed 
-    // or just pass it in. For now, let's assume we can get it.
+    // Read the existing runner-store Training flag without importing it cyclically.
     const { trainingSession } = (typeof window !== "undefined" ? (window as any).runnerStore?.getState() : null) || { trainingSession: false };
     
     if (p.invulnTimer > 0 || trainingSession) return;
-    if (p.superArmor) {
+    if (p.superArmor && p.combatState === CombatState.ATTACKING && p.isAttacking) {
       set((s) => ({
         player: { ...s.player, health: Math.max(0, s.player.health - amount * 0.5) },
       }));
@@ -375,7 +373,6 @@ export const useAdventure = create<AdventureState>((set, get) => ({
   useStamina: (amount) => {
     const s = get();
     const cur = s.player.stamina;
-    // @ts-ignore
     const { trainingSession } = (typeof window !== "undefined" ? (window as any).runnerStore?.getState() : null) || { trainingSession: false };
     
     if (trainingSession) return true; // Infinite stamina in training
@@ -459,7 +456,12 @@ export const useAdventure = create<AdventureState>((set, get) => ({
     const next = s.partnerHero;
     useDuoCombat.getState().setPartner(next);
     set({
-      player: { ...s.player, fighterId: next, isAttacking: false, attackType: null, combatState: CombatState.FREE },
+      player: {
+        ...s.player, fighterId: next, isAttacking: false, attackType: null,
+        attackCooldown: 0, attackTimer: 0, superArmor: false,
+        comboStep: 0, comboTimer: 0, velocityX: 0, velocityZ: 0, speed: 0,
+        isMoving: false, isRunning: false, combatState: CombatState.FREE,
+      },
       partnerHero: current,
       tagSwitchCooldown: 0.48,
       tagSwitchTimer: 0.34,
@@ -506,7 +508,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
         duoMeter: duoState.meter,
         duoBanterTimer,
         duoBanter: duoBanterTimer <= 0 ? null : s.duoBanter,
-        parryWindowTimer: Math.max(0, s.parryWindowTimer - dt),
+
         tagSwitchCooldown: Math.max(0, s.tagSwitchCooldown - dt),
         tagSwitchTimer: Math.max(0, s.tagSwitchTimer - dt),
         duoFinisherTimer,
@@ -544,51 +546,6 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       duoBanter: "Pizza  ·  " + reward.join("  ·  "),
       duoBanterTimer: 3.1,
     }));
-    return true;
-  },
-
-  startParryWindow: () => {
-    const s = get();
-    if (s.isPaused || s.player.health <= 0 || s.parryWindowTimer > 0) return false;
-    const inFront = s.enemies.some((enemy) =>
-      !enemy.isDead &&
-      (enemy.aiState === "telegraph" || enemy.aiState === "attack") &&
-      isTargetInFrontArc(s.player, enemy, 6.2),
-    );
-    if (!inFront) {
-      get().setDuoBanter("WAIT FOR THE RED / GOLD TELEGRAPH", 1.15);
-      return false;
-    }
-    const profile = ELEMENTAL_COMBAT_PROFILES[s.activeElement];
-    set({ parryWindowTimer: 0.24 + profile.parryWindowBonusSeconds });
-    return true;
-  },
-
-  resolveParry: (enemyId, maxDistance) => {
-    const s = get();
-    const target = s.enemies.find((enemy) => enemy.id === enemyId && !enemy.isDead);
-    if (!target || s.parryWindowTimer <= 0 ||
-        (target.aiState !== "telegraph" && target.aiState !== "attack") ||
-        !isTargetInFrontArc(s.player, target, maxDistance)) return false;
-    const profile = ELEMENTAL_COMBAT_PROFILES[s.activeElement];
-    const applied = s.damageEnemy(enemyId, 13 * profile.damageMultiplier, true);
-    if (applied <= 0) return false;
-    set((current) => ({
-      parryWindowTimer: 0,
-      enemies: current.encounterDamageHandler ? current.enemies : current.enemies.map((enemy) =>
-        enemy.id === enemyId && !enemy.isDead
-          ? { ...enemy, aiState: "stun" as EnemyAIState, isAttacking: false, telegraphTimer: 0, stunTimer: Math.max(enemy.stunTimer, 0.82) }
-          : enemy,
-      ),
-      duoBanter: current.player.fighterId === "jax"
-        ? "KAI: Good read. Now punish."
-        : "JAX: He announced that punch three business days ago.",
-      duoBanterTimer: 2.8,
-    }));
-    get().addDuoMeter(DUO_METER_PER_COUNTER * profile.duoMeterMultiplier);
-    get().triggerTimeScale(0.24, 0.2);
-    get().triggerScreenShake(0.72);
-    get().triggerImpactFlash(profile.color);
     return true;
   },
 
@@ -739,6 +696,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       player: { ...defaultPlayer, fighterId: duo.leadHero },
       enemies: [],
       encounterDamageHandler: null,
+      encounterCounterHandler: null,
       encounterLaunchHandler: null,
       duoEnabled: duo.enabled,
       partnerHero: duo.partnerHero,
@@ -748,7 +706,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       nearbyPizzaId: null,
       duoBanter: null,
       duoBanterTimer: 0,
-      parryWindowTimer: 0,
+
       tagSwitchCooldown: 0,
       tagSwitchTimer: 0,
       duoFinisherTimer: 0,
@@ -775,6 +733,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       player: { ...defaultPlayer, fighterId: duo.leadHero },
       enemies: [],
       encounterDamageHandler: null,
+      encounterCounterHandler: null,
       encounterLaunchHandler: null,
       duoEnabled: duo.enabled,
       partnerHero: duo.partnerHero,
@@ -784,7 +743,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       nearbyPizzaId: null,
       duoBanter: null,
       duoBanterTimer: 0,
-      parryWindowTimer: 0,
+
       tagSwitchCooldown: 0,
       tagSwitchTimer: 0,
       duoFinisherTimer: 0,
@@ -828,6 +787,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       player: { ...defaultPlayer },
       enemies: [],
       encounterDamageHandler: null,
+      encounterCounterHandler: null,
       encounterLaunchHandler: null,
       duoEnabled: false,
       partnerHero: "jax",
@@ -837,7 +797,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       nearbyPizzaId: null,
       duoBanter: null,
       duoBanterTimer: 0,
-      parryWindowTimer: 0,
+
       tagSwitchCooldown: 0,
       tagSwitchTimer: 0,
       duoFinisherTimer: 0,
@@ -867,7 +827,7 @@ export const useAdventure = create<AdventureState>((set, get) => ({
       nearbyPizzaId: null,
       duoBanter: null,
       duoBanterTimer: 0,
-      parryWindowTimer: 0,
+
       tagSwitchCooldown: 0,
       tagSwitchTimer: 0,
       duoFinisherTimer: 0,

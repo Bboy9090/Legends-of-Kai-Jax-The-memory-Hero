@@ -382,7 +382,7 @@ function CharactersSection() {
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             MEET THE <span className="text-blue-400">LEGENDS</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">Two brothers. One destiny. A fusion that cannot be erased.</p>
+          <p className="text-white/50 max-w-xl mx-auto text-sm">Two brothers before convergence. Three distinct persons within one body afterward.</p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-20">
@@ -485,9 +485,9 @@ function TailsSection() {
                 <div className="flex items-start justify-between mb-3">
                   <div
                     className="w-10 h-10 rounded-full flex items-center justify-center"
-                    style={{ background: `${tail.color}15`, boxShadow: `0 0 15px ${tail.color}30` }}
+                    style={{ color: tail.color, background: `${tail.color}15`, boxShadow: `0 0 15px ${tail.color}30` }}
                   >
-                    <Icon className="w-5 h-5" style={{ color: tail.color } as React.CSSProperties} />
+                    <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-3xl font-black text-white/8">{tail.id.toString().padStart(2, "0")}</span>
                 </div>
@@ -528,12 +528,12 @@ function StorySection() {
     <section className="min-h-screen py-24">
       <div className="max-w-4xl mx-auto px-4">
         <div className="text-center mb-16">
-          <p className="text-red-400 text-xs tracking-[0.3em] mb-3 uppercase">The Saga</p>
+          <p className="text-red-400 text-xs tracking-[0.3em] mb-3 uppercase">Legacy game adventure</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
-            THE THREE <span className="text-blue-400">ACTS</span>
+            LEGACY <span className="text-blue-400">ADVENTURE</span>
           </h2>
           <p className="text-white/50 max-w-xl mx-auto text-sm">
-            The shipped mobile arc follows three acts of memory, survival, and three-voice cooperation.
+            These three acts describe the earlier game adaptation, not the seven-volume novel timeline or proof of a qualified mobile release.
           </p>
           <button
             type="button"

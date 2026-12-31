@@ -4,11 +4,14 @@ import * as THREE from "three";
 import { Points, PointMaterial, useGLTF, useAnimations } from "@react-three/drei";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { type Enemy as EnemyType } from "../../lib/gameLogic";
-import { useRunner } from "../../lib/stores/useRunner";
 import { getAssetPath } from "../../lib/assetPath";
 
 interface EnemyProps {
   enemy: EnemyType;
+  /** Actual arena position, supplied by the owner of player state. */
+  player: Readonly<Pick<THREE.Vector3, "x" | "y" | "z">>;
+  /** Combat owner applies damage, including its own guards. */
+  takeDamage: (damage: number) => void;
 }
 
 const RUNNER_VILLAIN_GLB: Record<string, string> = {
@@ -85,10 +88,9 @@ function DuoVillainGlb({
   );
 }
 
-export default function Enemy({ enemy }: EnemyProps) {
+export default function Enemy({ enemy, player, takeDamage }: EnemyProps) {
   const meshRef = useRef<THREE.Group>(null);
   const eyeRef = useRef<THREE.Group>(null);
-  const { player, takeDamage } = useRunner();
 
   const [isAggressive, setIsAggressive] = useState(false);
   const [attackCooldown, setAttackCooldown] = useState(0);

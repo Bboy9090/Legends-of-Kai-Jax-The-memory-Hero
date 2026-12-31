@@ -61,3 +61,35 @@ export function canSteerOutOfAttack(
   if (!Number.isFinite(elapsed)) return false;
   return elapsed >= timing.activeEndTime && elapsed >= timing.totalTime - tail;
 }
+
+type PlanarPoint = { x: number; z: number };
+/** Advance against the rectangular mission boundary and report actual motion.
+ * The same resolved displacement drives striding, stamina and proximity. */
+export function resolveBoundedPlanarStep(
+  position: PlanarPoint,
+  requestedVelocity: PlanarPoint,
+  delta: number,
+  boundary: number,
+): { position: PlanarPoint; velocity: PlanarPoint; speed: number } {
+  if (!(delta > 0) || !Number.isFinite(delta)) {
+    return { position: { ...position }, velocity: { x: 0, z: 0 }, speed: 0 };
+  }
+  const clamp = (v: number) => Math.max(-boundary, Math.min(boundary, v));
+  const x = clamp(position.x + requestedVelocity.x * delta);
+  const z = clamp(position.z + requestedVelocity.z * delta);
+  const vx = (x - position.x) / delta;
+  const vz = (z - position.z) / delta;
+  return { position: { x, z }, velocity: { x: vx, z: vz }, speed: Math.hypot(vx, vz) };
+}
+
+/** No-op locomotion during a planted combat phase. Keeps movement and animation
+ * flags consistent without mutating health, attack windows or save state. */
+export const PLANTED_LOCOMOTION = Object.freeze({
+  velocityX: 0, velocityZ: 0, speed: 0, isMoving: false, isRunning: false,
+});
+
+/** Rotate by the shortest arc, including across the ±π seam. */
+export function turnTowardYaw(current: number, target: number, rate: number, delta: number): number {
+  const difference = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + difference * Math.min(1, Math.max(0, rate * delta));
+}

@@ -4,6 +4,8 @@
  * Real animation mappings for all characters
  */
 
+import type { AnimationClip } from 'three';
+
 export interface CharacterAnimationConfig {
   idle: string;
   walk: string;
@@ -92,9 +94,9 @@ export function getAnimationConfig(characterId: string): CharacterAnimationConfi
  * Find matching animation clip by name pattern
  */
 export function findAnimationClip(
-  clips: THREE.AnimationClip[],
+  clips: AnimationClip[],
   name: string
-): THREE.AnimationClip | undefined {
+): AnimationClip | undefined {
   // Exact match first
   let clip = clips.find((c) => c.name === name);
   if (clip) return clip;
@@ -107,5 +109,8 @@ export function findAnimationClip(
   clip = clips.find((c) => c.name.toLowerCase().includes(name.toLowerCase()));
   if (clip) return clip;
   
-  // Never substitute an unrelated clip for the requested move.\n  // Missing authored motion must remain missing so the renderer can use its\n  // explicit procedural fallback instead of making a punch look like a shake.\n  return undefined;
+  // Never substitute an unrelated clip for the requested move.
+  // Missing authored motion must remain missing so the renderer can use its
+  // explicit procedural fallback instead of making a punch look like a shake.
+  return undefined;
 }

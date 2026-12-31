@@ -110,6 +110,7 @@ interface AudioState {
   setHitSound: (a: HTMLAudioElement | null) => void;
   setSuccessSound: (a: HTMLAudioElement | null) => void;
   setMuted: (m: boolean) => void;
+  toggleMute: () => void;
   startBattleMusic: () => void;
   stopBattleMusic: () => void;
   startBossMusic: () => void;
@@ -159,6 +160,7 @@ export const useAudio = create<AudioState>((set, get) => ({
     }
     set({isMuted});
   },
+  toggleMute: () => get().setMuted(!get().isMuted),
   // Combat tracks take over from the menu anthem; App's menu effect only restarts
   // it when the screen changes, so two tempos never play on top of each other.
   startBattleMusic: () => {

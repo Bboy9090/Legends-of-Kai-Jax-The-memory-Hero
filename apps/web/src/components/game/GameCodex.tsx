@@ -9,12 +9,9 @@ import CodexPortrait from './CodexPortrait';
 import CharacterStatsDisplay from './CharacterStatsDisplay';
 import LocationDisplay from './LocationDisplay';
 import BossEncounterDisplay from './BossEncounterDisplay';
-import { CHARACTER_DATA_MAP, getCharacterData } from '../../lib/characterStats';
-import { VERSUS_ROSTER } from '../../lib/versusRoster';
-
-/** Canon roster characters that have Codex data, in roster order. */
-const CODEX_CHARACTER_IDS = VERSUS_ROSTER.map((entry) => entry.id).filter((id) => id in CHARACTER_DATA_MAP);
-import { BookOpen, Users, MapPin, Skull, Zap, Target } from 'lucide-react';
+import { CODEX_ROSTER, resolveCodexId, getPublicCodexData } from '../../lib/codexAuthority';
+import { useRunner } from '../../lib/stores/useRunner';
+import { ArrowLeft, BookOpen, Users, MapPin, Skull, Zap, Target } from 'lucide-react';
 
 type CodexTab = 'characters' | 'abilities' | 'locations' | 'bosses' | 'mechanics' | 'lore';
 
@@ -24,8 +21,9 @@ interface GameCodexProps {
 }
 
 export default function GameCodex({ initialTab = 'characters', characterId }: GameCodexProps) {
+  const setGameState = useRunner(s => s.setGameState);
   const [activeTab, setActiveTab] = useState<CodexTab>(initialTab);
-  const [selectedCharacterId, setSelectedCharacterId] = useState<string>(characterId || 'kai-jax');
+  const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(() => characterId === undefined ? 'kai-jax' : resolveCodexId(characterId));
 
   const tabs: Array<{ id: CodexTab; label: string; icon: React.ReactNode }> = [
     { id: 'characters', label: 'Characters', icon: <Users className="h-4 w-4" /> },
@@ -37,9 +35,9 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
   ];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden flex flex-col bg-black">
+    <div data-testid="game-codex" className="kj-safe-screen fixed inset-0 z-50 overflow-hidden flex flex-col bg-black">
       {/* HEADER */}
-      <div className="border-b border-[#7d6136]/55 px-5 py-4">
+      <div className="kj-codex-header border-b border-[#7d6136]/55 px-4 py-2">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl uppercase tracking-[0.08em] text-[#efcf91]">
@@ -49,17 +47,17 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               Legends of Kai-Jax: The Memory Hero
             </p>
           </div>
-          <BookOpen className="h-8 w-8 text-[#d46cff]" />
+          <button type="button" aria-label="Return to main menu" onClick={() => setGameState("menu")} className="kj-vision-button min-h-11 flex items-center gap-2 rounded px-3 text-xs"><ArrowLeft className="h-4 w-4" /> Back</button>
         </div>
       </div>
 
       {/* TAB NAVIGATION */}
-      <div className="border-b border-[#7d6136]/55 bg-black/50 backdrop-blur px-5 py-3 flex gap-1 overflow-x-auto">
+      <div className="kj-codex-tabs border-b border-[#7d6136]/55 bg-black/50 backdrop-blur px-5 py-3 flex gap-1 overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-3 py-1 rounded-sm text-xs uppercase tracking-[0.08em] transition ${
+            type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-2 min-h-11 px-3 py-1 rounded-sm text-xs uppercase tracking-[0.08em] transition ${
               activeTab === tab.id
                 ? 'border border-[#efcf91] bg-black/60 text-[#efcf91]'
                 : 'border border-[#735a35]/50 bg-black/40 text-[#8d806d] hover:text-[#a79372]'
@@ -72,7 +70,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
       </div>
 
       {/* CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="kj-codex-content min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <div className="max-w-6xl mx-auto">
           {/* CHARACTERS TAB */}
           {activeTab === 'characters' && (
@@ -86,16 +84,18 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-1">
-                  <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {CODEX_CHARACTER_IDS.map((charId) => {
-                      const charData = getCharacterData(charId);
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-1">
+                  <div className="kj-codex-roster space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-[48dvh] sm:max-h-[60dvh] overflow-y-auto">
+                    {CODEX_ROSTER.map((entry) => {
+                      const charId = entry.id;
+                      const charData = getPublicCodexData(charId);
                       return (
                         <button
                           key={charId}
+                          aria-pressed={selectedCharacterId === charId}
                           onClick={() => setSelectedCharacterId(charId)}
-                          className={`w-full text-left px-3 py-2 rounded transition flex gap-3 items-center ${
+                          className={`w-full min-h-11 text-left px-3 py-2 rounded transition flex gap-3 items-center ${
                             selectedCharacterId === charId
                               ? 'border border-[#efcf91] bg-black/60'
                               : 'border border-[#735a35]/50 bg-black/40 hover:bg-black/50'
@@ -110,9 +110,9 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                           )}
                           <div>
                             <div className="text-xs uppercase tracking-[0.08em] text-[#efcf91]">
-                              {charId.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                              {entry.displayName}
                             </div>
-                            <div className="text-[9px] text-[#8f816d]">{charData?.role}</div>
+                            <div className="text-[9px] text-[#8f816d]">{charData?.role ?? 'Details pending'}</div>
                           </div>
                         </button>
                       );
@@ -120,8 +120,8 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                   </div>
                 </div>
 
-                <div className="lg:col-span-2">
-                  <CharacterStatsDisplay characterId={selectedCharacterId} showLore={true} />
+                <div className="sm:col-span-2">
+                  {selectedCharacterId ? <CharacterStatsDisplay key={selectedCharacterId} characterId={selectedCharacterId} showLore={true} /> : <p>Character unavailable in the canonical roster.</p>}
                 </div>
               </div>
             </div>
@@ -135,20 +135,22 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                   Combat Abilities
                 </h2>
                 <p className="text-[10px] uppercase tracking-[0.08em] text-[#8d806d]">
-                  Browse all character abilities and power mechanics
+                  Combat profile reference. Purchasable skill upgrades are not available in this build.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-1">
-                  <div className="space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-96 overflow-y-auto">
-                    {CODEX_CHARACTER_IDS.map((charId) => {
-                      const charData = getCharacterData(charId);
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-1">
+                  <div className="kj-codex-roster space-y-2 border border-[#8b6e3d]/45 bg-black/45 p-3 rounded max-h-[48dvh] sm:max-h-[60dvh] overflow-y-auto">
+                    {CODEX_ROSTER.map((entry) => {
+                      const charId = entry.id;
+                      const charData = getPublicCodexData(charId);
                       return (
                         <button
                           key={charId}
+                          aria-pressed={selectedCharacterId === charId}
                           onClick={() => setSelectedCharacterId(charId)}
-                          className={`w-full text-left px-3 py-2 rounded transition flex gap-3 items-center ${
+                          className={`w-full min-h-11 text-left px-3 py-2 rounded transition flex gap-3 items-center ${
                             selectedCharacterId === charId
                               ? 'border border-[#efcf91] bg-black/60'
                               : 'border border-[#735a35]/50 bg-black/40 hover:bg-black/50'
@@ -163,9 +165,9 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                           )}
                           <div>
                             <div className="text-xs uppercase tracking-[0.08em] text-[#efcf91]">
-                              {charData?.displayName}
+                              {entry.displayName}
                             </div>
-                            <div className="text-[9px] text-[#8f816d]">{charData?.role}</div>
+                            <div className="text-[9px] text-[#8f816d]">{charData?.role ?? 'Details pending'}</div>
                           </div>
                         </button>
                       );
@@ -173,8 +175,8 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                   </div>
                 </div>
 
-                <div className="lg:col-span-2">
-                  <AbilityDisplay characterId={selectedCharacterId} compact={false} />
+                <div className="sm:col-span-2">
+                  {selectedCharacterId ? <AbilityDisplay key={selectedCharacterId} characterId={selectedCharacterId} compact={false} /> : <p>Character unavailable in the canonical roster.</p>}
                 </div>
               </div>
             </div>
@@ -329,10 +331,10 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
               <div className="border border-[#8b6e3d]/45 bg-black/45 p-4 rounded text-sm text-[#bbb0a0] leading-6 space-y-4">
                 <div>
                   <h3 className="text-[#efcf91] uppercase tracking-[0.08em] mb-2 font-bold">
-                    The Rift & The Void
+                    The Nine Energy Domains
                   </h3>
                   <p>
-                    Reality itself has begun to tear. A phenomenon known as "The Rift" has emerged, bringing with it an existential threat called The Void. This alien force corrupts everything it touches, spreading across dimensions and consuming worlds.
+                    Nine Energy Domains describe progression; they are not additional physical tails. The one shared body has exactly three primary tails: Bloodward, Storm Current and Memory Weave.
                   </p>
                 </div>
 
@@ -341,7 +343,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                     The Memory Hero
                   </h3>
                   <p>
-                    In humanity's darkest hour, two warriors—Jaxon and Kaison—achieve an unprecedented fusion, becoming Kai-Jax: The Memory Hero. This unprecedented fusion grants access to both Speed Incarnate (Jax) and Strategic Blade (Kaison) simultaneously, creating a fighter of unparalleled power.
+                    Kai and Jax survive as brothers before their irreversible convergence. Kai-Jax emerges as an independent third person sharing a single physical body with both brothers; none is erased or reduced to a power.
                   </p>
                 </div>
 
@@ -350,7 +352,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                     The Raging City
                   </h3>
                   <p>
-                    At the epicenter of the conflict stands the Raging City, divided among powerful factions. The Fang Syndicate, the Anti-Sabertooth Covenant, the Memory Cult, and the Ronin Order all vie for control while the Void gnaws at reality's edges. Only through unity can they hope to survive.
+                    Raging City is the brothers’ home. Bloodward begins with survival, protection and Boryn’s sacrifice; the later story confronts the costs of authority and memory.
                   </p>
                 </div>
 
@@ -359,7 +361,7 @@ export default function GameCodex({ initialTab = 'characters', characterId }: Ga
                     Your Mission
                   </h3>
                   <p>
-                    As Kai-Jax or one of the legendary heroes, you must journey through the Raging City, master your abilities, unite the factions, and confront The Rift General before all reality collapses into the Void.
+                    Campaign and Arena are game adaptations. Historical or Arena appearances do not reverse permanent story deaths.
                   </p>
                 </div>
               </div>

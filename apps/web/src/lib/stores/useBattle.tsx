@@ -1082,7 +1082,7 @@ export const useBattle = create<BattleState>((set, get) => ({
         transformationTimeRemaining: get().maxTransformationTime,
         battlePhase: 'fighting',
         timeScale: 1.0,
-        // Heal on fusion (Bovarr's Anchor stabilizes)
+        // Legacy game fusion heal; no historical donor or individual tail binding asserted.
         playerHealth: Math.min(get().maxHealth, get().playerHealth + FUSION_HEAL_ON_FUSION),
       });
       

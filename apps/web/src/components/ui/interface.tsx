@@ -6,7 +6,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./card";
 import { VolumeX, Volume2, RotateCw, Trophy } from "lucide-react";
 
 export function Interface() {
-  const restart = useGame((state) => state.restart);
+  const resetPhase = useGame((state) => state.reset);
   const phase = useGame((state) => state.phase);
   const { isMuted, toggleMute } = useAudio();
 
@@ -43,8 +43,9 @@ export function Interface() {
         <Button
           variant="outline"
           size="icon"
-          onClick={restart}
-          title="Restart Game"
+          onClick={resetPhase}
+          aria-label="Return to ready phase"
+          title="Return to ready phase"
         >
           <RotateCw size={18} />
         </Button>
@@ -68,8 +69,8 @@ export function Interface() {
             </CardContent>
             
             <CardFooter className="flex justify-center">
-              <Button onClick={restart} className="w-full">
-                Play Again
+              <Button onClick={resetPhase} className="w-full">
+                Return to ready phase
               </Button>
             </CardFooter>
           </Card>
@@ -84,7 +85,7 @@ export function Interface() {
             <ul className="text-sm space-y-1 text-muted-foreground">
               <li>WASD or Arrow Keys: Move the ball</li>
               <li>Space: Jump</li>
-              <li>R: Restart game</li>
+              <li>Use the reset control to return to the ready phase</li>
               <li>M: Toggle sound</li>
             </ul>
           </CardContent>

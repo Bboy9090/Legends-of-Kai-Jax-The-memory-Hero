@@ -8,8 +8,10 @@ import { isArchivedCharacter } from "./archivedCharacterIds";
  * - Coolest, most wanted hybrids
  */
 
-import { COMPLETE_BEAST_ROSTER, type LegendaryBeast } from '@beast-kin/shared';
-import { getNameWithTitle } from '@beast-kin/shared';
+import { COMPLETE_BEAST_ROSTER } from '../../../../packages/shared/src/data/complete_beast_roster';
+import type { LegendaryBeast } from '../../../../packages/shared/src/data/legendary_beast_roster';
+import { BRONX_MYTHICAL_NAMES, getNameWithTitle } from '../../../../packages/shared/src/data/bronx_mythical_names';
+import { isDefaultUnlockedVersusFighter } from './versusRoster';
 
 export interface BeastFighter {
   id: string;
@@ -32,7 +34,7 @@ export interface BeastFighter {
  * Convert LegendaryBeast to BeastFighter
  */
 function convertToBeastFighter(beast: LegendaryBeast, category: BeastFighter['category']): BeastFighter {
-  const fullName = getNameWithTitle(beast.id) || `${beast.name}, ${beast.title}`;
+  const fullName = BRONX_MYTHICAL_NAMES[beast.id] ? getNameWithTitle(beast.id) : `${beast.name}, ${beast.title}`;
   
   return {
     id: beast.id,
@@ -44,7 +46,7 @@ function convertToBeastFighter(beast: LegendaryBeast, category: BeastFighter['ca
     archetype: beast.beastHybrid,
     role: beast.role,
     category,
-    unlocked: true, // ALL CHARACTERS PLAYABLE
+    unlocked: isDefaultUnlockedVersusFighter(beast.id),
     bookUnlock: beast.unlock.book,
     beastHybrid: beast.beastHybrid,
     visualFeatures: beast.visual.features,
@@ -54,7 +56,7 @@ function convertToBeastFighter(beast: LegendaryBeast, category: BeastFighter['ca
 /**
  * COMPLETE BEAST FIGHTERS ROSTER
  */
-export const BEAST_FIGHTERS: BeastFighter[] = COMPLETE_BEAST_ROSTER.filter(beast => !isArchivedCharacter(beast.id)).map((beast, index) => {
+export const BEAST_FIGHTERS: BeastFighter[] = COMPLETE_BEAST_ROSTER.filter(beast => !isArchivedCharacter(beast.id)).map((beast) => {
   // Categorize based on beast hybrid
   let category: BeastFighter['category'] = 'underdog';
   
@@ -83,10 +85,10 @@ export function getBeastFighterById(id: string): BeastFighter | undefined {
 }
 
 /**
- * Get all unlocked fighters - ALL CHARACTERS ARE PLAYABLE!
+ * Get all unlocked fighters - default canon availability only (not save entitlement)
  */
 export function getUnlockedBeastFighters(): BeastFighter[] {
-  return BEAST_FIGHTERS; // All characters unlocked!
+  return BEAST_FIGHTERS.filter(fighter => fighter.unlocked);
 }
 
 /**
@@ -104,8 +106,8 @@ export function getBeastFightersByRole(role: BeastFighter['role']): BeastFighter
 }
 
 /**
- * Check if fighter can be unlocked - ALL CHARACTERS ARE PLAYABLE!
+ * Check if fighter can be unlocked - default canon availability only (not save entitlement)
  */
 export function canUnlockBeastFighter(fighter: BeastFighter, score: number): boolean {
-  return true; // All characters unlocked!
+  return isDefaultUnlockedVersusFighter(fighter.id);
 }

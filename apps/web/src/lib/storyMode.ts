@@ -1,5 +1,5 @@
 // LEGENDS OF KAI-JAX: THE ZENITH SAGA — STORY STRUCTURE
-// PRODUCTION VERSION - ALL PLACEHOLDERS REMOVED
+// Legacy Zenith story metadata. Only authored act records are available.
 
 export type ActNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type GameModeType = 'legacy' | 'gauntlet' | 'riftbreak' | 'timeline' | 'toddler' | 'lab' | 'expedition' | 'harmonarch' | 'echo' | 'haven' | 'doublefate' | 'cinematic';
@@ -45,7 +45,7 @@ export interface GameMode {
 
 // ============ STORY ACTS ============
 
-export const STORY_ACTS: Record<ActNumber, StoryAct> = {
+export const STORY_ACTS: Partial<Record<ActNumber, StoryAct>> = {
   1: {
     number: 1,
     title: 'The Zenith Protocol',

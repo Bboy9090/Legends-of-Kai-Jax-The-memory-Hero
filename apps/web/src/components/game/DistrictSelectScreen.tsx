@@ -1,10 +1,11 @@
 import { useRunner, type CampaignNodeId, isCampaignNodeUnlocked } from "../../lib/stores/useRunner";
-import { DISTRICTS, type DistrictRoamMeta } from "../../lib/encounters";
+import { DISTRICTS, getDistrictMeta } from "../../lib/encounters";
 import { useAdventure } from "../../lib/stores/useAdventure";
+import { useMissions } from "../../lib/stores/useMissions";
 import { ASHBLOCK_TAGLINE } from "../../game/world/zones/AshblockHeights/AshblockHeightsNarrative";
 import { ArrowLeft, MapPin } from "../ui/icons";
 
-const ORDER: CampaignNodeId[] = [
+const ORDER: (keyof typeof DISTRICTS)[] = [
   "district-1",
   "district-2",
   "district-3",
@@ -12,17 +13,22 @@ const ORDER: CampaignNodeId[] = [
   "district-5",
 ];
 
+// Patrol owns its district id in useAdventure, not a second campaign pointer.
+export function launchDistrictPatrol(nodeId: CampaignNodeId): boolean {
+  const runner = useRunner.getState();
+  if (runner.gameState !== "district-select" || !getDistrictMeta(nodeId) ||
+      !isCampaignNodeUnlocked(runner.campaignCompletedNodes, nodeId)) return false;
+  useAdventure.getState().startDistrictRoam(nodeId, runner.selectedCharacter || "kai-jax");
+  useMissions.getState().abandonMission();
+  runner.setActiveStoryMission(null);
+  runner.setTrainingSession(false);
+  runner.setGameState("adventure");
+  return true;
+}
+
 export default function DistrictSelectScreen() {
   const setGameState = useRunner((s) => s.setGameState);
-  const setCampaignCurrentNode = useRunner((s) => s.setCampaignCurrentNode);
   const completed = useRunner((s) => s.campaignCompletedNodes);
-  const selectedCharacter = useRunner((s) => s.selectedCharacter);
-
-  const launch = (nodeId: CampaignNodeId, _meta: DistrictRoamMeta) => {
-    setCampaignCurrentNode(nodeId);
-    useAdventure.getState().startDistrictRoam(nodeId, selectedCharacter || "kai-jax");
-    setGameState("adventure");
-  };
 
   return (
     <div
@@ -58,7 +64,7 @@ export default function DistrictSelectScreen() {
                 key={id}
                 type="button"
                 disabled={!unlocked}
-                onClick={() => unlocked && launch(id, meta)}
+                onClick={() => launchDistrictPatrol(id)}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all flex gap-3 ${
                   unlocked
                     ? "kj-vision-panel hover:border-[#c69b55]"
@@ -75,7 +81,7 @@ export default function DistrictSelectScreen() {
                   </div>
                   <div className="text-[10px] text-slate-500 mt-1">
                     {meta.encounters.length} encounters · first clear +{meta.rewards.xp} XP +{meta.rewards.currency} score
-                    {!unlocked && " — complete the previous district in Story campaign map first"}
+                    {!unlocked && " — requires previously earned legacy campaign progress"}
                   </div>
                 </div>
               </button>

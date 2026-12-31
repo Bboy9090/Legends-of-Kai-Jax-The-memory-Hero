@@ -126,7 +126,7 @@ describe("duo runtime against the real adventure store", () => {
 
   it("a timed counter cancels the wind-up, damages and stuns the enemy", () => {
     useAdventure.getState().spawnEnemies([
-      enemy("winding", 2, 0, { aiState: "telegraph", telegraphTimer: telegraphDuration - 0.1 }),
+      enemy("winding", 0, 2, { aiState: "telegraph", telegraphTimer: telegraphDuration - 0.1 }),
     ]);
     const before = useAdventure.getState().player.health;
     const r = executeCounter();
@@ -142,7 +142,7 @@ describe("duo runtime against the real adventure store", () => {
 
   it("an early counter does nothing to the enemy and locks out the button", () => {
     useAdventure.getState().spawnEnemies([
-      enemy("winding", 2, 0, { aiState: "telegraph", telegraphTimer: 0.05 }),
+      enemy("winding", 0, 2, { aiState: "telegraph", telegraphTimer: 0.05 }),
     ]);
     expect(executeCounter().verdict).toBe("early");
     const e = get("winding");
@@ -155,6 +155,36 @@ describe("duo runtime against the real adventure store", () => {
     useAdventure.getState().spawnEnemies([enemy("idle", 2)]);
     expect(executeCounter().verdict).toBe("no-target");
     expect(hp("idle")).toBe(100);
+  });
+
+  it("does not mutate the encounter projection or award a rejected scripted counter", () => {
+    useAdventure.getState().spawnEnemies([enemy("guard", 0, 2, { aiState: "telegraph", telegraphTimer: telegraphDuration - 0.1 })]);
+    let calls = 0;
+    useAdventure.setState({
+      encounterDamageHandler: () => { throw new Error("generic damage cannot interrupt scripted encounters"); },
+      encounterCounterHandler: () => { calls++; return 0; },
+    });
+    const before = useAdventure.getState().enemies[0];
+    expect(executeCounter().verdict).toBe("no-target");
+    expect(calls).toBe(1);
+    expect(get("guard")).toEqual(before);
+    expect(useAdventure.getState().duoMeter).toBe(0);
+    expect(useAdventure.getState().player.invulnTimer).toBe(0);
+    expect(useDuoCombat.getState().countersLanded).toBe(0);
+    expect(useDuoCombat.getState().comboCount).toBe(0);
+  });
+
+  it.each(["paused", "dead", "finisher"])("suppresses counter entirely while %s", condition => {
+    useAdventure.getState().spawnEnemies([enemy("winding", 0, 2, { aiState: "telegraph", telegraphTimer: telegraphDuration - 0.1 })]);
+    if (condition === "paused") useAdventure.setState({ isPaused: true });
+    if (condition === "dead") useAdventure.setState(s => ({ player: { ...s.player, health: 0 } }));
+    if (condition === "finisher") useAdventure.setState({ duoFinisherTimer: 1 });
+    const before = useAdventure.getState().enemies[0];
+    expect(executeCounter().verdict).toBeNull();
+    expect(get("winding")).toEqual(before);
+    expect(useDuoCombat.getState().lastCounter).toBeNull();
+    expect(useDuoCombat.getState().counterLockout).toBe(0);
+    expect(useAdventure.getState().duoMeter).toBe(0);
   });
 
   it("the finisher needs a full meter, then hits every enemy in range once", () => {

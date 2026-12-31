@@ -3,6 +3,7 @@ import { useRunner } from '../../lib/stores/useRunner';
 import { useAudio } from '../../lib/stores/useAudio';
 import { Settings, UserCheck, Play } from 'lucide-react';
 import { BRAND } from '../../lib/brand';
+import { bindTitleStartKeyboard } from '../../lib/titleKeyboardRouting';
 import { CanonFigure, CanonStormSky } from './canon/CanonArt';
 
 function TitleHeroStage() {
@@ -47,15 +48,7 @@ export default function TitleScreen() {
     setGameState('menu');
   };
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      handleStart();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useEffect(() => bindTitleStartKeyboard(window, handleStart), []);
 
   const releaseVersion = import.meta.env.VITE_RELEASE_VERSION || 'dev';
   const releaseSha = (import.meta.env.VITE_RELEASE_SHA || 'local').slice(0, 7);

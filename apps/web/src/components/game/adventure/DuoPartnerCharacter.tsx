@@ -67,6 +67,7 @@ export default function DuoPartnerCharacter() {
       </mesh>
       <Suspense fallback={null}>
         <OptimizedBeastModel
+          presentationAxis="adventure-z"
           key={partnerHero}
           beast={beast}
           isAttacking={duoFinisherTimer > 0}

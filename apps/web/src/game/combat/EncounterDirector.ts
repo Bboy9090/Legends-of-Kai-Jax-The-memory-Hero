@@ -166,6 +166,11 @@ export class EncounterDirector {
     return target ? target.applySingleHitDamage(damage, isHeavyAttack) : null;
   }
 
+  public applyCounterToEnemy(enemyId: string, damage: number, stunMs: number): EnemyDamageResult | null {
+    const target = this.enemies.find((enemy) => enemy.getEntity().id === enemyId);
+    return target ? target.applyCounterDamage(damage, stunMs) : null;
+  }
+
   private advanceWave(): void {
     const index = WAVE_ORDER.indexOf(this.currentWave);
     if (index < 0 || index >= WAVE_ORDER.length - 1) return;

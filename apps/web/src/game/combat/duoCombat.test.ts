@@ -235,7 +235,7 @@ describe("duo combat: pair identity, element cycling, and arc checks", () => {
   it("keeps each elemental modifier distinct and bounded", () => {
     expect(ELEMENTAL_COMBAT_PROFILES.pyraxis.damageMultiplier).toBeGreaterThan(1);
     expect(ELEMENTAL_COMBAT_PROFILES.pyraxis.healOnHitFraction).toBeGreaterThan(0);
-    expect(ELEMENTAL_COMBAT_PROFILES.thryxen.parryWindowBonusSeconds).toBeGreaterThan(0);
+    expect(ELEMENTAL_COMBAT_PROFILES.thryxen.stunBonusSec).toBeGreaterThan(0);
     expect(ELEMENTAL_COMBAT_PROFILES["kar-voth"].chainFraction).toBeGreaterThan(0);
     expect(ELEMENTAL_COMBAT_PROFILES.myrrkai.duoMeterMultiplier).toBeGreaterThan(1);
     for (const profile of Object.values(ELEMENTAL_COMBAT_PROFILES)) {

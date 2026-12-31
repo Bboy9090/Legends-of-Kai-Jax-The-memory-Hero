@@ -69,6 +69,8 @@ export interface EnemyContract {
   stats: EnemyStats;
   currentState: EnemyAIState;
   stateTimerMs: number;
+  /** Temporary duration of a confirmed counter stun; normal stagger tuning is unchanged. */
+  counterStaggerDurationMs?: number;
   teleportTimerMs: number;
   isStaggered: boolean;
   isArmorBroken: boolean;
@@ -251,7 +253,7 @@ export class EnemyStateMachine {
 
       case 'STAGGER':
         this.enemy.stateTimerMs += dt;
-        if (this.enemy.stateTimerMs >= this.enemy.stats.staggerDurationMs) {
+        if (this.enemy.stateTimerMs >= (this.enemy.counterStaggerDurationMs ?? this.enemy.stats.staggerDurationMs)) {
           this.enemy.isStaggered = false;
           this.transitionTo('APPROACH');
         }
@@ -322,6 +324,20 @@ export class EnemyStateMachine {
       triggeredDeath,
       nextState: this.enemy.currentState,
     };
+  }
+
+  /** Confirm one already-timed counter against the actual active telegraph. */
+  public applyCounterDamage(damage: number, stunMs: number): EnemyDamageResult | null {
+    if (this.enemy.isDead || this.enemy.currentState !== 'TELEGRAPH' ||
+        !Number.isFinite(damage) || damage <= 0 || !Number.isFinite(stunMs) || stunMs <= 0) return null;
+    const result = this.applySingleHitDamage(damage, true);
+    if (result.damageDealt <= 0 || result.triggeredDeath) return result;
+    // A confirmed counter specifically interrupts an attack. Generic heavy-hit
+    // thresholds and armor/anti-stunlock must not leave a countered wind-up live.
+    this.enemy.isStaggered = true;
+    this.enemy.counterStaggerDurationMs = stunMs;
+    this.transitionTo('STAGGER');
+    return { ...result, triggeredStagger: true, nextState: 'STAGGER' };
   }
 
   public clearProjectilesOnRestart(): void {
@@ -418,6 +434,7 @@ export class EnemyStateMachine {
   }
 
   private transitionTo(newState: EnemyAIState): void {
+    if (newState !== 'STAGGER') delete this.enemy.counterStaggerDurationMs;
     this.enemy.currentState = newState;
     this.enemy.stateTimerMs = 0;
   }
