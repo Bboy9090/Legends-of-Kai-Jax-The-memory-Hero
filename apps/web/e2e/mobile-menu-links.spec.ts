@@ -38,7 +38,7 @@ test('portrait main menu routes every advertised entry to a real screen', async 
     [/^LEGENDS ARCHIVE\b/i, 'lore-hub', /Legends of Kai-Jax/i],
     [/^CUSTOMIZE\b/i, 'customization', /Fighters/i],
     [/^OPTIONS\b/i, 'settings', /Settings/i],
-    [/^EXTRAS\b/i, 'abilities', /Character Abilities/i],
+    [/^EXTRAS\b/i, 'abilities', /^Combat Abilities$/i],
     [/^CREDITS\b/i, 'credits', /^Credits$/i],
     [/^EXIT GAME\b/i, 'title', /Legends of Kai-Jax/i],
   ] as const;
@@ -57,7 +57,15 @@ test('portrait main menu routes every advertised entry to a real screen', async 
       await expect(page.getByRole('button', { name: /CONTINUE/i })).toBeVisible();
     } else {
       await expect(page.getByText(visibleText).first()).toBeVisible({ timeout: 10_000 });
-      await resetMenu(page);
+      if (state === 'abilities') {
+        const codex = page.getByTestId('game-codex');
+        await expect(codex.getByRole('heading', { name: 'Combat Abilities' })).toBeVisible();
+        await expect(codex.getByRole('button', { name: 'Abilities', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await codex.getByRole('button', { name: 'Return to main menu' }).click();
+        await expect(page.getByRole('button', { name: /^CONTINUE\b/i })).toBeVisible();
+      } else {
+        await resetMenu(page);
+      }
     }
   }
 

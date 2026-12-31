@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
+import "./LoreHub.css";
 import { useRunner } from "../../lib/stores/useRunner";
 import { Star, Zap, Swords, BookOpen, Skull, ChevronRight, ScrollText } from "../ui/icons";
 import MoveListOverlay from "./MoveListOverlay";
@@ -7,15 +8,31 @@ import { CANON_TURNAROUNDS, canonArtSrc } from "./canon/CanonArt";
 // Canon Kai-Jax (three-quarter view shows all three tails). See canon/CanonArt.tsx.
 const HERO_IMAGE = canonArtSrc("kaijax", "three-quarter");
 
-// Shared placeholder for art that isn't sourced locally yet. Not final
-// character art — the existing branded app icon, used so a missing image
-// never breaks the page.
-const FALLBACK_IMAGE = "/icon.svg";
-
-function handleImageError(e: React.SyntheticEvent<HTMLImageElement>) {
-  const img = e.currentTarget;
-  img.onerror = null;
-  img.src = FALLBACK_IMAGE;
+// A failed character image must never masquerade as branded or alternate art.
+type ArchiveArtProps = {
+  src?: string;
+  alt: string;
+  className: string;
+  style?: React.CSSProperties;
+  decorative?: boolean;
+};
+function ArchiveArt(props: ArchiveArtProps) {
+  return <ArchiveArtImage key={props.src ?? "missing"} {...props} />;
+}
+function ArchiveArtImage({ src, alt, className, style, decorative }: ArchiveArtProps) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return <img src={src} alt={decorative ? "" : alt} className={className}
+      style={style} onError={() => setFailed(true)} />;
+  }
+  // A purely decorative hero background can be omitted. Identity-bearing
+  // portraits and gallery art carry an explicit, readable unavailable state.
+  if (decorative) return null;
+  return <div role="img" aria-label={`${alt} — artwork unavailable`} data-archive-art-unavailable
+    className="w-full h-full flex flex-col gap-1 items-center justify-start bg-[#111827] text-slate-200 p-3 text-center">
+    <span className="text-2xl font-black">{alt}</span>
+    <span className="text-sm text-slate-300">Artwork unavailable</span>
+  </div>;
 }
 
 interface TailData {
@@ -188,7 +205,8 @@ const ELEMENT_ICONS: Record<string, React.ComponentType<{className?: string; siz
 type Section = "home" | "characters" | "tails" | "story" | "combat" | "shards";
 
 /** Player-facing labels. "tails" stays the internal id; Kai-Jax has exactly three tails. */
-const SECTION_LABELS: Record<Section, string> = { home: "home", characters: "characters", tails: "three tails", story: "story", combat: "combat", shards: "shards" };
+const SECTION_LABELS: Record<Section, string> = { home: "Home", characters: "Characters", tails: "Three Tails", story: "Story", combat: "Combat", shards: "Shards" };
+const SECTIONS = Object.keys(SECTION_LABELS) as Section[];
 
 const particles = Array.from({ length: 20 }, (_, i) => ({
   left: `${(i * 17 + 13) % 100}%`,
@@ -199,80 +217,98 @@ const particles = Array.from({ length: 20 }, (_, i) => ({
 export default function LoreHub() {
   const [section, setSection] = useState<Section>("home");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const setGameState = useRunner((s) => s.setGameState);
+  const screen = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLElement>(null);
+  const sectionToggle = useRef<HTMLButtonElement>(null);
+  const focusOnSectionChange = useRef(false);
+  const setGameState = useRunner((state) => state.setGameState);
 
-  const handlePlayGame = () => {
-    setGameState("menu");
+  const focusContent = () => {
+    if (screen.current) screen.current.scrollTop = 0;
+    content.current?.focus({ preventScroll: true });
   };
 
+  useEffect(() => {
+    if (focusOnSectionChange.current) {
+      focusOnSectionChange.current = false;
+      focusContent();
+    }
+  }, [section]);
+
+  const navigateTo = (next: Section) => {
+    setMobileOpen(false);
+    if (section === next) {
+      focusContent();
+    } else {
+      focusOnSectionChange.current = true;
+      setSection(next);
+    }
+  };
+
+  const handlePlayGame = () => setGameState("menu");
+
   return (
-    <div className="kj-safe-screen min-h-screen w-full relative overflow-y-auto overflow-x-hidden" style={{ background: "linear-gradient(to bottom, #050510, #0a0a1a, #050510)" }}>
+    <div ref={screen} className="kj-lorehub kj-safe-screen" data-testid="lorehub-screen" style={{ background: "linear-gradient(to bottom, #050510, #0a0a1a, #050510)" }}>
       {particles.map((p, i) => (
         <div
           key={i}
-          className="fixed w-1 h-1 rounded-full opacity-30 animate-pulse pointer-events-none"
+          aria-hidden="true"
+          className="kj-lorehub-particle fixed w-1 h-1 rounded-full opacity-30 animate-pulse pointer-events-none"
           style={{ left: p.left, top: "-10px", backgroundColor: p.color, animationDelay: p.delay, animationDuration: "3s" }}
         />
       ))}
 
-      <nav className="fixed left-0 right-0 top-6 z-50 sm:top-0" style={{ background: "rgba(5,5,16,0.85)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(46,46,254,0.2)", border: "1px solid rgba(46,46,254,0.5)" }}>
+      <header className="kj-lorehub-header" data-testid="lorehub-header">
+        <nav className="kj-lorehub-nav" aria-label="Legends Archive sections" onKeyDown={(event) => {
+          if (event.key === "Escape" && mobileOpen) {
+            event.preventDefault();
+            setMobileOpen(false);
+            sectionToggle.current?.focus();
+          }
+        }}>
+          <div className="kj-lorehub-brand flex items-center gap-2">
+            <span aria-hidden="true" className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: "rgba(46,46,254,0.2)", border: "1px solid rgba(46,46,254,0.5)" }}>
               <Star className="w-4 h-4 text-blue-400" />
-            </div>
-            <span className="font-black text-sm tracking-tight uppercase text-white">KAI-JAX</span>
+            </span>
+            <span className="font-black text-sm tracking-tight uppercase text-white whitespace-nowrap">KAI-JAX</span>
           </div>
 
-          <div className="hidden md:flex gap-6">
-            {(["home", "characters", "tails", "story", "combat", "shards"] as Section[]).map((s) => (
+          <button
+            ref={sectionToggle}
+            type="button"
+            className="kj-lorehub-section-toggle"
+            aria-label={mobileOpen ? "Close archive sections" : "Open archive sections"}
+            aria-expanded={mobileOpen}
+            aria-controls="lorehub-sections"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{mobileOpen ? <XIcon size={19} /> : <MenuIcon size={19} />}</span>
+            <span>Sections</span>
+          </button>
+
+          <div className="kj-lorehub-section-nav" id="lorehub-sections" data-open={mobileOpen}>
+            {SECTIONS.map((item) => (
               <button
-                key={s === "tails" ? "strands" : s}
-                onClick={() => setSection(s)}
-                className={`uppercase tracking-widest text-xs transition-colors ${section === s ? "text-blue-400" : "text-white/50 hover:text-white"}`}
+                key={item}
+                type="button"
+                onClick={() => navigateTo(item)}
+                aria-current={section === item ? "page" : undefined}
+                aria-controls="lorehub-content"
+                className="kj-lorehub-nav-button"
               >
-                {SECTION_LABELS[s]}
+                {SECTION_LABELS[item]}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setGameState("menu")}
-              className="hidden md:inline-flex px-4 py-1.5 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/40 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 ttransition-all"
-            >
-              Exit to Menu
-            </button>
-            <button className="md:hidden text-white" onClick={() => setMobileOpen(!mobileOpen)}>
-              {mobileOpen ? <XIcon size={20} /> : <MenuIcon size={20} />}
-            </button>
-          </div>
-        </div>
+          <button type="button" onClick={handlePlayGame} className="kj-lorehub-exit">
+            Exit to Menu
+          </button>
+        </nav>
+      </header>
 
-        {mobileOpen && (
-          <div className="md:hidden" style={{ background: "rgba(0,0,0,0.9)", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-            {(["home", "characters", "tails", "story"] as Section[]).map((s) => (
-              <button
-                key={s}
-                onClick={() => { setSection(s); setMobileOpen(false); }}
-                className={`block w-full text-left px-6 py-3 uppercase tracking-widest text-xs ${section === s ? "text-blue-400 bg-blue-500/10" : "text-white/50"}`}
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
-              >
-                {SECTION_LABELS[s]}
-              </button>
-            ))}
-            <button
-              onClick={() => { setMobileOpen(false); setGameState("menu"); }}
-              className="block w-full text-left px-6 py-3 uppercase tracking-widest text-xs text-blue-400"
-            >
-              Exit to Menu
-            </button>
-          </div>
-        )}
-      </nav>
-
-      <main className="pt-24 sm:pt-16">
-        {section === "home" && <HeroSection onNavigate={setSection} onPlayGame={handlePlayGame} />}
+      <main ref={content} id="lorehub-content" tabIndex={-1} aria-label={`${SECTION_LABELS[section]} archive content`} data-section={section}>
+        {section === "home" && <HeroSection onNavigate={navigateTo} onPlayGame={handlePlayGame} />}
         {section === "characters" && <CharactersSection />}
         {section === "tails" && <TailsSection />}
         {section === "story" && <StorySection />}
@@ -280,7 +316,7 @@ export default function LoreHub() {
         {section === "shards" && <ShardsSection />}
       </main>
 
-      <footer className="py-10 text-center" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+      <footer className="kj-lorehub-footer text-center" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
         <h3 className="text-xl font-black text-white mb-2">
           LEGENDS OF <span className="text-blue-400">KAI-JAX</span>
         </h3>
@@ -293,32 +329,32 @@ export default function LoreHub() {
 
 function HeroSection({ onNavigate, onPlayGame }: { onNavigate: (s: Section) => void; onPlayGame: () => void }) {
   return (
-    <section className="min-h-screen flex items-center justify-center relative">
+    <section className="kj-lorehub-hero flex items-center justify-center relative">
       <div className="absolute inset-0 overflow-hidden">
-        <img
+        <ArchiveArt
           src={HERO_IMAGE}
           alt="Kai-Jax"
-          onError={handleImageError}
+          decorative
           className="absolute right-0 top-1/2 -translate-y-1/2 h-[120%] w-auto object-contain opacity-25 md:opacity-40"
         />
         <div className="absolute inset-0" style={{ background: "linear-gradient(to right, #050510 0%, rgba(5,5,16,0.8) 50%, transparent 100%)" }} />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 relative z-10 pt-20">
+      <div className="kj-lorehub-hero-content max-w-7xl mx-auto px-4 relative z-10">
         <div className="max-w-3xl">
-          <p className="text-blue-300/70 text-xs md:text-sm tracking-[0.3em] mb-4 uppercase">Forged in the Raging City</p>
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black mb-4 leading-none text-white">
+          <p className="kj-lorehub-hero-kicker text-blue-300 text-xs md:text-sm tracking-[0.3em] mb-4 uppercase">Forged in the Raging City</p>
+          <h1 className="kj-lorehub-hero-title text-5xl md:text-7xl lg:text-8xl font-black mb-4 leading-none text-white">
             LEGENDS OF <br />
             <span className="text-transparent bg-clip-text" style={{ backgroundImage: "linear-gradient(to right, #FF3B30, #FFD60A, #64D2FF)" }}>
               KAI-JAX
             </span>
           </h1>
-          <p className="text-2xl md:text-3xl text-blue-400 font-black mb-6">THE MEMORY HERO</p>
-          <p className="text-white/50 text-lg md:text-xl max-w-xl mb-10 italic">
+          <p className="kj-lorehub-hero-subtitle text-2xl md:text-3xl text-blue-400 font-black mb-6">THE MEMORY HERO</p>
+          <p className="kj-lorehub-hero-quote text-white/80 text-lg md:text-xl max-w-xl mb-10 italic">
             "Survival without memory is extinction with better design."
           </p>
 
-          <div className="flex flex-wrap gap-4">
+          <div className="kj-lorehub-hero-actions flex flex-wrap gap-4">
             <button
               onClick={onPlayGame}
               className="flex items-center justify-center gap-2 px-8 py-4 min-h-12 rounded-xl font-black text-base uppercase tracking-wider text-white transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap"
@@ -363,11 +399,6 @@ function HeroSection({ onNavigate, onPlayGame }: { onNavigate: (s: Section) => v
           </div>
         </div>
 
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
-          <div className="w-6 h-10 rounded-full flex justify-center pt-2" style={{ border: "2px solid rgba(255,255,255,0.2)" }}>
-            <div className="w-1 h-2 bg-white/50 rounded-full animate-pulse" />
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -375,14 +406,14 @@ function HeroSection({ onNavigate, onPlayGame }: { onNavigate: (s: Section) => v
 
 function CharactersSection() {
   return (
-    <section className="min-h-screen py-24">
+    <section className="kj-lorehub-section">
       <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center mb-16">
+        <div className="kj-lorehub-section-heading text-center mb-16">
           <p className="text-purple-400 text-xs tracking-[0.3em] mb-3 uppercase">The Warriors</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             MEET THE <span className="text-blue-400">LEGENDS</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">Two brothers before convergence. Three distinct persons within one body afterward.</p>
+          <p className="text-white/75 max-w-xl mx-auto text-sm">Two brothers before convergence. Three distinct persons within one body afterward.</p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-20">
@@ -393,30 +424,9 @@ function CharactersSection() {
               style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${char.color}25` }}
             >
               <div className="aspect-square relative overflow-hidden" style={{ background: "rgba(0,0,0,0.4)" }}>
-                {char.image === FALLBACK_IMAGE ? (
-                  <div
-                    className="w-full h-full flex items-center justify-center relative"
-                    style={{
-                      background: `radial-gradient(circle at 50% 35%, ${char.color}40, transparent 48%), linear-gradient(145deg, #080812, #111126)`,
-                    }}
-                    aria-label={`${char.name} character identity card`}
-                  >
-                    <div
-                      className="absolute inset-8 rounded-full blur-2xl opacity-30"
-                      style={{ background: char.color }}
-                    />
-                    <span
-                      className="relative text-6xl md:text-7xl font-black tracking-widest"
-                      style={{ color: char.color, textShadow: `0 0 28px ${char.color}66` }}
-                    >
-                      {char.name.split(/[-\s]/).map((part) => part[0]).join("").slice(0, 3)}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="w-full h-full" style={{ background: `radial-gradient(circle at 50% 40%, ${char.color}40, transparent 58%), linear-gradient(145deg, #080812, #111126)` }}>
-                    <img src={char.image} alt={char.name} onError={handleImageError} className="w-full h-full object-contain object-bottom pt-4" style={{ filter: `drop-shadow(0 0 14px ${char.color}66) drop-shadow(0 18px 22px rgba(0,0,0,.6))` }} />
-                  </div>
-                )}
+                <div className="w-full h-full" style={{ background: `radial-gradient(circle at 50% 40%, ${char.color}40, transparent 58%), linear-gradient(145deg, #080812, #111126)` }}>
+                  <ArchiveArt src={char.image} alt={char.name} className="w-full h-full object-contain object-bottom pt-4" style={{ filter: `drop-shadow(0 0 14px ${char.color}66) drop-shadow(0 18px 22px rgba(0,0,0,.6))` }} />
+                </div>
               </div>
               <div className="p-5">
                 <h3 className="text-xl font-black text-white mb-1">{char.name}</h3>
@@ -438,14 +448,14 @@ function CharactersSection() {
             <h3 className="text-3xl font-black text-white mb-2">CHARACTER <span className="text-red-400">ART</span></h3>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {GALLERY_IMAGES.filter((img) => img.url !== FALLBACK_IMAGE).map((img) => (
+            {GALLERY_IMAGES.map((img) => (
               <div
                 key={img.id}
                 className="rounded-xl overflow-hidden group transition-all duration-300 hover:scale-[1.02]"
                 style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}
               >
                 <div className="aspect-video relative overflow-hidden">
-                  <img src={img.url} alt={img.title} onError={handleImageError} className="w-full h-full object-contain bg-[#c4c4c4] group-hover:scale-105 transition-transform duration-500" />
+                  <ArchiveArt src={img.url} alt={img.title} className="w-full h-full object-contain bg-[#c4c4c4] group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)" }} />
                 </div>
                 <div className="p-3">
@@ -462,15 +472,15 @@ function CharactersSection() {
 
 function TailsSection() {
   return (
-    <section className="min-h-screen py-24" style={{ background: "rgba(0,0,0,0.2)" }}>
+    <section className="kj-lorehub-section" style={{ background: "rgba(0,0,0,0.2)" }}>
       <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center mb-16">
+        <div className="kj-lorehub-section-heading text-center mb-16">
           <p className="text-yellow-400 text-xs tracking-[0.3em] mb-3 uppercase">Three Tails · One Body</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             <span className="text-red-400">THREE</span> STRANDS OF <span className="text-blue-400">POWER</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">Kai-Jax has exactly three physical strands: Bloodward, Storm Current, and Memory Weave.</p>
-          <p className="text-white/35 max-w-xl mx-auto text-xs mt-2" data-testid="energy-domains-note">The Nine Energy Domains are progression capabilities Kai-Jax unlocks, not tails.</p>
+          <p className="text-white/75 max-w-xl mx-auto text-sm">Kai-Jax has exactly three physical strands: Bloodward, Storm Current, and Memory Weave.</p>
+          <p className="text-white/65 max-w-xl mx-auto text-xs mt-2" data-testid="energy-domains-note">The Nine Energy Domains are progression capabilities Kai-Jax unlocks, not tails.</p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -525,14 +535,14 @@ function StorySection() {
   const [expanded, setExpanded] = useState<number | null>(null);
 
   return (
-    <section className="min-h-screen py-24">
+    <section className="kj-lorehub-section">
       <div className="max-w-4xl mx-auto px-4">
-        <div className="text-center mb-16">
+        <div className="kj-lorehub-section-heading text-center mb-16">
           <p className="text-red-400 text-xs tracking-[0.3em] mb-3 uppercase">Legacy game adventure</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             LEGACY <span className="text-blue-400">ADVENTURE</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">
+          <p className="text-white/75 max-w-xl mx-auto text-sm">
             These three acts describe the earlier game adaptation, not the seven-volume novel timeline or proof of a qualified mobile release.
           </p>
           <button
@@ -553,7 +563,11 @@ function StorySection() {
               style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${act.color}20` }}
             >
               <button
-                className="w-full p-5 text-left flex items-start justify-between"
+                type="button"
+                id={`lorehub-act-${act.act}-toggle`}
+                aria-expanded={expanded === act.act}
+                aria-controls={`lorehub-act-${act.act}-detail`}
+                className="kj-lorehub-act-toggle w-full p-5 text-left flex items-start justify-between"
                 onClick={() => setExpanded(expanded === act.act ? null : act.act)}
               >
                 <div>
@@ -562,15 +576,14 @@ function StorySection() {
                   <p className="text-sm italic" style={{ color: `${act.color}CC` }}>{act.subtitle}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs px-2 py-1 rounded-full" style={{ background: `${act.color}15`, color: act.color }}>
+                  <span aria-hidden="true" className="text-xs px-2 py-1 rounded-full" style={{ background: `${act.color}15`, color: act.color }}>
                     Act {act.act}
                   </span>
                   <ChevronRight className={`w-5 h-5 text-white/30 transition-transform ${expanded === act.act ? "rotate-90" : ""}`} />
                 </div>
               </button>
 
-              {expanded === act.act && (
-                <div className="px-5 pb-5" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+              <div id={`lorehub-act-${act.act}-detail`} aria-labelledby={`lorehub-act-${act.act}-toggle`} role="region" hidden={expanded !== act.act} className="px-5 pb-5" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
                   <div className="pt-4">
                     <p className="text-white/40 text-xs mb-1">Region: <span className="text-white/60">{act.region}</span></p>
                     <p className="text-white/55 text-sm leading-relaxed mt-3">{act.narrative}</p>
@@ -580,7 +593,6 @@ function StorySection() {
                     </div>
                   </div>
                 </div>
-              )}
             </div>
           ))}
         </div>
@@ -600,15 +612,15 @@ function StorySection() {
 
 function CombatSection() {
   return (
-    <section className="min-h-screen py-24 px-4">
+    <section className="kj-lorehub-section px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-16">
+        <div className="kj-lorehub-section-heading text-center mb-16">
           <p className="text-cyan-400 text-xs tracking-[0.3em] mb-3 uppercase">Mastery</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             COMBAT <span className="text-cyan-400">DATA</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">
-            Analysis of the Memory Hero's combat forms and tactical protocols.
+          <p className="text-white/75 max-w-xl mx-auto text-sm">
+            Adventure and training controls. The command list reflects the current move table.
           </p>
         </div>
 
@@ -626,7 +638,7 @@ function CombatSection() {
                   <div>
                     <h4 className="text-sm font-bold text-slate-200">Cancelling</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      All light attacks can be cancelled into a Dodge or Heavy strike, allowing for dynamic adaptation to enemy patterns.
+                      Chain light strikes when timing and stamina permit. The command reference shows follow-up actions and their stamina costs.
                     </p>
                   </div>
                 </div>
@@ -635,9 +647,9 @@ function CombatSection() {
                     <Zap className="w-5 h-5 text-purple-400" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-200">Resonance</h4>
+                    <h4 className="text-sm font-bold text-slate-200">Duo Meter</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Successful hits generate Resonance. At 100%, Kai-Jax enters a "Flow State" where stamina costs are halved.
+                      Successful hits and counters build Duo Meter. At 100%, the command list identifies the partnered finisher.
                     </p>
                   </div>
                 </div>
@@ -649,21 +661,21 @@ function CombatSection() {
               <ul className="space-y-3">
                 <li className="flex gap-2 text-sm text-slate-400">
                   <span className="text-cyan-400 font-bold">•</span>
-                  Use Dodge early to utilize i-frames during enemy heavy attacks.
+                  Time Dodge around enemy attacks, or answer a telegraphed wind-up with a counter.
                 </li>
                 <li className="flex gap-2 text-sm text-slate-400">
                   <span className="text-cyan-400 font-bold">•</span>
-                  Heavy strikes break "Stone Armor" on elite enemies.
+                  Heavy strikes have armor during the active attack; armor does not persist through recovery or a tag.
                 </li>
                 <li className="flex gap-2 text-sm text-slate-400">
                   <span className="text-cyan-400 font-bold">•</span>
-                  Combine Light attacks with Dash for optimal crowd control.
+                  Tag Kai or Jax to change the active brother, and use the move list for element and skill commands.
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="flex flex-col items-center">
+          <div className="kj-lorehub-command-reference flex min-w-0 flex-col items-center">
              <p className="text-[10px] text-cyan-300 font-bold uppercase tracking-[0.3em] mb-4">Live Command Reference</p>
              <MoveListOverlay />
           </div>
@@ -675,22 +687,22 @@ function CombatSection() {
 
 function ShardsSection() {
   const shards = [
-    { id: "s1", title: "The Fall of Sector-7", unlocked: true, content: "The day the Raging City began its final decline. Kai and Jax were children then, hiding in the steam tunnels of the Ash District." },
-    { id: "s2", title: "The Third Voice", unlocked: true, content: "Kai-Jax is not a temporary fusion mode. He is the independent third person within the shared body, with memory and responsibility of his own." },
-    { id: "s3", title: "Boryn's Secret", unlocked: false, content: "Locked. Complete Act II to reveal the truth about the General's origin." },
-    { id: "s4", title: "The Three-Strand Accord", unlocked: false, content: "Locked. Deeper memory reveals how Bloodward, Storm Current, and Memory Weave remain distinct without dividing the body." },
+    { id: "s1", title: "The Fall of Sector-7", available: true, content: "The day the Raging City began its final decline. Kai and Jax were children then, hiding in the steam tunnels of the Ash District." },
+    { id: "s2", title: "The Third Voice", available: true, content: "Kai-Jax is not a temporary fusion mode. He is the independent third person within the shared body, with memory and responsibility of his own." },
+    { id: "s3", title: "Boryn's Secret", available: false, content: null },
+    { id: "s4", title: "The Three-Strand Accord", available: false, content: null },
   ];
 
   return (
-    <section className="min-h-screen py-24 px-4">
+    <section className="kj-lorehub-section px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-16">
+        <div className="kj-lorehub-section-heading text-center mb-16">
           <p className="text-purple-400 text-xs tracking-[0.3em] mb-3 uppercase">Archive</p>
           <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
             MEMORY <span className="text-purple-400">SHARDS</span>
           </h2>
-          <p className="text-white/50 max-w-xl mx-auto text-sm">
-            Fragments of truth recovered from the Rift. Some memories are still fragmented.
+          <p className="text-white/75 max-w-xl mx-auto text-sm">
+            Available archive excerpts and unavailable entries. This reference does not track mission rewards or character unlocks.
           </p>
         </div>
 
@@ -699,23 +711,23 @@ function ShardsSection() {
             <div
               key={shard.id}
               className={`p-6 rounded-2xl border-2 transition-all ${
-                shard.unlocked
+                shard.available
                   ? "bg-white/5 border-purple-500/30"
-                  : "bg-black/40 border-slate-800 grayscale opacity-60"
+                  : "bg-black/40 border-slate-700"
               }`}
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${shard.unlocked ? "bg-purple-500/20" : "bg-slate-800"}`}>
-                  <ScrollText className={`w-4 h-4 ${shard.unlocked ? "text-purple-400" : "text-slate-600"}`} />
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${shard.available ? "bg-purple-500/20" : "bg-slate-800"}`}>
+                  <ScrollText className={`w-4 h-4 ${shard.available ? "text-purple-400" : "text-slate-400"}`} />
                 </div>
-                <h3 className={`font-bold ${shard.unlocked ? "text-white" : "text-slate-500"}`}>{shard.title}</h3>
+                <h3 className={`font-bold ${shard.available ? "text-white" : "text-slate-300"}`}>{shard.title}</h3>
               </div>
               <p className="text-sm text-slate-400 leading-relaxed italic">
-                {shard.unlocked ? `"${shard.content}"` : "Memory integrity compromised. Complete mission objectives to reconstruct."}
+                {shard.available ? `"${shard.content}"` : "This archive excerpt is not currently available."}
               </p>
-              {!shard.unlocked && (
-                <div className="mt-4 flex items-center gap-2 text-[10px] text-slate-600 uppercase font-black tracking-widest">
-                  <Skull className="w-3 h-3" /> Encrypted
+              {!shard.available && (
+                <div className="mt-4 flex items-center gap-2 text-[11px] text-slate-400 uppercase font-bold tracking-wide">
+                  <Skull className="w-3 h-3" /> Excerpt unavailable
                 </div>
               )}
             </div>

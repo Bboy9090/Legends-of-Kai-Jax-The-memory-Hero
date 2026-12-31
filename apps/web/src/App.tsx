@@ -222,7 +222,9 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
           missionId={storyMissionId}
           characterId={charId}
           onComplete={(success, goNext) => {
-            if (success) {
+            // The legacy story settles on actual results entry, before
+            // navigation/reload. Ashblock retains its independent handler.
+            if (success && ashblockAssets) {
               useMissions.getState().startMission("story", storyMissionId);
               useMissions.getState().completeMission(true);
               useRunner.getState().setLastPlayedTitle(

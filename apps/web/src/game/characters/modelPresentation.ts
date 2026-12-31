@@ -23,3 +23,12 @@ export function enemyRegistryId(id: string): string {
   if (id === 'erasure-choir') return 'erasure_choir';
   return id;
 }
+
+/** Legacy registry aliases remain for source lineage, but an enemy cannot
+ * present another named character's body as its own. Verified mission assets
+ * follow a separate identity-bound manifest. */
+export function admitsEnemyRegistryModel(id: string, path?: string): boolean {
+  if (!path) return false;
+  const identity = enemyRegistryId(id).replace(/-/g, '_');
+  return path === `/models/enemies/${identity}_master.glb`;
+}

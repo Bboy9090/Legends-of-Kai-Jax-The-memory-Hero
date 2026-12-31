@@ -5,9 +5,14 @@ import { useAdventure } from "../../../lib/stores/useAdventure";
 import { getFighterById } from "../../../lib/characters";
 import OptimizedBeastModel from "../models/OptimizedBeastModel";
 import ElementalAura from "./ElementalAura";
+import { advanceMobileFormation, type MobileFormation } from "./mobileFrame";
+import { isTouchDevice } from "../../../lib/touchUtils";
 
 export default function DuoPartnerCharacter() {
   const groupRef = useRef<THREE.Group>(null);
+  const mobile = useRef(isTouchDevice());
+  const formation = useRef<MobileFormation | null>(null);
+  const session = useRef<number | null>(null);
   const enabled = useAdventure((s) => s.duoEnabled);
   const partnerHero = useAdventure((s) => s.partnerHero);
   const activeElement = useAdventure((s) => s.activeElement);
@@ -18,7 +23,7 @@ export default function DuoPartnerCharacter() {
   const velocityZ = useAdventure((s) => s.player.velocityZ);
   const beast = useMemo(() => getFighterById(partnerHero), [partnerHero]);
 
-  useFrame(() => {
+  useFrame((_, rawDelta) => {
     const group = groupRef.current;
     if (!group || !enabled) return;
     const state = useAdventure.getState();
@@ -30,6 +35,15 @@ export default function DuoPartnerCharacter() {
 
     let x = player.posX + rightX * 1.55 - forwardX * 1.25;
     let z = player.posZ + rightZ * 1.55 - forwardZ * 1.25;
+    if (mobile.current) {
+      if (session.current !== state.roamSessionId) {
+        session.current = state.roamSessionId;
+        formation.current = null;
+      }
+      formation.current = advanceMobileFormation(player, formation.current, rawDelta);
+      x = formation.current.point.posX;
+      z = formation.current.point.posZ;
+    }
     const target = state.duoFinisherTargetId
       ? state.enemies.find((enemy) => enemy.id === state.duoFinisherTargetId && !enemy.isDead)
       : undefined;

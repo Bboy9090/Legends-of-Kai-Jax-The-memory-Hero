@@ -93,3 +93,38 @@ export function turnTowardYaw(current: number, target: number, rate: number, del
   const difference = Math.atan2(Math.sin(target - current), Math.cos(target - current));
   return current + difference * Math.min(1, Math.max(0, rate * delta));
 }
+
+export type PlanarControlBasis = { x: number; z: number };
+/** Hold a camera-relative planar basis through a continuous input gesture.
+ * A camera following facing must not turn a held strafe into a circle.
+ * Neutral input releases the basis, allowing the next gesture to reorient. */
+export function resolvePlanarControlBasis(
+  previous: PlanarControlBasis | null, cameraForward: PlanarControlBasis,
+): PlanarControlBasis {
+  if (previous) return previous;
+  const length = Math.hypot(cameraForward.x, cameraForward.z);
+  return Number.isFinite(length) && length > 1e-6
+    ? { x: cameraForward.x / length, z: cameraForward.z / length }
+    : { x: 0, z: -1 };
+}
+
+export function planarInputToWorld(inputX: number, inputZ: number, forward: PlanarControlBasis): PlanarControlBasis {
+  const length = Math.hypot(inputX, inputZ);
+  if (!Number.isFinite(length) || length <= 0) return { x: 0, z: 0 };
+  const x = inputX / length, z = inputZ / length;
+  return { x: -forward.z * x - forward.x * z, z: forward.x * x - forward.z * z };
+}
+
+/** A striding body should face its actual resolved travel, not a tempting
+ * but contradictory input during the pivot brake or a boundary slide.
+ * At rest, intent still permits turning in place; neutral rest preserves yaw. */
+export function locomotionTargetYaw(
+  currentYaw: number, actualVelocity: PlanarPoint, intent: PlanarPoint,
+  motionThreshold = 0.15,
+): number {
+  const speed = Math.hypot(actualVelocity.x, actualVelocity.z);
+  if (Number.isFinite(speed) && speed > motionThreshold) return Math.atan2(actualVelocity.x, actualVelocity.z);
+  const intendedSpeed = Math.hypot(intent.x, intent.z);
+  return Number.isFinite(intendedSpeed) && intendedSpeed > 1e-6
+    ? Math.atan2(intent.x, intent.z) : currentYaw;
+}

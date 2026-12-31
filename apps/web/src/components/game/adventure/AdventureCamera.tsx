@@ -29,7 +29,7 @@ function resolveAdventureCameraMode(p: {
 }
 
 export default function AdventureCamera() {
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
   const reduceMotion = useAccessibility((s) => s.reduceMotion);
   const targetRef = useRef(new THREE.Vector3());
   const idealLookRef = useRef(new THREE.Vector3());
@@ -59,10 +59,16 @@ export default function AdventureCamera() {
     }
 
     if (mobile.current && camera instanceof THREE.PerspectiveCamera) {
-      const {duoEnabled,duoFinisherTargetId} = useAdventure.getState();
+      const {duoEnabled,duoFinisherTargetId,partnerHero} = useAdventure.getState();
       const target = aliveEnemies.find(e=>e.id===duoFinisherTargetId) ??
         mobileFocus(player, autoTarget, nearest?.e);
-      const view = frameDuel(player, duoEnabled, target, camera.aspect, frame.current, delta);
+      // Partner updates before the camera in the same frame. Include actual
+      // placement during normal flanking, side transitions and finishers.
+      const partner = duoEnabled ? (scene.children.find(c => c.name === "duo-partner-" + partnerHero) ?? scene.getObjectByName("duo-partner-" + partnerHero)) : undefined;
+      const actualPartner = partner?.visible ? {
+        posX: partner.position.x, posZ: partner.position.z, posY: partner.position.y,
+      } : undefined;
+      const view = frameDuel(player, duoEnabled, target, camera.aspect, frame.current, delta, actualPartner);
       frame.current = view;
       if(camera.fov!==view.fov) {camera.fov=view.fov;camera.updateProjectionMatrix();}
       camera.position.set(view.x,view.y+view.sin*view.distance,view.z+view.cos*view.distance);
@@ -94,7 +100,9 @@ export default function AdventureCamera() {
     while (headingDelta > Math.PI) headingDelta -= Math.PI * 2;
     while (headingDelta < -Math.PI) headingDelta += Math.PI * 2;
     const headingK = 1 - Math.exp(-(mode === "exploration" ? 7.5 : 9) * delta);
-    headingRef.current += headingDelta * headingK;
+    // Reorient once planted. A camera tracking turning yaw while the user
+    // holds strafe creates a feedback loop in camera-relative movement.
+    if (!player.isMoving) headingRef.current += headingDelta * headingK;
 
     const forwardX = Math.sin(headingRef.current);
     const forwardZ = Math.cos(headingRef.current);

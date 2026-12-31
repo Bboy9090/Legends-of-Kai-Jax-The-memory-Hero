@@ -12,7 +12,7 @@ import { DODGE, STAMINA_CONFIG, COMBO_CONFIG } from "../../../game/tuning/advent
 import { getAutoTarget } from "../../../game/combat/targeting";
 import * as THREE from "three";
 import { MOVEMENT_TUNING } from "../../../game/tuning/movementTuning";
-import { canSteerOutOfAttack, stepResponsiveVelocity, resolveBoundedPlanarStep, PLANTED_LOCOMOTION, turnTowardYaw } from "../../../game/movement/movementMath";
+import { canSteerOutOfAttack, stepResponsiveVelocity, resolveBoundedPlanarStep, PLANTED_LOCOMOTION, turnTowardYaw, locomotionTargetYaw, resolvePlanarControlBasis, planarInputToWorld, type PlanarControlBasis } from "../../../game/movement/movementMath";
 import { MISSION6_ID, MISSION6_RESCUE_GAMEPAD_BUTTON, findRecoverableMemory, isGamepadRescueEdge } from "../../../lib/mission6";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { ELEMENTAL_FORCES } from "../../../game/combat/duoCombat";
@@ -36,9 +36,7 @@ const PAD_ELEMENT = 8;
 const TAG_INVULN_SEC = 0.25;
 
 const _camDir = new THREE.Vector3();
-const _camRight = new THREE.Vector3();
-const _moveDir = new THREE.Vector3();
-const _worldUp = new THREE.Vector3(0, 1, 0);
+
 
 function firstConnectedGamepad(): Gamepad | null {
   if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return null;
@@ -57,6 +55,7 @@ export default function AdventurePlayerController() {
   const dodgeDirRef = useRef({ x: 0, z: 0 });
   const attackHitRef = useRef(false);
   const velSmoothRef = useRef({ x: 0, z: 0 });
+  const controlBasis = useRef<PlanarControlBasis | null>(null);
   const prevHealthRef = useRef<number | null>(null);
   const idleBanterElapsedRef = useRef(0);
   const idleBanterCooldownRef = useRef(0);
@@ -80,6 +79,7 @@ export default function AdventurePlayerController() {
       prevKeysRef.current = {};
       prevPadButtonsRef.current = [];
       velSmoothRef.current = { x: 0, z: 0 };
+      controlBasis.current = null;
       useTouchInput.getState().releaseJoystick();
       useTouchInput.setState({ pendingAttacks: [] });
       const s = useAdventure.getState();
@@ -128,6 +128,7 @@ export default function AdventurePlayerController() {
       return;
     }
     if (store.isPaused) {
+      controlBasis.current = null;
       rememberInputs();
       return;
     }
@@ -256,15 +257,12 @@ export default function AdventurePlayerController() {
     let worldZ = 0;
     if (hasInput) {
       state.camera.getWorldDirection(_camDir);
-      _camDir.y = 0;
-      _camDir.normalize();
-      _camRight.crossVectors(_camDir, _worldUp).normalize();
-      _moveDir.set(0, 0, 0);
-      _moveDir.addScaledVector(_camRight, inputX);
-      _moveDir.addScaledVector(_camDir, -inputZ);
-      _moveDir.normalize();
-      worldX = _moveDir.x;
-      worldZ = _moveDir.z;
+      controlBasis.current = resolvePlanarControlBasis(controlBasis.current, { x: _camDir.x, z: _camDir.z });
+      const move = planarInputToWorld(inputX, inputZ, controlBasis.current);
+      worldX = move.x;
+      worldZ = move.z;
+    } else {
+      controlBasis.current = null;
     }
 
     // Hot Pizza Slice pickup (Ashblock encounter)
@@ -474,8 +472,9 @@ export default function AdventurePlayerController() {
     if (isRunning && hasInput && moving) store.useStamina(15 * delta);
     else if (p.staminaRegenDelay <= 0 && p.combatState === CombatState.FREE) store.regenStamina(STAMINA_CONFIG.regenRate * delta);
 
-    if (hasInput) {
-      const targetRot = Math.atan2(worldX, worldZ);
+    if (moving || hasInput) {
+      const targetRot = locomotionTargetYaw(p.rotY, resolved.velocity,
+        hasInput ? { x: worldX, z: worldZ } : { x: 0, z: 0 });
       store.setPlayerRot(turnTowardYaw(p.rotY, targetRot, TURN_SPEED, delta));
     }
 

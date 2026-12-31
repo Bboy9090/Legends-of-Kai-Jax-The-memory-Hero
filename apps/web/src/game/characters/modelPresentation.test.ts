@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveModelPresentation } from './modelPresentation';
+import { resolveModelPresentation, admitsEnemyRegistryModel, enemyRegistryId } from './modelPresentation';
 import { MODEL_REGISTRY, PRELOAD_MODEL_IDS } from '../../assets/modelRegistry';
 import { readFileSync } from 'node:fs';
 
@@ -37,4 +37,15 @@ describe('canonical fighter presentation', () => {
     expect(src).not.toContain('FALLBACK_MODEL_PATH');
     expect(src).toContain('for (const id of PRELOAD_MODEL_IDS)');
   });
+});
+
+it('admits only exact same-name enemy masters, not legacy aliases reusing hero or boss bodies', () => {
+  for (const id of ['hollow-architect', 'erasure-choir', 'fang_enforcer', 'syndicate_stalker']) {
+    expect(admitsEnemyRegistryModel(id, MODEL_REGISTRY[enemyRegistryId(id)].path)).toBe(true);
+  }
+  expect(MODEL_REGISTRY['blazing-fox'].path).toBe('/models/characters/kai_master.glb');
+  for (const id of ['blazing-fox', 'silver', 'steelwolf', 'abyss', 'voltage-fang']) {
+    expect(admitsEnemyRegistryModel(id, MODEL_REGISTRY[id].path)).toBe(false);
+  }
+  expect(admitsEnemyRegistryModel('vharok')).toBe(false);
 });

@@ -10,7 +10,7 @@ import { ENEMY_TIERS } from "../../../game/tuning/enemyTuning";
 import { civilianPursuitStep } from "../../../lib/civilianPursuit";
 import { approachMovementStep, retreatMovementStep, withinAttackRange } from "../../../lib/enemyMovement";
 import { turnTowardYaw } from "../../../game/movement/movementMath";
-import { enemyRegistryId } from "../../../game/characters/modelPresentation";
+import { enemyRegistryId, admitsEnemyRegistryModel } from "../../../game/characters/modelPresentation";
 import { stepAirborne } from "../../../game/combat/airborneJuggle";
 import {
   findLimbs,
@@ -119,7 +119,8 @@ function CounterCue({ enemy }: { enemy: AdventureEnemy }) {
 }
 
 function EnemyMesh({ enemy, ashblockAssets }: EnemyMeshProps) {
-  const config = getModelConfig(enemyRegistryId(enemy.fighterId));
+  const registered = getModelConfig(enemyRegistryId(enemy.fighterId));
+  const config = admitsEnemyRegistryModel(enemy.fighterId, registered?.path) ? registered : null;
   const modelPath = ashblockAssets ? verifiedAshblockUrl(ashblockAssets, `/models/enemies/${enemy.fighterId}_master.glb`) : config?.path;
   if (!modelPath) {
     if (enemy.isDead) return null;
