@@ -68,3 +68,7 @@ To prevent duplicate rewrites and drifting parallel branches, **every agent work
 4. **One Local Checkout Per Game:**
    - Keep a single local working folder synced to `origin/main` after each merge. Delete temporary/duplicate working copies once verified merged.
 
+
+## Owner gameplay lock — no novel missions (2026-12-31)
+
+The playable game must not mount reading-only Bloodward chapter missions, even in an optional archive, or award mission progress for reading. Keep original novel material and validated legacy save receipts intact outside playable navigation. Only actual gameplay missions may enter the quest list; do not stage fake combat or invent canon to fill a missing level. Prevent stale chapter routes from reopening, and regression-test the route denial and legacy save preservation.

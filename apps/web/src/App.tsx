@@ -36,21 +36,6 @@ import TitleScreen from "./components/game/TitleScreen";
 import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
 import StoryHubScreen from "./components/game/StoryHubScreen";
-import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
-import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
-import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
-import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
-import BloodwardChapterThirteen from "./components/game/BloodwardChapterThirteen";
-import BloodwardChapterFourteen from "./components/game/BloodwardChapterFourteen";
-import BloodwardChapterFifteen from "./components/game/BloodwardChapterFifteen";
-import BloodwardChapterTwelve from "./components/game/BloodwardChapterTwelve";
-import BloodwardChapterEleven from "./components/game/BloodwardChapterEleven";
-import BloodwardChapterTen from "./components/game/BloodwardChapterTen";
-import BloodwardChapterNine from "./components/game/BloodwardChapterNine";
-import BloodwardChapterEight from "./components/game/BloodwardChapterEight";
-import BloodwardChapterSeven from "./components/game/BloodwardChapterSeven";
-import BloodwardChapterSix from "./components/game/BloodwardChapterSix";
-import BloodwardChapterFive from "./components/game/BloodwardChapterFive";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
 import CharacterAbilityScreen from "./components/game/CharacterAbilityScreen";
@@ -219,6 +204,15 @@ function App() {
       console.log('[Blocker A Trace] App render', { phase, gameState, battleCanvasActive });
     }
   }, [phase, gameState, battleCanvasActive]);
+
+  // Retired reading-only routes must never mount, even if a stale caller
+  // requests one. Preserve profile receipts; only abandon transient navigation.
+  useEffect(() => {
+    if (gameState.startsWith("bloodward-chapter-")) {
+      useRunner.getState().setGameState("story-hub");
+      if (phase !== "ready") useGame.getState().reset();
+    }
+  }, [gameState, phase]);
 
   // If we left battle with phase "ended" but navigated to a menu screen, recover so UI mounts.
   useEffect(() => {
@@ -399,21 +393,6 @@ function App() {
 
         {/* Story Hub (Raging City Map) */}
         {phase === "ready" && gameState === "story-hub" && <StoryHubScreen />}
-        {phase === "ready" && gameState === "bloodward-chapter-one" && <BloodwardChapterOne />}
-        {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
-        {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
-        {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
-        {phase === "ready" && gameState === "bloodward-chapter-thirteen" && <BloodwardChapterThirteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-fourteen" && <BloodwardChapterFourteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-fifteen" && <BloodwardChapterFifteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-twelve" && <BloodwardChapterTwelve />}
-        {phase === "ready" && gameState === "bloodward-chapter-eleven" && <BloodwardChapterEleven />}
-        {phase === "ready" && gameState === "bloodward-chapter-ten" && <BloodwardChapterTen />}
-        {phase === "ready" && gameState === "bloodward-chapter-nine" && <BloodwardChapterNine />}
-        {phase === "ready" && gameState === "bloodward-chapter-eight" && <BloodwardChapterEight />}
-        {phase === "ready" && gameState === "bloodward-chapter-seven" && <BloodwardChapterSeven />}
-        {phase === "ready" && gameState === "bloodward-chapter-six" && <BloodwardChapterSix />}
-        {phase === "ready" && gameState === "bloodward-chapter-five" && <BloodwardChapterFive />}
 
         {/* Story / Adventure Legend Select */}
         {phase === "ready" && gameState === "character-select" && <LegendSelectScreen />}

@@ -458,7 +458,7 @@ test("story shell: Raging City hub routes through playable legend selection", as
   );
   await expect(page.getByRole("heading", { name: /Story Hub.*Raging City/i })).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole("button", { name: /View Quest Details/i }).click();
+  await page.getByRole("button", { name: "View Legacy Quest Details", exact: true }).click();
   await page.waitForFunction(
     () => (window as any).runnerStore?.getState?.().gameState === "character-select",
     null,

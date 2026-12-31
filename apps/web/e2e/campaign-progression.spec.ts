@@ -131,7 +131,7 @@ test('pre-fusion Ashblock story renders the locked dialogue and real encounter t
   const play = page.getByTestId('ashblock-play');
   await expect(play).toBeVisible();
   await expect(play).toContainText('Play');
-  await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeHidden();
+  await expect(page.getByTestId('bloodward-chapter-one-launch')).toHaveCount(0);
   const baseline = await page.evaluate(() => {
     const state = (window as any).runnerStore.getState();
     return { score: state.totalScore, profile: state.activeProfileIndex, other: state.profiles[1] };
@@ -252,118 +252,54 @@ test('Ashblock rejects a missing scoped GLB before story combat can start', asyn
 
 
 
-// Bloodward is a linear story (owner direction 2026-12-24): each beat shows what
-// happens next and one Continue button. No option lists, no failure branches.
-const BLOODWARD = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'] as const;
-const LEGACY_CHOICE_SELECTOR = [
-  'data-choice-id', 'data-hearing-choice', 'data-rescue-action', 'data-high-road-action', 'data-warning-action', 'data-camp-action',
-  'data-oath-action', 'data-drill-action', 'data-loft-action', 'data-household-action', 'data-shelter-action', 'data-school-action',
-  'data-training-action', 'data-hidden-arms-action',
-].map(attr => `[${attr}]`).join(', ');
-async function openBloodwardArchive(page: import('@playwright/test').Page) {
-  const archive = page.getByTestId('bloodward-narrative-archive');
-  await expect(archive).toBeVisible();
-  if (await archive.getAttribute('open') === null) {
-    await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeHidden();
-    await page.getByTestId('bloodward-archive-toggle').click();
-  }
-  await expect(archive).toHaveAttribute('open', '');
-  await expect(page.getByTestId('bloodward-chapter-one-launch')).toBeVisible();
+// Owner lock: no reading-only chapter missions, including an optional archive.
+const RETIRED_CHAPTERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'] as const;
+
+async function expectCombatOnlyHub(page: import('@playwright/test').Page) {
+  await expect(page.getByTestId('campaign-mission-list')).toBeVisible();
+  await expect(page.getByTestId('ashblock-play')).toBeEnabled();
+  await expect(page.locator('[data-testid="bloodward-narrative-archive"], [data-testid="bloodward-archive-toggle"], [data-testid^="bloodward-chapter-"][data-testid$="-launch"], [data-story-continue], [data-chapter-summary]')).toHaveCount(0);
 }
 
-const bloodwardReceipt = (page: import('@playwright/test').Page, chapter: string, profile = 0) =>
-  page.evaluate(([c, i]) => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[i as number][`bloodwardChapter${c}Receipt`], [chapter, profile] as const);
-
-/** Plays an open chapter to the end using only Continue, checking no option list appears. */
-async function playBloodwardChapter(page: import('@playwright/test').Page) {
-  const proceed = page.locator('[data-story-continue]');
-  const finish = page.getByRole('button', { name: 'Story hub', exact: true });
-  for (let beat = 0; beat < 120; beat++) {
-    await expect(proceed.or(finish)).toBeVisible();
-    await expect(page.locator(LEGACY_CHOICE_SELECTOR)).toHaveCount(0);
-    if (await finish.isVisible()) return beat;
-    await expect(page.locator('[data-story-beat]')).not.toBeEmpty();
-    await proceed.click();
-  }
-  throw new Error('Chapter did not finish within 120 beats');
-}
-
-test('Bloodward Chapter 1 is linear, persists per profile and never clears legacy campaign', async ({ page }) => {
-  test.setTimeout(120_000);
+test('story hub exposes playable combat routes and no novel archive', async ({ page }) => {
   await page.goto('/');
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
-  await openBloodwardArchive(page);
-  const launch = page.getByTestId('bloodward-chapter-one-launch');
-  await expect(page.getByTestId('bloodward-chapter-two-launch')).toBeDisabled();
-  await launch.click();
-  await expect(page.locator('[data-story-continue]')).toHaveCount(1);
-  await expect(page.locator(LEGACY_CHOICE_SELECTOR)).toHaveCount(0);
-  expect(await bloodwardReceipt(page, 'One')).toBeNull();
-  const beats = await playBloodwardChapter(page);
-  expect(beats).toBe(5);
-  await expect(page.getByTestId('bloodward-chapter-cleared')).toBeVisible();
+  await expectCombatOnlyHub(page);
+  await expect(page.locator('[data-mission-id="story_act1_m1"]')).toBeEnabled();
+  await expect(page.locator('[data-mission-id="story_act1_m2"]')).toBeDisabled();
+});
+
+test('all fifteen retired chapter routes return to combat hub without granting receipts or rewards', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterHub(page, []);
   const profiles = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles);
-  expect(profiles[0].bloodwardChapterOneReceipt).toEqual(['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask']);
-  expect(profiles[0].completedStoryMissionIds).toEqual([]);
-  expect(profiles[1].bloodwardChapterOneReceipt).toBeNull();
-  await page.getByRole('button', { name: 'Story hub', exact: true }).click();
-  await openBloodwardArchive(page);
-  await expect(launch).toContainText('Cleared');
-  await reloadThroughTitle(page);
-  await page.getByRole('button', { name: /^STORY\b/i }).click();
-  await openBloodwardArchive(page);
-  await expect(launch).toContainText('Cleared');
-  await expect(page.getByTestId('bloodward-chapter-two-launch')).toBeEnabled();
-});
-
-test('Bloodward Chapters 1–15 clear through Continue only, save receipts and survive reloads', async ({ page }) => {
-  test.setTimeout(480_000);
-  await page.goto('/');
-  await reloadThroughTitle(page);
-  await page.getByRole('button', { name: /^STORY\b/i }).click();
-  await openBloodwardArchive(page);
-  const launchOf = (chapter: string) => page.getByTestId(`bloodward-chapter-${chapter.toLowerCase()}-launch`);
-  await expect(launchOf('Fifteen')).toBeDisabled();
-  await expect(launchOf('Fifteen')).toContainText('Complete Chapter 14 first');
-  for (const [index, chapter] of BLOODWARD.entries()) {
-    if (chapter === 'Eleven') await page.setViewportSize({ width: 390, height: 844 });
-    if (chapter === 'Thirteen') await page.setViewportSize({ width: 412, height: 915 });
-    const launch = launchOf(chapter);
-    await expect(launch).toBeEnabled();
-    if (index + 1 < BLOODWARD.length) await expect(launchOf(BLOODWARD[index + 1])).toBeDisabled();
-    await launch.click();
-    await playBloodwardChapter(page);
-    const receipt = await bloodwardReceipt(page, chapter);
-    expect(receipt, `Chapter ${chapter} receipt`).toBeTruthy();
-    expect(await bloodwardReceipt(page, chapter, 1), `Chapter ${chapter} profile 2`).toBeNull();
-    if (chapter === 'Two') expect(receipt.actions).toHaveLength(15);
-    await expect(page.locator(`[data-chapter-summary="${index + 1}"]`)).toBeVisible();
-    if (index + 1 < BLOODWARD.length) await expect(page.locator(`[data-chapter-continue="${index + 2}"]`)).toBeVisible();
-    await page.getByRole('button', { name: 'Story hub', exact: true }).click();
-    await openBloodwardArchive(page);
-    await expect(launch).toContainText('Cleared');
-    if (chapter === 'Five' || chapter === 'Ten' || chapter === 'Fifteen') {
-      await reloadThroughTitle(page);
-      await page.getByRole('button', { name: /^STORY\b/i }).click();
-      await openBloodwardArchive(page);
-      for (const done of BLOODWARD.slice(0, index + 1)) await expect(launchOf(done)).toContainText('Cleared');
-    }
+  for (const chapter of RETIRED_CHAPTERS) {
+    const route = `bloodward-chapter-${chapter}`;
+    // Old caller / diagnostic ingress: the shipped router must reject even a raw state update.
+    await page.evaluate(state => (window as any).runnerStore.setState({ gameState: state }), route);
+    await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().gameState)).toBe('story-hub');
+    await expectCombatOnlyHub(page);
+    await expect(page.getByTestId(route)).toHaveCount(0);
   }
-  const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles[0]);
-  expect(profile.completedStoryMissionIds).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles)).toEqual(profiles);
 });
 
-test('Bloodward chapter summary Continue starts the next chapter directly', async ({ page }) => {
+test('legacy chapter receipts survive a normal reload but never reopen the retired novel routes', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/');
+  await enterHub(page, []);
+  const receipt = ['clear-filter', 'reset-and-seal', 'return-bracelet', 'climb-and-vent', 'follow-brask'];
+  // Fixture represents an existing valid old save, not gameplay earned in this test.
+  const before = await page.evaluate(oldReceipt => {
+    const saved = JSON.parse(localStorage.getItem('kai-jax-save')!);
+    saved.state.profiles[0].bloodwardChapterOneReceipt = oldReceipt;
+    saved.state.gameState = 'bloodward-chapter-two';
+    localStorage.setItem('kai-jax-save', JSON.stringify(saved));
+    return saved.state.profiles;
+  }, receipt);
   await reloadThroughTitle(page);
   await page.getByRole('button', { name: /^STORY\b/i }).click();
-  await openBloodwardArchive(page);
-  await page.getByTestId('bloodward-chapter-one-launch').click();
-  await playBloodwardChapter(page);
-  await expect(page.getByTestId('chapter-summary-beats')).toHaveText('5');
-  await page.locator('[data-chapter-continue="2"]').click();
-  await expect(page.getByTestId('bloodward-chapter-two')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as any).runnerStore.getState().gameState)).toBe('bloodward-chapter-two');
+  await expectCombatOnlyHub(page);
+  expect(await page.evaluate(() => (window as any).runnerStore.getState().profiles)).toEqual(before);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kai-jax-save')!).state.profiles)).toEqual(before);
 });
