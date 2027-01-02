@@ -120,11 +120,11 @@ export default function BeastPreview() {
   const godInfo = activeGod ? GOD_TITLES[activeGod] : null;
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-gradient-to-b from-[#07070d] via-purple-950/20 to-[#07070d]">
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-gradient-to-b from-[#07070d] via-purple-950/20 to-[#07070d]" data-testid="beast-preview-screen">
       <div className="flex items-center justify-between px-4 py-3 shrink-0">
         <button
           onClick={() => setGameState("menu")}
-          className="px-4 py-2 rounded-lg border border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white transition-all"
+          className="kj-touch-target px-4 py-2 rounded-lg border border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white transition-all"
         >
           Back
         </button>
@@ -143,9 +143,10 @@ export default function BeastPreview() {
               setActiveGod(null);
               setActiveFighter(f.id);
             }}
-            className={`px-4 py-1.5 rounded-lg font-bold text-sm transition-all ${
+            aria-pressed={!activeGod && activeFighter === f.id}
+            className={`kj-touch-target px-4 py-1.5 rounded-lg font-bold text-sm transition-all ${
               !activeGod && activeFighter === f.id
-                ? "text-white scale-105"
+                ? "text-white"
                 : "text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500"
             }`}
             style={
@@ -171,7 +172,8 @@ export default function BeastPreview() {
             key={g}
             data-testid={`beast-preview-god-${g}`}
             onClick={() => setActiveGod(g)}
-            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all border ${
+            aria-pressed={activeGod === g}
+            className={`kj-touch-target px-3 py-1 rounded-lg font-bold text-xs transition-all border ${
               activeGod === g ? "text-white" : "text-slate-400 hover:text-white border-slate-700 hover:border-slate-500"
             }`}
             style={activeGod === g ? { borderColor: GOD_FORCE_COLOUR[g], boxShadow: `0 0 16px ${GOD_FORCE_COLOUR[g]}55` } : undefined}

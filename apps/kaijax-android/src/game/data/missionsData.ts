@@ -9,9 +9,9 @@ export const MISSION_1_STEPS: MissionStep[] = [
     targetPos: [0, 0, -14],
     dialogueOnStart: [
       {
-        speaker: 'Bovar (Comms)',
-        role: 'Adoptive Father',
-        portraitHero: 'bovar',
+        // Retired development attribution (Bovar): Boryn/Borax assignment is unverified.
+        speaker: 'Unresolved guardian (Comms)',
+        role: 'Legacy adaptation — attribution unverified',
         text: 'Kai, Jax—stay off the main avenue! The Fang Syndicate locked down the Alley Gate and swept half the block.',
       },
       {
@@ -102,7 +102,7 @@ export const MISSION_1_STEPS: MissionStep[] = [
         speaker: 'Fang Enforcer',
         role: 'Syndicate Heavy Commander',
         portraitHero: 'enforcer',
-        text: 'Two stray cubs rattling the gate? Bovar should\'ve kept you chained indoors. Ashblock belongs to the Fang now.',
+        text: 'Two stray cubs rattling the gate? Your guardian should\'ve kept you chained indoors. Ashblock belongs to the Fang now.',
       },
       {
         speaker: 'Jax',
@@ -137,7 +137,7 @@ export const FUSION_AWAKENING_DIALOGUE = [
     speaker: 'Kai',
     role: 'Memory-Web Heir',
     portraitHero: 'kai' as const,
-    text: 'Ember, Storm, and Memory... three threads, one will. Grab on, brother—NOW!',
+    text: 'Bloodward, Storm Current, and Memory Weave... three threads. Grab on, brother—NOW!',
   },
   {
     speaker: 'Kai-Jax',
@@ -161,9 +161,9 @@ export const MISSION_1_VICTORY_DIALOGUE = [
     text: 'That felt like thunder and fire forged into one body. Whatever Borax and Boryn hid from us... it\'s waking up.',
   },
   {
-    speaker: 'Bovar (Comms)',
-    role: 'Adoptive Father',
-    portraitHero: 'bovar' as const,
+    // Do not infer a living post-convergence father from this legacy line.
+    speaker: 'Unresolved guardian (Comms)',
+    role: 'Legacy adaptation — attribution unverified',
     text: 'I felt that surge from three blocks away. Catch your breath, boys—Sector-7 scouts already know the gate fell. Rest at Ashblock and prepare.',
   },
 ];

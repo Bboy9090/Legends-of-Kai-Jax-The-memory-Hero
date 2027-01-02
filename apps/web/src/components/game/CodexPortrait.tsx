@@ -4,7 +4,15 @@ import { useState } from "react";
  * Character portrait with an honest fallback: when no approved portrait file
  * exists yet, show the character's initials instead of a broken image.
  */
-export default function CodexPortrait({ src, name, className, style }: { src?: string; name: string; className: string; style?: React.CSSProperties }) {
+type PortraitProps = { src?: string; name: string; className: string; style?: React.CSSProperties };
+
+// Remount the image state when a different source is selected. A failed
+// image must not suppress a later character's verified portrait.
+export default function CodexPortrait(props: PortraitProps) {
+  return <PortraitImage key={props.src ?? "pending"} {...props} />;
+}
+
+function PortraitImage({ src, name, className, style }: PortraitProps) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return <img src={src} alt={name} className={className} style={style} onError={() => setFailed(true)} />;

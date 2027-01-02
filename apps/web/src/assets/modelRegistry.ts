@@ -342,7 +342,7 @@ export function hasModel(fighterId: string): boolean {
  * Models preloaded at app startup for zero-latency battle entry.
  * Kai-Jax loads first since it's the default hero.
  */
-export const PRELOAD_MODEL_IDS = ["kai-jax", "jaxon", "kaison"] as const;
+export const PRELOAD_MODEL_IDS = ["kai-jax", "kai", "jax"] as const;
 
 /**
  * Environment GLBs built by scripts/blender/build_kaijax_assets.py (headless Blender).

@@ -38,6 +38,12 @@ export class AnimationStateMachine {
   private previousState: AnimationState = 'idle';
   private transitions: AnimationTransition[] = [];
   private currentAction: THREE.AnimationAction | null = null;
+  private pendingFinish: ((event: THREE.AnimationMixerEventMap['finished']) => void) | null = null;
+
+  private cancelCompletion() {
+    if (this.pendingFinish) this.mixer.removeEventListener('finished', this.pendingFinish);
+    this.pendingFinish = null;
+  }
 
   constructor(mixer: THREE.AnimationMixer, animations: THREE.AnimationClip[]) {
     this.mixer = mixer;
@@ -46,7 +52,7 @@ export class AnimationStateMachine {
     // Create actions for all animations
     animations.forEach((clip) => {
       const action = mixer.clipAction(clip);
-      action.setLoop(THREE.LoopRepeat, 1);
+      action.setLoop(THREE.LoopRepeat, Infinity);
       this.actions.set(clip.name, action);
     });
   }
@@ -62,16 +68,20 @@ export class AnimationStateMachine {
    * Set animation state - REAL IMPLEMENTATION
    */
   setState(newState: AnimationState, force: boolean = false) {
-    if (newState === this.currentState && !force) return;
+    if (newState === this.currentState && this.currentAction && !force) return true;
 
     const action = this.actions.get(newState);
     if (!action) {
       console.warn(`Animation state "${newState}" not found`);
-      return;
+      return false;
     }
 
+    this.cancelCompletion();
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.clampWhenFinished = false;
+
     // Cross-fade from previous to new
-    if (this.currentAction) {
+    if (this.currentAction && this.currentAction !== action) {
       const fadeTime = 0.2; // Default fade time
       this.currentAction.fadeOut(fadeTime);
       action.reset().fadeIn(fadeTime).play();
@@ -82,6 +92,7 @@ export class AnimationStateMachine {
     this.previousState = this.currentState;
     this.currentState = newState;
     this.currentAction = action;
+    return true;
   }
 
   /**
@@ -104,22 +115,29 @@ export class AnimationStateMachine {
    */
   playOnce(state: AnimationState, onComplete?: () => void) {
     const action = this.actions.get(state);
-    if (!action) return;
+    if (!action) return false;
 
+    this.cancelCompletion();
+    if (this.currentAction && this.currentAction !== action) this.currentAction.fadeOut(0.2);
     action.setLoop(THREE.LoopOnce, 1);
-    action.reset().play();
+    action.clampWhenFinished = true;
+    action.reset().fadeIn(0.2).play();
 
-    if (onComplete) {
-      const handleComplete = () => {
-        onComplete();
-        action.removeEventListener('finished', handleComplete);
-        // Return to idle
-        this.setState('idle');
-      };
-      action.addEventListener('finished', handleComplete);
-    }
-
+    this.previousState = this.currentState;
+    this.currentState = state;
     this.currentAction = action;
+
+    // AnimationMixer emits finished, not AnimationAction. Another action on
+    // this mixer may finish while fading out; only our exact action counts.
+    const handleComplete = (event: THREE.AnimationMixerEventMap['finished']) => {
+      if (event.action !== action || this.currentAction !== action) return;
+      this.cancelCompletion();
+      this.setState('idle', true);
+      onComplete?.();
+    };
+    this.pendingFinish = handleComplete;
+    this.mixer.addEventListener('finished', handleComplete);
+    return true;
   }
 
   /**
@@ -133,6 +151,7 @@ export class AnimationStateMachine {
    * Stop all animations
    */
   stopAll() {
+    this.cancelCompletion();
     this.actions.forEach((action) => {
       action.stop();
     });
@@ -170,15 +189,17 @@ export function useAnimationStateMachine(
   // Update state machine every frame (via useFrame in component)
   const setState = (state: AnimationState) => {
     if (stateMachineRef.current) {
-      stateMachineRef.current.setState(state);
-      setCurrentState(state);
+      if (stateMachineRef.current.setState(state)) setCurrentState(state);
     }
   };
 
   const playOnce = (state: AnimationState, onComplete?: () => void) => {
     if (stateMachineRef.current) {
-      stateMachineRef.current.playOnce(state, onComplete);
-      setCurrentState(state);
+      const sm = stateMachineRef.current;
+      if (sm.playOnce(state, () => {
+        setCurrentState(sm.getCurrentState());
+        onComplete?.();
+      })) setCurrentState(state);
     }
   };
 

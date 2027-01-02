@@ -63,43 +63,36 @@ export const FOUR_HERITAGES: HeritageInfo[] = [
     name: 'Myrr\'Kai',
     aspect: 'Memory',
     color: '#8B5CF6',
-    description: 'Memory reconstruction, hidden history, perception, and identity. Anchors Kai\'s Memory Weave and reveals erased truth.',
+    description: 'The surviving memory thread: remembrance, hidden history, perception, and identity.',
     canonSource: 'Confirmed Canon',
   },
   {
     id: 'pyraxis',
     name: 'Pyraxis',
-    aspect: 'Sacrifice and Ember',
+    aspect: 'Protective Heat and Sacrifice',
     color: '#F97316',
-    description: 'Fire, venom, sacrifice, and the cost of power. Fuels Web of Pyraxis and Ember Venom strikes.',
+    description: 'Protective heat and sacrifice: endurance, the cost of power, and refusal to abandon others.',
     canonSource: 'Confirmed Canon',
   },
   {
     id: 'karvoth',
     name: 'Kar-Voth',
-    aspect: 'Hunger and Storm',
+    aspect: 'Motion and Hunger',
     color: '#38BDF8',
-    description: 'Storm pressure, overwhelming force, survival, and destructive potential. Surges through Jax\'s Storm Mane.',
+    description: 'Gold motion and hunger: survival, displacement, overwhelming forward force, and the refusal to kneel.',
     canonSource: 'Confirmed Canon',
   },
   {
     id: 'thryxen',
     name: 'Thryxen',
-    aspect: 'Law and Sovereignty',
+    aspect: 'Storm and Restraint',
     color: '#D4AF37',
-    description: 'Predatory awareness, discipline, control, and authority.Sharpens threat detection and counter timing.',
+    description: 'Storm and restraint: pressure, law, discipline, and control.',
     canonSource: 'Confirmed Canon',
   },
 ];
 
 export const FAMILY_AND_MENTORS: FamilyFigure[] = [
-  {
-    name: 'Bovar',
-    title: 'Adoptive Father',
-    speciesOrRole: 'Guardian & Anchor in Ashblock Heights',
-    heritageLink: 'Foundational Survival',
-    description: 'Raised Kai and Jax in the lower tiers of the Raging City, instilling loyalty and warning them against the Fang Syndicate.',
-  },
   {
     name: 'Boryn',
     title: 'Protector & Mentor',
@@ -281,13 +274,13 @@ export const CANON_AUDIT_NOTES = [
   },
   {
     topic: 'Kai-Jax Three-Tail Rule',
-    status: 'Strictly Enforced',
-    detail: 'The fused form Kai-Jax manifests strictly three primary physical tails (Ember, Storm, Memory). Nine-domain progression unlocks radiant Energy Domains rather than extra physical tails.',
+    status: 'Canon rule; physical qualification pending',
+    detail: 'Kai-Jax has strictly three primary physical tails: Bloodward, Storm Current, and Memory Weave. Nine Energy Domains are not extra physical tails. The individual divine binding of each tail is not yet ratified.',
   },
   {
     topic: 'Canon-Gated Fusion',
-    status: 'Strictly Enforced',
-    detail: 'Kai-Jax fusion remains locked until the narrative climax of Mission 1 Phase 2 against the Fang Enforcer, then operates with gauge cost, duration, and cooldown.',
+    status: 'Legacy game adaptation',
+    detail: 'In the legacy adventure, fusion is designed to unlock at Mission 1 Phase 2 against the Fang Enforcer, then use gauge cost, duration, and cooldown. This is not the novel chronology or a physical-runtime certification.',
   },
   {
     topic: 'Gameplay Adaptations',

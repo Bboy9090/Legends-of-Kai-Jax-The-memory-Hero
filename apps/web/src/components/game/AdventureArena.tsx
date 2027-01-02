@@ -220,6 +220,7 @@ function Player3D({
   const groundedRef = useRef(true);
   const currentAttackRef = useRef<AttackType | null>(null);
   const attackTimerRef = useRef(0);
+  const hitStopRemainingRef = useRef(0);
   const attackPhaseRef = useRef<'windup' | 'active' | 'recovery' | null>(null);
   const hitEnemiesThisSwingRef = useRef<Set<number>>(new Set());
 
@@ -233,6 +234,10 @@ function Player3D({
   useFrame((state, delta) => {
     const keys = getKeys();
     const dt = Math.min(delta, 0.05);
+    if (hitStopRemainingRef.current > 0) {
+      hitStopRemainingRef.current = Math.max(0, hitStopRemainingRef.current - dt);
+      return;
+    }
 
     let moveX = 0;
     let moveZ = 0;
@@ -313,7 +318,7 @@ function Player3D({
       if (positionRef.current.distanceTo(enemy.position) < ATTACK_RANGE) {
         hitEnemiesThisSwingRef.current.add(i);
         onHitEnemy(i, 25);
-        useFluidCombat.setState({ hitStop: 0.05 });
+        hitStopRemainingRef.current = 0.05;
       }
     });
   };

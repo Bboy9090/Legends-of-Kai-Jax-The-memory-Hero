@@ -32,7 +32,8 @@ export interface CharacterData {
   stats: CharacterStats;
   bio: string;
   lore: string;
-  portraitPath: string;
+  /** Only a present, dedicated canon portrait; absent means pending. */
+  portraitPath?: string;
   visualIdentity: {
     primaryColor: string;
     accentColor: string;
@@ -100,7 +101,7 @@ export const KAI_DATA: CharacterData = {
     {
       characterId: 'kai-jax',
       type: 'ally',
-      description: 'Converges with Jax to become Kai-Jax',
+      description: 'Before convergence, fights alongside Jax; afterward remains Kai within the one body shared with Jax and Kai-Jax',
     },
     {
       characterId: 'boryn',
@@ -117,7 +118,7 @@ export const KAI_JAX_DATA: CharacterData = {
   name: 'Kai-Jax',
   displayName: 'KAI-JAX',
   title: 'The Memory Hero',
-  description: 'A legendary fusion of two heroes. Kai-Jax wields the power of combined memories and storm fury.',
+  description: 'The independent third person who shares one physical body with Kai and Jax.',
   faction: 'UNIFIED RESISTANCE',
   role: 'Hybrid',
   tier: 'S',
@@ -144,29 +145,24 @@ export const KAI_JAX_DATA: CharacterData = {
     },
   },
   bio: 'Kai-Jax is the third person who emerged when Kai and Jax became one body: one shared life with three distinct identities, Kai, Jax and Kai-Jax, and exactly three tails (Bloodward, Storm Current and Memory Weave). As the Memory Hero he carries independent memory and shared responsibility without erasing either brother. The Nine Energy Domains describe progression, not additional physical tails.',
-  lore: 'When two heroes become one, the world trembles. Kai-Jax emerged during the darkest hour of the Rift invasion, his existence a beacon of hope that unity could triumph over division.',
+  lore: 'The brothers’ irreversible convergence gives rise to Kai-Jax, recognized as a third person in Sector-7. They share one physical body without surrendering their names, agency or responsibility.',
   portraitPath: '/images/canon/portraits/kai-jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#00f2ff',
     accentColor: '#efc76d',
-    visualThemes: ['Cyan Glow', 'Fusion Shards', 'Prismatic Trails', 'Storm Energy'],
-    silhouette: 'fusion-form',
+    visualThemes: ['Cyan Glow', 'Memory Weave', 'Prismatic Trails', 'Storm Energy'],
+    silhouette: 'one-body-sabertooth',
   },
   relationships: [
     {
-      characterId: 'kaison',
+      characterId: 'kai',
       type: 'ally',
-      description: 'Part of Kai-Jax\'s dual nature; the strategic mind',
+      description: 'Kai remains an independent person sharing the same body',
     },
     {
-      characterId: 'jaxon',
+      characterId: 'jax',
       type: 'ally',
-      description: 'Part of Kai-Jax\'s dual nature; the speed incarnate',
-    },
-    {
-      characterId: 'silver',
-      type: 'mentor',
-      description: 'The Time Sage who helped control the fusion',
+      description: 'Jax remains an independent person sharing the same body',
     },
   ],
 };
@@ -204,25 +200,25 @@ export const JAX_DATA: CharacterData = {
       'Void': 5,
     },
   },
-  bio: 'Jax is the incarnation of speed and electricity. His body channels the power of lightning, allowing him to strike with devastating velocity before opponents can react.',
-  lore: 'Born in the Voltage District during a lightning storm, Jax grew up with electricity as his constant companion. He became a Storm Ronin to protect others from the Void threat.',
+  bio: 'Jax is a charcoal-obsidian feline sabertooth with electric-blue eyes, seven distinct storm-mane crests and silver-blue lightning channels. He fights with speed, pressure and displacement.',
+  lore: 'One of two unclaimed cubs, Jax survived Raging City with Kai until Boryn took them in. His trials connect him to Kar-Voth and Thryxen; he remains Jax after convergence.',
   portraitPath: '/images/canon/portraits/jax.webp', // canon turnaround crop (2026-11-28)
   visualIdentity: {
     primaryColor: '#5aaeff',
     accentColor: '#ff8c00',
-    visualThemes: ['Electric Purple', 'Voltage Quills', 'Blur Effects', 'Thunder Trail'],
-    silhouette: 'feline-hybrid',
+    visualThemes: ['Electric Blue', 'Seven Storm-Mane Crests', 'Blur Effects', 'Thunder Trail'],
+    silhouette: 'feline-sabertooth',
   },
   relationships: [
     {
       characterId: 'kai-jax',
       type: 'ally',
-      description: 'Converges with Kai to become Kai-Jax',
+      description: 'After irreversible convergence, remains Jax within the shared body alongside Kai and Kai-Jax',
     },
     {
       characterId: 'kai',
       type: 'ally',
-      description: 'His brother; they fight as a pair',
+      description: 'His brother; they fight as a physical pair before convergence and cooperate internally afterward',
     },
   ],
 };
@@ -262,7 +258,7 @@ export const KAISON_DATA: CharacterData = {
   },
   bio: 'Kaison is the strategic counterpart to Jax\'s raw speed. With fox-like reflexes and mastery over webs, he executes precise strikes from the shadows.',
   lore: 'Growing up in the refugee sectors, Kaison learned to survive through cunning and precision. His web-weaving abilities are both a tool and a reflection of his strategic mind.',
-  portraitPath: '/images/characters/kaison.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#22d3ee',
     accentColor: '#ff6347',
@@ -323,7 +319,7 @@ export const SILVER_DATA: CharacterData = {
   },
   bio: 'Silver is a traveler from a timeline consumed by the Void. His mastery of time allows him to see possible futures and prevent catastrophic outcomes.',
   lore: 'From a doomed future where the Void consumed everything, Silver was sent back to change fate. He is the oldest soul in this timeline, with memories spanning centuries.',
-  portraitPath: '/images/characters/silver.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#c0c0c0',
     accentColor: '#ffd700',
@@ -377,7 +373,7 @@ export const VOLTER_DATA: CharacterData = {
   },
   bio: 'Volter is pure chaos and energy incarnate. Born from a ruptured memory shard, this lightning beast follows instinct over strategy.',
   lore: 'When a memory crystal shattered in the Thunder Valley, it fused with a wild beast. Volter emerged as a force of nature, neither fully beast nor fully intelligent.',
-  portraitPath: '/images/characters/volter.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#ffff00',
     accentColor: '#ff6347',
@@ -439,12 +435,12 @@ export const BORYN_DATA: CharacterData = {
     {
       characterId: 'kai-jax',
       type: 'ally',
-      description: 'Protects the Memory Hero at any cost',
+      description: 'His paternal legacy guides the brothers and Kai-Jax; his Bloodward death is permanent',
     },
     {
       characterId: 'borax',
       type: 'ally',
-      description: 'Fellow elder and companion in protection',
+      description: 'Sworn/adoptive brother trained under Vharok; Borax later becomes the brothers’ chosen second father',
     },
   ],
 };
@@ -493,12 +489,12 @@ export const BORAX_DATA: CharacterData = {
     {
       characterId: 'jax',
       type: 'mentor',
-      description: 'Trained in the Storm Ronin ways',
+      description: 'Chosen second father and mentor from Storm Ronin onward',
     },
     {
-      characterId: 'kaison',
+      characterId: 'kai',
       type: 'mentor',
-      description: 'Shaped through discipline and strategy',
+      description: 'Chosen second father and mentor from Storm Ronin onward',
     },
   ],
 };
@@ -536,7 +532,7 @@ export const VHAROK_DATA: CharacterData = {
   },
   bio: 'Vharok, the Elder Fang, presided over the brutal selection and training of children for mercenary service. Boryn and Borax were raised under his doctrine, and its harm shapes how each of them later chooses to be a father. His final refusal of power does not absolve what he did.',
   lore: 'Vharok built a doctrine of deprivation. He teaches: "Survive everything. Transcend limits. Endure until you understand."',
-  portraitPath: '/images/characters/vharck.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#9d4edd',
     accentColor: '#e0aaff',
@@ -564,7 +560,7 @@ export const AURELION_DATA: CharacterData = {
   name: 'Aurelion',
   displayName: 'AURELION',
   title: 'The Time-Bound',
-  description: 'Survivor from an erased future. Wields temporal slip energy.',
+  description: 'A member of the Fracture Circle whose continuity is threatened.',
   faction: 'FRACTURE CIRCLE',
   role: 'Mage',
   tier: 'A',
@@ -590,22 +586,17 @@ export const AURELION_DATA: CharacterData = {
       'Physical': 10,
     },
   },
-  bio: 'Worn but resilient. Carries memories of a timeline that no longer exists. Temporal magic flows through him.',
-  lore: 'From a future where the Void consumed everything, Aurelion escaped through fractured time. He remembers what should have been lost.',
-  portraitPath: '/images/characters/aurelion.png',
+  bio: 'Aurelion survives incompatible continuity and struggles to preserve his present identity.',
+  lore: 'Selene is his sister. Aurelion ultimately relinquishes control of a possible future and affirms his present identity.',
+  // Dedicated approved/current portrait is not available.
+
   visualIdentity: {
     primaryColor: '#00d9ff',
     accentColor: '#ffd60a',
     visualThemes: ['Temporal Blue', 'Fractured Time', 'Slip Energy', 'Echoes'],
     silhouette: 'time-touched',
   },
-  relationships: [
-    {
-      characterId: 'silver',
-      type: 'ally',
-      description: 'Fellow time survivor from alternate timeline',
-    },
-  ],
+  relationships: [],
 };
 
 export const SELENE_DATA: CharacterData = {
@@ -641,7 +632,7 @@ export const SELENE_DATA: CharacterData = {
   },
   bio: 'Veiled in mystery, Selene perceives threads of fate and identity invisible to others. Her visions guide those who seek clarity.',
   lore: 'Born of ancient Myrr\'kai bloodlines, Selene exists between worlds. She reads what is hidden and speaks what others dare not hear.',
-  portraitPath: '/images/characters/selene.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#7c3aed',
     accentColor: '#d8b4fe',
@@ -652,7 +643,7 @@ export const SELENE_DATA: CharacterData = {
     {
       characterId: 'kai-jax',
       type: 'ally',
-      description: 'Reads the threads of his dual nature',
+      description: 'Recognizes the three distinct identities without removing their agency',
     },
   ],
 };
@@ -690,7 +681,7 @@ export const MIRI_DATA: CharacterData = {
   },
   bio: 'A survivor centered on the protection of identity and consent. Her guardianship is absolute and unbreakable.',
   lore: 'Miri guards her name and her identity with fierce determination. She teaches: "Your name is yours alone. Your consent cannot be taken."',
-  portraitPath: '/images/characters/miri.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#06b6d4',
     accentColor: '#a7f3d0',
@@ -733,7 +724,7 @@ export const OLD_MOSS_DATA: CharacterData = {
   },
   bio: 'Ancient beast-kin tied to living memory ecology. His roots run deep through generations of the Raging City.',
   lore: 'Old Moss remembers when the city was young. His body is the earth\'s memory, his spirit bound to all life around him.',
-  portraitPath: '/images/characters/old-moss.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#10b981',
     accentColor: '#a7f3d0',
@@ -776,7 +767,7 @@ export const RIKKA_DATA: CharacterData = {
   },
   bio: 'Small but unstoppable. This fire-line hero carries a heart full of courage that burns brighter than her tiny frame.',
   lore: 'Rikka burns with the spirit of a hero. "Size doesn\'t matter when your heart\'s on fire. I\'ve got more courage than heroes ten times my size."',
-  portraitPath: '/images/characters/rikka.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#f97316',
     accentColor: '#fbbf24',
@@ -819,7 +810,7 @@ export const MIREK_DATA: CharacterData = {
   },
   bio: 'Underground scout and forgotten-ways guide. Strikes from shadows and knows the deep paths no one else dares traverse.',
   lore: 'Mirek burrows through the city\'s underbelly, guiding those lost to the surface. He knows routes through the forgotten foundations.',
-  portraitPath: '/images/characters/mirek.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#92400e',
     accentColor: '#d97706',
@@ -862,7 +853,7 @@ export const SABLE_NINE_DATA: CharacterData = {
   },
   bio: 'Ambiguous rival-survivor with a dangerous connection to prophecy. Walks the line between ally and enemy.',
   lore: 'Sable Nine exists between worlds. Her prophecies are both warning and threat. "I am the shadow you cast but never see."',
-  portraitPath: '/images/characters/sable-nine.png',
+  // Dedicated approved/current portrait is not available.
   visualIdentity: {
     primaryColor: '#5b21b6',
     accentColor: '#c084fc',

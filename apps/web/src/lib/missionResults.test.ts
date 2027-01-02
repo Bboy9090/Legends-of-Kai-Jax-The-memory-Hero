@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_STORY_MISSIONS } from "./story_missions";
-import { formatMissionTime, gradeMission, missionParSeconds, nextStoryMissionId } from "./missionResults";
+import { captureMissionStats, formatMissionTime, gradeMission, gradeStoryMission, missionParSeconds, nextStoryMissionId, UNAVAILABLE_MISSION_STATS } from "./missionResults";
 
 describe("gradeMission", () => {
   it("awards S for a clean, fast, combo-heavy clear", () => {
@@ -13,7 +13,22 @@ describe("gradeMission", () => {
     expect(low.grade).toBe("D");
   });
   it("is robust to bad input", () => {
-    expect(gradeMission({ timeSec: 0, enemiesDefeated: 0, healthKept: Number.NaN, bestCombo: -3 }, 60).score).toBe(30);
+    expect(gradeMission({ timeSec: 0, enemiesDefeated: 0, healthKept: Number.NaN, bestCombo: -3 }, 60)).toEqual({ grade: null, score: null });
+    const clean = { timeSec: 40, enemiesDefeated: 6, healthKept: 1, bestCombo: 10 };
+    for (const timeSec of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(gradeMission({ ...clean, timeSec }, 60)).toEqual({ grade: null, score: null });
+    }
+    for (const parSec of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(gradeMission(clean, parSec)).toEqual({ grade: null, score: null });
+    }
+    for (const stats of [{ ...clean, healthKept: 1.1 }, { ...clean, bestCombo: 1.5 }, { ...clean, enemiesDefeated: -1 }]) {
+      expect(gradeMission(stats, 60)).toEqual({ grade: null, score: null });
+    }
+  });
+  it("never ranks the real narrative-only epilogue", () => {
+    const mission = ALL_STORY_MISSIONS.find((m) => m.id === "story_act3_m15")!;
+    expect(mission.enemyWaves).toHaveLength(0);
+    expect(gradeStoryMission(mission, { timeSec: 42, enemiesDefeated: 0, healthKept: 1, bestCombo: 10 })).toEqual({ grade: null, score: null });
   });
 });
 
@@ -43,4 +58,36 @@ describe("nextStoryMissionId", () => {
 
 it("formats mission time as m:ss", () => {
   expect(formatMissionTime(65.4)).toBe("1:05");
+});
+
+it("reports invalid mission times as unavailable", () => {
+  for (const time of [-1, Number.NaN, Number.POSITIVE_INFINITY]) expect(formatMissionTime(time)).toBe("Unavailable");
+  expect(formatMissionTime(0)).toBe("0:00");
+});
+
+describe("terminal mission snapshot", () => {
+  it("keeps the outcome stable if live state changes during the outro", () => {
+    const clock = { activeMs: 43200, bestCombo: 7 };
+    const combat = { enemiesDefeated: 3, player: { health: 52, maxHealth: 80 } };
+    const result = captureMissionStats(clock, combat);
+    const before = gradeMission(result, 60);
+    clock.activeMs += 20000;
+    clock.bestCombo = 10;
+    combat.enemiesDefeated += 5;
+    combat.player.health = 0;
+    expect(result).toEqual({ timeSec: 43.2, bestCombo: 7, enemiesDefeated: 3, healthKept: 0.65 });
+    expect(gradeMission(result, 60)).toEqual(before);
+    expect(Object.isFrozen(result)).toBe(true);
+  });
+
+  it("distinguishes an actual defeat from absent or invalid measurements", () => {
+    const clock = { activeMs: 10000, bestCombo: 0 };
+    expect(captureMissionStats(clock, { enemiesDefeated: 0, player: { health: -5, maxHealth: 80 } }).healthKept).toBe(0);
+    for (const player of [{ health: Infinity, maxHealth: 80 }, { health: 20, maxHealth: 0 }, { health: 20, maxHealth: Infinity }]) {
+      const snapshot = captureMissionStats(clock, { enemiesDefeated: 0, player });
+      expect(Number.isNaN(snapshot.healthKept)).toBe(true);
+      expect(gradeMission(snapshot, 60)).toEqual({ grade: null, score: null });
+    }
+    expect(gradeMission(UNAVAILABLE_MISSION_STATS, 60)).toEqual({ grade: null, score: null });
+  });
 });

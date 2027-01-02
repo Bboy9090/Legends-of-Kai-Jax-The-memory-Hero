@@ -30,7 +30,7 @@ export const CORE_CHARACTER_ASSET_AUTHORITY: Record<CoreCharacterId, CharacterAs
     status: 'blocked-pending-approved-asset',
     approvedPath: null,
     legacyRuntimePath: '/models/characters/kai_master.glb',
-    notes: 'Kai requires the approved current Wolf / Red Fox / Smilodon-line design before release qualification.',
+    notes: 'Kai requires the approved current ash-and-silver feline sabertooth design, with four independent dorsal spider limbs, violet-black memory-web markings, and ember accents, before release qualification.',
   },
   jax: {
     id: 'jax',

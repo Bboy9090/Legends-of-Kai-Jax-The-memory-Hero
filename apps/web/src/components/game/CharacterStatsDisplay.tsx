@@ -5,7 +5,7 @@
 
 import React from 'react';
 import CodexPortrait from './CodexPortrait';
-import { getCharacterData } from '../../lib/characterStats';
+import { getPublicCodexData } from '../../lib/codexAuthority';
 import { Heart, Zap, Shield, Flame } from 'lucide-react';
 
 interface CharacterStatsDisplayProps {
@@ -14,12 +14,12 @@ interface CharacterStatsDisplayProps {
 }
 
 export default function CharacterStatsDisplay({ characterId, showLore = true }: CharacterStatsDisplayProps) {
-  const characterData = getCharacterData(characterId);
+  const characterData = getPublicCodexData(characterId);
 
   if (!characterData) {
     return (
       <div className="text-center text-[#a79372] text-sm">
-        Character not found
+        Canonical character details pending or unavailable
       </div>
     );
   }
@@ -82,7 +82,7 @@ export default function CharacterStatsDisplay({ characterId, showLore = true }: 
       {/* STATS BARS */}
       <div>
         <div className="mb-4 text-[10px] uppercase tracking-[0.28em] text-[#a48c65]">
-          Combat Stats
+          Game combat-profile stats (not story canon)
         </div>
         <div className="space-y-3">
           {[

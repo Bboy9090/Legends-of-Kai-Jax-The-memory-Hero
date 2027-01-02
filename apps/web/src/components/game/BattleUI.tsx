@@ -8,7 +8,7 @@ import MoveSetTooltip from "./MoveSetTooltip";
 import { getMoveSet } from "../../lib/combatAbilities";
 import { useState, useEffect, useRef } from "react";
 import { isTouchDevice } from "../../lib/touchUtils";
-import { Zap, RotateCcw, Home, Star, Sparkles, CheckCircle2, XCircle, Target, ChevronRight } from "../ui/icons";
+import { Zap, RotateCcw, Home, Star, Sparkles, CheckCircle2, XCircle, Target } from "../ui/icons";
 
 // ⚡ LEGENDARY SYNERGY METER
 function SynergyMeter({
@@ -614,7 +614,6 @@ function ResultsScreen({
   score,
   onRematch,
   onMenu,
-  onCampaignContinue,
 }: {
   winner: string | null;
   playerFighter: { displayName: string; color: string; accentColor: string };
@@ -624,7 +623,6 @@ function ResultsScreen({
   score: number;
   onRematch: () => void;
   onMenu: () => void;
-  onCampaignContinue?: () => void;
 }) {
   const { active: activeMission, result: missionResult, lastReward } = useMissions();
   const isPlayerWin = winner === 'player';
@@ -679,25 +677,8 @@ function ResultsScreen({
           <span>Score {score}</span><span>{playerWins}W · {opponentWins}L</span>
         </div>
         <div className="flex flex-row gap-2 justify-center flex-wrap">
-          {isPlayerWin && onCampaignContinue && (
-            <button
-              onClick={onCampaignContinue}
-              className="
-                flex items-center justify-center gap-2
-                px-3 min-h-[44px] rounded-xl
-                font-bold text-sm text-white
-                bg-gradient-to-r from-cyan-500 to-blue-600
-                hover:from-cyan-400 hover:to-blue-500
-                focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/40
-                transform hover:scale-105 active:scale-[0.98] transition-all duration-200
-                border-2 border-white/30
-                shadow-lg hover:shadow-xl
-              "
-            >
-              <ChevronRight className="w-5 h-5" />
-              CONTINUE CAMPAIGN
-            </button>
-          )}
+          {/* A duel result cannot advance the narrative campaign. Its
+              story-mode completion/continue path lives in StoryAdventure. */}
           <button
             onClick={onRematch}
             className="
@@ -765,9 +746,6 @@ export default function BattleUI() {
   const {
     setGameState,
     addScore,
-    campaignCurrentNode,
-    setCampaignCompleted,
-    setCampaignCurrentNode,
     trainingSession,
   } = useRunner();
   const playerFighter = getFighterById(playerFighterId);
@@ -824,17 +802,6 @@ export default function BattleUI() {
     useMissions.getState().abandonMission();
     reset();
     setGameState('menu');
-  };
-
-  const handleCampaignContinue = () => {
-    if (!campaignCurrentNode) return;
-    if (!trainingSession) addScore(battleScore);
-    returnToMenu();
-    useMissions.getState().abandonMission();
-    setCampaignCompleted(campaignCurrentNode);
-    setCampaignCurrentNode(null);
-    reset();
-    setGameState('campaign-map');
   };
 
   const handleRematch = () => {
@@ -1097,7 +1064,6 @@ export default function BattleUI() {
           score={battleScore}
           onRematch={handleRematch}
           onMenu={handleReturnToMenu}
-          onCampaignContinue={campaignCurrentNode && winner === 'player' ? handleCampaignContinue : undefined}
         />
       )}
 

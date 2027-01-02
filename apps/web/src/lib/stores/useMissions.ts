@@ -274,7 +274,7 @@ function resolveMissionMeta(source: MissionSource, id: string): ActiveMissionMet
   if (source === "uee") {
     const m = getUEEMissionById(id);
     if (!m) return null;
-    const arenaRaw = m.arena ?? m.arenaId;
+    const arenaRaw = m.arena;
     return { source, id: m.id, title: m.name, description: m.description, arenaId: toPlayableArenaId(arenaRaw) };
   }
   const m = getStoryMissionById(id);
@@ -419,7 +419,12 @@ export const useMissions = create<MissionsState>()(
       if (!alreadyCompleted) {
         const reward = resolveRewards(active.source, active.id);
         const totalPoints = (reward?.xp ?? 0) + (reward?.currency ?? 0);
-        if (totalPoints > 0) {
+        if (active.source === "story") {
+          if (!reward || !useRunner.getState().settleStoryClear(active.id, totalPoints, reward.loot, active.title)) {
+            set({ result: "success", lastReward: null });
+            return;
+          }
+        } else if (totalPoints > 0) {
           // Treat mission XP/currency as score rewards (no wallet system yet).
           useRunner.getState().addScore(totalPoints);
         }
@@ -429,12 +434,7 @@ export const useMissions = create<MissionsState>()(
         if (xp > 0 && charId && typeof window !== "undefined") {
           (window as any).progressionStore?.getState?.().awardXP(charId, xp);
         }
-        if (active.source === "story") {
-          // Profile-scoped, deduplicated loot is saved alongside story completion.
-          if (reward?.loot?.length) useRunner.getState().grantStoryLoot(reward.loot);
-          useRunner.getState().setMissionCompleted(active.id);
-        }
-        const next = [...prev, k];
+        const next = [...new Set([...prev, k])];
         safeSaveCompleted(next);
         set({
           completedKeys: next,

@@ -9,8 +9,9 @@ import { MISSION6_ID } from "../../lib/mission6";
 import { normalizeWaveEnemies, getWaveDelaySeconds, advanceWaveDelayMs } from "../../lib/storyWaveRuntime";
 import { shouldMarkChaseTargetEscaped, findCivilianAttack, CIVILIAN_ATTACK_DAMAGE } from "../../lib/adventureTelemetry";
 import { getStoryMissionById, type StoryMission, type StoryDialogue } from "../../lib/story_missions";
-import { formatMissionTime, gradeMission, missionParSeconds, nextStoryMissionId, type MissionStats } from "../../lib/missionResults";
-import { useRunner } from "../../lib/stores/useRunner";
+import { captureMissionStats, formatMissionTime, gradeStoryMission, nextStoryMissionId, UNAVAILABLE_MISSION_STATS, type MissionStats } from "../../lib/missionResults";
+import { useRunner, isStoryClearDurable, retryStoryClearSave } from "../../lib/stores/useRunner";
+import { useMissions, type MissionRewardSummary } from "../../lib/stores/useMissions";
 
 interface StoryAdventureProps {
   missionId: string;
@@ -263,52 +264,67 @@ function MissionBriefing({ mission, onStart, onBack }: { mission: StoryMission; 
   );
 }
 
-function ResultsScreen({ mission, success, stats, nextTitle, onContinue, onCampaign, onRetry }: {
+function ResultsScreen({ mission, success, stats, reward, durable, nextTitle, onContinue, onCampaign, onRetry, onRetrySave }: {
   mission: StoryMission; success: boolean; stats: MissionStats; nextTitle: string | null;
+  reward: MissionRewardSummary | null; durable: boolean; onRetrySave: () => void;
   onContinue: () => void; onCampaign: () => void; onRetry: () => void;
 }) {
-  const { grade, score } = gradeMission(stats, missionParSeconds(mission));
+  const narrativeOnly = mission.enemyWaves.length === 0;
+  const { grade, score } = gradeStoryMission(mission, stats);
+  const count = (value: number, suffix = "") =>
+    Number.isSafeInteger(value) && value >= 0 ? `${value}${suffix}` : "Unavailable";
   const cells: Array<[string, string]> = [
     ["Time", formatMissionTime(stats.timeSec)],
-    ["Enemies defeated", String(stats.enemiesDefeated)],
-    ["Health kept", `${Math.round(stats.healthKept * 100)}%`],
-    ["Best combo", `${stats.bestCombo} hits`],
+    ["Enemies defeated", count(stats.enemiesDefeated)],
+    ["Health kept", Number.isFinite(stats.healthKept) && stats.healthKept >= 0 && stats.healthKept <= 1 ? `${Math.round(stats.healthKept * 100)}%` : "Unavailable"],
+    ["Best combo", count(stats.bestCombo, " hits")],
   ];
   return (
-    <div className="fixed inset-0 z-50 flex overflow-y-auto p-4" style={{ background: "radial-gradient(ellipse at center, rgba(10,10,30,0.95), rgba(0,0,0,0.98))" }}>
-      <div className="m-auto max-w-md w-full text-center" data-testid="story-mission-results">
-        <h1 className={`text-4xl font-black mb-2 ${success ? "text-green-400" : "text-red-400"}`}>
+    <div className="fixed inset-0 z-50 flex overflow-y-auto p-3" style={{ background: "radial-gradient(ellipse at center, rgba(10,10,30,0.95), rgba(0,0,0,0.98))" }}>
+      <div className="m-auto max-w-lg w-full text-center" data-testid="story-mission-results">
+        <h1 className={`text-[clamp(1.5rem,6vh,2.25rem)] leading-tight font-black mb-1 ${success ? "text-green-400" : "text-red-400"}`}>
           {success ? "Mission Complete" : "Mission Failed"}
         </h1>
-        <p className="text-slate-300 text-sm mb-4">
+        <p className="text-slate-300 text-sm mb-2">
           {success ? `You completed "${mission.title}".` : `You were defeated. Train harder and try again.`}
         </p>
-        {success && (
-          <div className="mb-4" data-testid="story-mission-grade" data-grade={grade}>
-            <div className="text-6xl font-black italic text-amber-400 drop-shadow-[0_0_24px_rgba(251,191,36,0.5)]">RANK {grade}</div>
+        {success && grade !== null && (
+          <div className="mb-2" data-testid="story-mission-grade" data-grade={grade}>
+            <div className="text-[clamp(1.75rem,8vh,3rem)] font-black italic text-amber-400 drop-shadow-[0_0_24px_rgba(251,191,36,0.5)]">RANK {grade}</div>
             <div className="text-xs text-slate-400 mt-1">Score {score} / 100 · health 50% · pace 30% · combo 20%</div>
           </div>
         )}
-        <dl className="grid grid-cols-2 gap-2 mb-5 text-left" data-testid="story-mission-stats">
+        {success && grade === null && (
+          <p className="mb-2 text-sm text-slate-300" data-testid="story-mission-unrated">
+            {narrativeOnly ? "Story completed — no combat ranking." : "Combat ranking unavailable: incomplete or invalid measurements."}
+          </p>
+        )}
+        {!narrativeOnly && <dl className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3 text-left" data-testid="story-mission-stats">
           {cells.map(([label, value]) => (
-            <div key={label} className="rounded-lg bg-white/5 border border-white/10 p-3">
+            <div key={label} className="rounded-lg bg-white/5 border border-white/10 p-2">
               <dt className="text-[10px] uppercase tracking-widest text-slate-400">{label}</dt>
               <dd className="text-lg font-bold text-white">{value}</dd>
             </div>
           ))}
-        </dl>
-        {success && mission.rewards.loot.length > 0 && (
-          <div data-testid="story-mission-loot-reward" className="mb-5 text-center text-sm text-cyan-200">
-            Memory recovered: {mission.rewards.loot.join(", ")}
+        </dl>}
+        {success && (!durable || !reward) && (
+          <div role="alert" className="mb-2 text-sm text-amber-200" data-testid="story-mission-save-warning">
+            Completion was not confirmed in the saved profile. Do not close the game.
+            <button onClick={onRetrySave} className="block mx-auto min-h-11 px-4 underline">Retry save</button>
           </div>
         )}
-        {success && (
-          <div className="flex justify-center gap-3 mb-6">
-            <span className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold">+{mission.rewards.xp} XP</span>
-            <span className="px-3 py-1.5 rounded-lg bg-green-500/20 text-green-300 font-bold">+{mission.rewards.currency} Gold</span>
+        {success && durable && reward?.granted && reward.loot.length > 0 && (
+          <div data-testid="story-mission-loot-reward" className="mb-2 text-sm text-cyan-200">
+            Memory recovered: {reward.loot.join(", ")}
           </div>
         )}
-        <div className="flex flex-col gap-3">
+        {success && durable && reward && (
+          <p data-testid="story-mission-reward-status" className="mb-3 text-sm text-amber-200">
+            {reward.granted ? `Saved +${reward.totalPoints} score · ${reward.xp} XP + ${reward.currency} currency contribution`
+              : "Previously completed — no additional first-clear reward."}
+          </p>
+        )}
+        <div className="flex flex-col sm:flex-row gap-2">
           {!success && (
             <button onClick={onRetry} className="w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-yellow-600 to-amber-600 text-white">
               Retry Mission
@@ -316,11 +332,11 @@ function ResultsScreen({ mission, success, stats, nextTitle, onContinue, onCampa
           )}
           {success ? (
             <>
-              <button onClick={onContinue} className="w-full py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-green-600 to-cyan-600 text-white">
+              <button onClick={onContinue} disabled={!durable || !reward} className="w-full min-h-11 py-2 rounded-xl font-bold text-base disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-green-600 to-cyan-600 text-white">
                 Continue
                 {nextTitle && <span className="block text-xs font-medium opacity-80">Next: {nextTitle}</span>}
               </button>
-              <button onClick={onCampaign} className="w-full py-3 rounded-xl font-semibold border border-white/20 text-slate-200">
+              <button onClick={onCampaign} disabled={!durable || !reward} className="w-full min-h-11 py-2 rounded-xl font-semibold disabled:opacity-50 border border-white/20 text-slate-200">
                 Campaign map
               </button>
             </>
@@ -350,12 +366,23 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
   useEffect(() => () => useStoryOverlay.getState().setOpen(false), []);
   const [currentWave, setCurrentWave] = useState(0);
   const [success, setSuccess] = useState(false);
+  const [reward, setReward] = useState<MissionRewardSummary | null>(null);
+  const [durable, setDurable] = useState(false);
+  const settledRef = useRef(false);
   const spawnedWaves = useRef(new Set<number>());
   const checkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const waveDelayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const civilianAttackTimes = useRef(new Map<string, number>());
   // Measured play for the results screen: active time (pauses excluded) and best combo.
   const playStats = useRef({ activeMs: 0, lastTickMs: 0, bestCombo: 0 });
+  const resultStats = useRef<Readonly<MissionStats> | null>(null);
+  const finishMission = useCallback((completed: boolean) => {
+    // Record once at the outcome transition, not after dialogue or a later render.
+    if (resultStats.current !== null) return;
+    resultStats.current = captureMissionStats(playStats.current, useAdventure.getState());
+    setSuccess(completed);
+    setPhase("outro");
+  }, []);
   const completedStoryMissionIds = useRunner((s) => s.completedStoryMissionIds);
   // Campaign hits are counted by the duo combat runtime (applyDuoAttackHits), not
   // useAdventure.player.combo; track the best of both.
@@ -433,19 +460,20 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     spawnedWaves.current.clear();
     civilianAttackTimes.current.clear();
     playStats.current = { activeMs: 0, lastTickMs: performance.now(), bestCombo: 0 };
+    resultStats.current = null;
+    settledRef.current = false; setReward(null); setDurable(false);
     console.log(`[StoryAdventure] Spawning wave 0 with ${mission.enemyWaves[0]?.count} enemies`);
 
     // Narrative-only missions (for example the epilogue) must resolve
     // without waiting for enemies that will never spawn.
     if (mission.enemyWaves.length === 0) {
-      setSuccess(true);
-      setPhase("outro");
+      finishMission(true);
       return;
     }
 
     spawnWave(0);
     setPhase("playing");
-  }, [mission, characterId, missionId, initAdventure, spawnWave]);
+  }, [mission, characterId, missionId, initAdventure, spawnWave, finishMission]);
 
   const handleRetry = useCallback(() => {
     retryMissionAction();
@@ -455,6 +483,9 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     spawnedWaves.current.clear();
     civilianAttackTimes.current.clear();
     playStats.current = { activeMs: 0, lastTickMs: performance.now(), bestCombo: 0 };
+    resultStats.current = null;
+    settledRef.current = false; setReward(null); setDurable(false);
+    setSuccess(false);
     spawnWave(0);
     setPhase("playing");
   }, [retryMissionAction, spawnWave]);
@@ -485,8 +516,7 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
         ...updated, currentWaveIndex: currentWave, totalWavesCount: mission.enemyWaves.length,
       });
       if (player.health <= 0 || outcome === "FAILED") {
-        setSuccess(false);
-        setPhase("outro");
+        finishMission(false);
         if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
         return;
       }
@@ -523,8 +553,7 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
             setPhase("playing");
           }, 100);
         } else if (outcome === "VICTORY") {
-          setSuccess(true);
-          setPhase("outro");
+          finishMission(true);
         } else {
           return; // Fail closed until the mission's actual objective is satisfied.
         }
@@ -535,7 +564,7 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
     return () => {
       if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
     };
-  }, [phase, mission, currentWave, spawnWave]);
+  }, [phase, mission, currentWave, spawnWave, finishMission]);
 
   useEffect(() => () => {
     if (waveDelayTimerRef.current) clearInterval(waveDelayTimerRef.current);
@@ -576,7 +605,17 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
             { speaker: "Kai-Jax", text: "No... I can't fall here. Not yet..." },
             { speaker: "???", text: "The Memory Hero crumbles. How disappointing." },
           ]}
-          onComplete={() => setPhase("results")}
+          onComplete={() => {
+            if (success && !settledRef.current) {
+              settledRef.current = true;
+              const missions = useMissions.getState();
+              missions.startMission("story", mission.id);
+              missions.completeMission(true);
+              setReward(useMissions.getState().lastReward);
+              setDurable(isStoryClearDurable(mission.id));
+            }
+            setPhase("results");
+          }}
         />
       )}
 
@@ -584,15 +623,10 @@ function CampaignStoryAdventure({ missionId, characterId, onComplete, onBack }: 
         <ResultsScreen
           mission={mission}
           success={success}
-          stats={(() => {
-            const a = useAdventure.getState();
-            return {
-              timeSec: playStats.current.activeMs / 1000,
-              enemiesDefeated: a.enemiesDefeated,
-              healthKept: a.player.maxHealth > 0 ? Math.max(0, a.player.health) / a.player.maxHealth : 0,
-              bestCombo: playStats.current.bestCombo,
-            };
-          })()}
+          stats={resultStats.current ?? UNAVAILABLE_MISSION_STATS}
+          reward={reward}
+          durable={durable}
+          onRetrySave={() => setDurable(retryStoryClearSave(mission.id))}
           nextTitle={(() => {
             const next = success ? nextStoryMissionId(mission.id, completedStoryMissionIds) : null;
             return next ? getStoryMissionById(next)?.title ?? null : null;

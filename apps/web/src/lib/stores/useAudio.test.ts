@@ -77,3 +77,22 @@ describe('useAudio music switching', () => {
     expect(useAudio.getState().isMuted).toBe(true);
   });
 });
+
+// Both SettingsMenu and BootAccessibilityScreen invoke this exact store action.
+it('master mute toggle pauses active tracks, blocks effects and permits explicit playback after unmute', () => {
+  const tracks = [makeTrack(), makeTrack(), makeTrack(), makeTrack(), makeTrack()];
+  const [backgroundMusic, battleMusic, bossMusic, hitSound, successSound] = tracks;
+  useAudio.setState({backgroundMusic,battleMusic,bossMusic,hitSound,successSound,isMuted:false});
+  useAudio.getState().toggleMute();
+  expect(useAudio.getState().isMuted).toBe(true);
+  for (const track of tracks) expect(track.pause).toHaveBeenCalledOnce();
+  useAudio.getState().playHit();
+  useAudio.getState().playVictory();
+  expect(hitSound.play).not.toHaveBeenCalled();
+  expect(successSound.play).not.toHaveBeenCalled();
+  useAudio.getState().toggleMute();
+  expect(useAudio.getState().isMuted).toBe(false);
+  for (const track of tracks) expect(track.play).not.toHaveBeenCalled();
+  useAudio.getState().playHit();
+  expect(hitSound.play).toHaveBeenCalledOnce();
+});

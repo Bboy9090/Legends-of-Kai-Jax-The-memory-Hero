@@ -185,6 +185,8 @@ interface RunnerState {
   setCampaignCompleted: (nodeId: CampaignNodeId) => void;
   setMissionCompleted: (missionKey: string) => void;
   grantStoryLoot: (loot: string[]) => void;
+  /** First-clear score, completion, and unique loot share one profile write. */
+  settleStoryClear: (missionId: string, points: number, loot: string[], title: string) => boolean;
   setLastPlayedTitle: (title: string | null) => void;
   setRoamDistrictCompleted: (districtKey: string) => void;
 }
@@ -852,6 +854,23 @@ export const useRunner = create<RunnerState>()(
         });
       },
 
+      settleStoryClear: (missionId, points, loot, title) => {
+        const { totalScore, completedStoryMissionIds, storyLoot, activeProfileIndex, profiles } = get();
+        if (completedStoryMissionIds.some(id => id === missionId || id === `story:${missionId}`)) return false;
+        if (!missionId || !Number.isSafeInteger(points) || points < 0 ||
+            !Number.isSafeInteger(totalScore + points)) return false;
+        const nextScore = totalScore + points;
+        const nextKeys = [...completedStoryMissionIds, missionId];
+        const nextLoot = [...new Set([...storyLoot, ...loot.filter(item => typeof item === "string" && item.trim().length > 0)])];
+        const nextProfiles = [...profiles] as [ProfileData, ProfileData, ProfileData];
+        nextProfiles[activeProfileIndex] = {
+          ...nextProfiles[activeProfileIndex], totalScore: nextScore,
+          completedStoryMissionIds: nextKeys, storyLoot: nextLoot, lastPlayedTitle: title,
+        };
+        set({ totalScore: nextScore, completedStoryMissionIds: nextKeys, storyLoot: nextLoot, profiles: nextProfiles });
+        return true;
+      },
+
       // Unique permanent loot is owned by the active save profile, not the transient result overlay.
       grantStoryLoot: (loot) => {
         const { storyLoot, activeProfileIndex, profiles } = get();
@@ -1018,6 +1037,27 @@ export const useRunner = create<RunnerState>()(
     }
   )
 );
+
+/** Read the actual primary save, never the in-memory store or fallback backup.
+ * A swallowed quota/permission error must not look like a committed reward. */
+export function isStoryClearDurable(missionId: string): boolean {
+  try {
+    const { activeProfileIndex, profiles } = useRunner.getState();
+    const expected = profiles[activeProfileIndex];
+    const raw = localStorage.getItem("kai-jax-save");
+    if (!raw || !expected.completedStoryMissionIds.some(id => id === missionId || id === `story:${missionId}`)) return false;
+    const saved = JSON.parse(raw).state;
+    return saved.activeProfileIndex === activeProfileIndex &&
+      JSON.stringify(saved.profiles?.[activeProfileIndex]) === JSON.stringify(expected);
+  } catch { return false; }
+}
+
+/** Retry the same in-memory profile snapshot; never grant the reward again. */
+export function retryStoryClearSave(missionId: string): boolean {
+  if (!useRunner.getState().completedStoryMissionIds.some(id => id === missionId || id === `story:${missionId}`)) return false;
+  useRunner.setState({ profiles: useRunner.getState().profiles });
+  return isStoryClearDurable(missionId);
+}
 
 // Expose for cross-store access without circular imports
 if (typeof window !== 'undefined') {

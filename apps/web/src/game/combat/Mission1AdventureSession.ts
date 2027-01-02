@@ -4,7 +4,8 @@ import { EncounterDirector, type MissionWave } from './EncounterDirector';
 import type { EnemyContract, EnemyDamageResult } from './EnemyStateMachine';
 import { isMission1Id } from './mission1Identity';
 import { launchAirborne, stepAirborne, type AirborneMotion } from './airborneJuggle';
-import { isTargetInFrontArc } from './duoCombat';
+import { DUO_TUNING, isCounterWindowOpen, isTargetInFrontArc } from './duoCombat';
+import { useDuoCombat } from '../../lib/stores/useDuoCombat';
 
 const RENDER_AI_STATE: Record<EnemyContract['currentState'], EnemyAIState> = {
   IDLE: 'idle', DETECTION: 'chase', APPROACH: 'chase', RETREAT: 'retreat',
@@ -24,6 +25,22 @@ export class Mission1AdventureSession {
   private readonly damageHandler = (id: string, amount: number, heavy: boolean): number => {
     return this.applyDamage(id, amount, heavy)?.damageDealt ?? 0;
   };
+  private readonly counterHandler = (id: string): number => {
+    const state = useAdventure.getState();
+    if (!this.active || this.completed || state.isPaused || state.player.health <= 0 || state.duoFinisherTimer > 0) return 0;
+    const enemy = this.director.getEnemies().find((candidate) => candidate.id === id && !candidate.isDead);
+    // Revalidate against live director state, not possibly stale render data.
+    if (!enemy || enemy.currentState !== 'TELEGRAPH' ||
+        !isTargetInFrontArc(state.player, { posX: enemy.position.x, posZ: enemy.position.z }, DUO_TUNING.counterRange) ||
+        !isCounterWindowOpen({
+          telegraphTimer: enemy.stateTimerMs / 1000,
+          telegraphDuration: enemy.stats.telegraphDurationMs / 1000,
+        }, useDuoCombat.getState().partner)) return 0;
+    const result = this.director.applyCounterToEnemy(id, DUO_TUNING.counterDamage, DUO_TUNING.counterStunSec * 1000);
+    if (result?.triggeredDeath) useAdventure.setState((current) => ({ enemiesDefeated: current.enemiesDefeated + 1 }));
+    this.publish();
+    return result?.damageDealt ?? 0;
+  };
   private readonly launchHandler = (
     id: string, directionX: number, directionZ: number, verticalVelocity: number, horizontalSpeed: number,
   ): void => {
@@ -42,6 +59,7 @@ export class Mission1AdventureSession {
     if (!isMission1Id(missionId)) throw new Error('Mission1AdventureSession requires Mission 1');
     useAdventure.setState({
       encounterDamageHandler: this.damageHandler,
+      encounterCounterHandler: this.counterHandler,
       encounterLaunchHandler: this.launchHandler,
     });
     useMissions.getState().startMission('story', 'story_act1_m1');
@@ -71,17 +89,6 @@ export class Mission1AdventureSession {
     if (!this.active || this.completed || initial.isPaused || initial.player.health <= 0) return;
     const dt = Number.isFinite(rawDelta) ? Math.max(0, Math.min(rawDelta, 0.05)) : 0;
     if (dt === 0 || initial.player.hitStopTimer > 0) return;
-
-    // Mission 1 remains single-owner: timed counters interrupt the director's
-    // telegraph before its update can resolve the enemy strike.
-    if (initial.parryWindowTimer > 0) {
-      const player = initial.player;
-      const telegraph = this.director.getEnemies().find((enemy) =>
-        !enemy.isDead && enemy.currentState === 'TELEGRAPH' &&
-        isTargetInFrontArc(player, { posX: enemy.position.x, posZ: enemy.position.z }, 6.2),
-      );
-      if (telegraph) initial.resolveParry(telegraph.id, 6.2);
-    }
 
     const state = useAdventure.getState();
     const player = state.player;
@@ -136,8 +143,9 @@ export class Mission1AdventureSession {
       isAggro: enemy.currentState !== 'IDLE', isAttacking: enemy.currentState === 'ATTACK',
       isDead: enemy.isDead, aiState: RENDER_AI_STATE[enemy.currentState],
       telegraphTimer: enemy.stateTimerMs / 1000,
+      telegraphDuration: enemy.stats.telegraphDurationMs / 1000,
       patrolTargetX: enemy.position.x, patrolTargetZ: enemy.position.z,
-      stunTimer: airborne?.stunTimer ?? (enemy.isStaggered ? enemy.stats.staggerDurationMs / 1000 : 0),
+      stunTimer: airborne?.stunTimer ?? (enemy.isStaggered ? Math.max(0, (enemy.counterStaggerDurationMs ?? enemy.stats.staggerDurationMs) - enemy.stateTimerMs) / 1000 : 0),
     };
     });
     useAdventure.setState({ enemies, waveCount: HUD_WAVE[this.director.getCurrentWave()] });
@@ -146,8 +154,8 @@ export class Mission1AdventureSession {
   public dispose(): void {
     this.airborneOverrides.clear();
     const state = useAdventure.getState();
-    if (state.encounterDamageHandler === this.damageHandler || state.encounterLaunchHandler === this.launchHandler) {
-      useAdventure.setState({ encounterDamageHandler: null, encounterLaunchHandler: null });
+    if (state.encounterDamageHandler === this.damageHandler || state.encounterCounterHandler === this.counterHandler || state.encounterLaunchHandler === this.launchHandler) {
+      useAdventure.setState({ encounterDamageHandler: null, encounterCounterHandler: null, encounterLaunchHandler: null });
     }
   }
 }

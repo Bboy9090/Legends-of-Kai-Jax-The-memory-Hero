@@ -2,17 +2,18 @@ import { isArchivedCharacter } from "./archivedCharacterIds";
 /**
  * 🦅 ALL PLAYABLE CHARACTERS - UNIFIED ROSTER
  * 
- * Combines all character systems to make every character playable:
+ * Historical catalog combines metadata from these character systems:
  * - All FIGHTERS from characters.ts
  * - All BEAST_FIGHTERS from beast_characters.ts
  * - All Characters from roster.ts
  * 
- * EVERY CHARACTER IS PLAYABLE!
+ * Actual default selectability is determined by the canonical versus allowlist.
  */
 
 import { FIGHTERS, Fighter } from './characters';
 import { BEAST_FIGHTERS, BeastFighter } from './beast_characters';
 import { getAllCharacters, Character } from './roster';
+import { isDefaultUnlockedVersusFighter } from './versusRoster';
 
 /**
  * Unified playable character interface
@@ -23,9 +24,9 @@ export interface PlayableCharacter {
   displayName: string;
   color: string;
   accentColor: string;
-  description: string;
-  category: string;
-  role: string;
+  description?: string;
+  category?: string;
+  role?: string;
   unlocked: boolean;
   source: 'fighter' | 'beast' | 'roster';
 }
@@ -40,10 +41,8 @@ function fighterToPlayable(fighter: Fighter): PlayableCharacter {
     displayName: fighter.displayName,
     color: fighter.color,
     accentColor: fighter.accentColor,
-    description: fighter.description,
-    category: fighter.category,
     role: fighter.role,
-    unlocked: true, // 🦅 ALL PLAYABLE!
+    unlocked: isDefaultUnlockedVersusFighter(fighter.id),
     source: 'fighter',
   };
 }
@@ -61,7 +60,7 @@ function beastFighterToPlayable(beast: BeastFighter): PlayableCharacter {
     description: beast.description,
     category: beast.category,
     role: beast.role,
-    unlocked: true, // 🦅 ALL PLAYABLE!
+    unlocked: beast.unlocked,
     source: 'beast',
   };
 }
@@ -76,10 +75,10 @@ function rosterCharacterToPlayable(char: Character): PlayableCharacter {
     displayName: `${char.name}, ${char.title}`,
     color: char.primaryColor || '#88d0ff',
     accentColor: char.accentColor || '#ffd700',
-    description: `${char.role} from ${char.universe}`,
+    description: `${char.title} — ${char.role}`,
     category: char.role.toLowerCase(),
     role: char.role,
-    unlocked: true, // 🦅 ALL PLAYABLE!
+    unlocked: isDefaultUnlockedVersusFighter(char.id),
     source: 'roster',
   };
 }
@@ -143,8 +142,8 @@ export function getPlayableCharactersByRole(role: string): PlayableCharacter[] {
 }
 
 /**
- * Check if character is playable - ALL ARE PLAYABLE!
+ * Check default catalog availability; actual save unlocks and combat assets are separate.
  */
 export function isCharacterPlayable(characterId: string): boolean {
-  return true; // 🦅 ALL CHARACTERS PLAYABLE!
+  return getPlayableCharacterById(characterId)?.unlocked === true;
 }

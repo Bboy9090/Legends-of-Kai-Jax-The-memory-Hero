@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DUO_TUNING } from "../../game/combat/duoCombat";
+import { CombatState } from "../../game/combat/stateEnums";
+import { DUO_TUNING, isCounterReady } from "../../game/combat/duoCombat";
+import { counterCandidates, executeCounter } from "../../game/combat/duoRuntime";
+import { ENEMY_TIERS } from "../../game/tuning/enemyTuning";
 import { useAdventure, type AdventureEnemy } from "./useAdventure";
 import { useDuoCombat } from "./useDuoCombat";
 
@@ -60,6 +63,53 @@ describe("Adventure Duo runtime", () => {
     expect(useAdventure.getState().player.fighterId).toBe("kaison");
   });
 
+  it("clears outgoing attack, movement and armor on a tag without consuming resources", () => {
+    const store = useAdventure.getState();
+    store.addDuoMeter(32);
+    store.playerAttack("heavy");
+    store.setSuperArmor(true);
+    store.setComboStep(2);
+    store.setComboTimer(0.2);
+    store.setPlayerVelocity(3, -2);
+    store.setPlayerMoving(true, true);
+    const before = useAdventure.getState().player;
+    expect(before.combatState).toBe(CombatState.ATTACKING);
+    expect(store.switchLeadHero()).toBe(true);
+    const after = useAdventure.getState();
+    expect(after.player).toMatchObject({
+      fighterId: "jax", combatState: CombatState.FREE, isAttacking: false,
+      attackType: null, attackCooldown: 0, attackTimer: 0, superArmor: false,
+      comboStep: 0, comboTimer: 0, velocityX: 0, velocityZ: 0, speed: 0,
+      isMoving: false, isRunning: false, health: before.health, stamina: before.stamina,
+      posX: before.posX, posZ: before.posZ,
+    });
+    expect(after.duoMeter).toBe(32);
+    expect(after.partnerHero).toBe("kai");
+  });
+
+  it("allows armor during an active heavy but never after attack recovery", () => {
+    const store = useAdventure.getState();
+    store.playerAttack("heavy");
+    store.setSuperArmor(true);
+    store.damagePlayer(20);
+    expect(useAdventure.getState().player.health).toBe(90);
+    expect(useAdventure.getState().player.combatState).toBe(CombatState.ATTACKING);
+    store.clearAttack();
+    expect(useAdventure.getState().player.superArmor).toBe(false);
+    store.damagePlayer(20);
+    expect(useAdventure.getState().player.health).toBe(70);
+    expect(useAdventure.getState().player.combatState).toBe(CombatState.HITSTUN);
+  });
+
+  it("rejects stale armor flags in neutral state rather than halving damage", () => {
+    const store = useAdventure.getState();
+    store.setSuperArmor(true);
+    expect(useAdventure.getState().player.combatState).toBe(CombatState.FREE);
+    store.damagePlayer(20);
+    expect(useAdventure.getState().player.health).toBe(80);
+    expect(useAdventure.getState().player.combatState).toBe(CombatState.HITSTUN);
+  });
+
   it("cycles the four elemental forces without leaving an active combo state", () => {
     useAdventure.setState((s) => ({ player: { ...s.player, isAttacking: true, attackType: "light2" } }));
     expect(useAdventure.getState().cycleElement()).toBe("thryxen");
@@ -115,33 +165,67 @@ describe("Adventure Duo runtime", () => {
     expect(useAdventure.getState().duoMeter).toBe(0);
   });
 
-  it("opens a timed counter window only for a telegraph in the player's forward arc", () => {
-    useAdventure.getState().spawnEnemies([enemy({ aiState: "telegraph" })]);
-    expect(useAdventure.getState().startParryWindow()).toBe(true);
-    expect(useAdventure.getState().parryWindowTimer).toBeGreaterThan(0);
+  const duration = ENEMY_TIERS.minion1.telegraphDuration;
+  const ready = () => {
+    const state = useAdventure.getState();
+    return isCounterReady(useDuoCombat.getState(), counterCandidates(state.enemies, state.player));
+  };
+
+  it("uses the actual telegraph timing and rejects mashing, including after the window expires", () => {
+    useAdventure.getState().spawnEnemies([enemy({ aiState: "telegraph", telegraphTimer: 0.01 })]);
+    expect(ready()).toBe(false);
+    expect(executeCounter().verdict).toBe("early");
+    useAdventure.getState().setEnemyTelegraph("fang-01", duration - 0.1);
+    expect(ready()).toBe(false);
+    expect(executeCounter().verdict).toBeNull();
     for (let frame = 0; frame < 10; frame++) useAdventure.getState().advanceDuoTimers(0.05);
-    expect(useAdventure.getState().parryWindowTimer).toBe(0);
+    expect(ready()).toBe(true);
+    useAdventure.getState().setEnemyTelegraph("fang-01", duration);
+    expect(ready()).toBe(false);
+    expect(executeCounter().verdict).not.toBe("success");
+    expect(useAdventure.getState().enemies[0].health).toBe(100);
+    expect(useDuoCombat.getState().meter).toBe(0);
   });
 
-  it("rejects a counter window when the telegraph is behind the player", () => {
-    useAdventure.getState().spawnEnemies([enemy({ posZ: -3, aiState: "telegraph" })]);
-    expect(useAdventure.getState().startParryWindow()).toBe(false);
-    expect(useAdventure.getState().parryWindowTimer).toBe(0);
+  it.each([
+    ["behind", { posZ: -3 }],
+    ["out of range", { posZ: DUO_TUNING.counterRange + 0.5 }],
+    ["already striking", { aiState: "attack" }],
+    ["dead", { isDead: true }],
+  ] as const)("rejects a telegraph that is %s", (_label, overrides) => {
+    useAdventure.getState().spawnEnemies([enemy({ aiState: "telegraph", telegraphTimer: duration - 0.1, ...overrides })]);
+    const before = useAdventure.getState().enemies[0];
+    expect(ready()).toBe(false);
+    expect(executeCounter().verdict).toBe("no-target");
+    expect(useAdventure.getState().enemies[0]).toEqual(before);
+    expect(useAdventure.getState().duoMeter).toBe(0);
+    expect(useAdventure.getState().player.invulnTimer).toBe(0);
   });
 
-  it("resolves a timed counter into real enemy damage, stun, slow motion, and Duo Meter", () => {
+  it("confirms a single timed counter with canonical damage, stun, hit-stop, invulnerability and Duo Meter", () => {
     useAdventure.getState().cycleElement(); // pyraxis -> thryxen
     useAdventure.getState().cycleElement(); // thryxen -> kar-voth
     useAdventure.getState().cycleElement(); // kar-voth -> myrrkai
-    useAdventure.getState().spawnEnemies([enemy({ aiState: "telegraph" })]);
-    expect(useAdventure.getState().startParryWindow()).toBe(true);
-    expect(useAdventure.getState().resolveParry("fang-01", 4)).toBe(true);
+    useAdventure.getState().spawnEnemies([enemy({ aiState: "telegraph", telegraphTimer: duration - 0.1 })]);
+    expect(ready()).toBe(true);
+    expect(executeCounter().verdict).toBe("success");
     const state = useAdventure.getState();
-    expect(state.enemies[0].health).toBeCloseTo(100 - 13 * 0.95, 5);
+    const duo = useDuoCombat.getState();
+    expect(state.enemies[0].health).toBe(100 - DUO_TUNING.counterDamage);
     expect(state.enemies[0].aiState).toBe("stun");
-    expect(state.enemies[0].stunTimer).toBeGreaterThan(0.8);
-    expect(state.duoMeter).toBeCloseTo(24.3, 5);
-    expect(state.player.timeScale).toBe(0.24);
+    expect(state.enemies[0].telegraphTimer).toBe(0);
+    expect(state.enemies[0].stunTimer).toBe(DUO_TUNING.counterStunSec);
+    expect(state.duoMeter).toBe(DUO_TUNING.meterPerCounter);
+    expect(duo.meter).toBe(state.duoMeter);
+    expect(duo.countersLanded).toBe(1);
+    expect(state.player.invulnTimer).toBe(DUO_TUNING.counterInvulnSec);
+    expect(state.player.hitStopTimer).toBe(6 / 60);
+    // Repeating the input cannot damage or reward the same interrupted wind-up.
+    expect(ready()).toBe(false);
+    expect(executeCounter().verdict).toBe("no-target");
+    expect(useAdventure.getState().enemies[0].health).toBe(state.enemies[0].health);
+    expect(useDuoCombat.getState().countersLanded).toBe(1);
+    expect(useDuoCombat.getState().meter).toBe(duo.meter);
   });
 
   it("requires a full meter and a live target in range for a Duo Finisher", () => {

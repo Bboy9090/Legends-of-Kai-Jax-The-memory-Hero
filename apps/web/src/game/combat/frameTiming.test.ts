@@ -11,6 +11,11 @@ const sampleMove: MoveData = {
   staminaCost: 5,
   knockback: 1.5,
   hitStopFrames: 3,
+  // Explicit synthetic reaction fields; frame-timing assertions unchanged.
+  hitstunFrames: 11,
+  blockstunFrames: 7,
+  launchAngleDeg: 12,
+  hitLevel: "light",
 };
 
 describe("frameTiming", () => {

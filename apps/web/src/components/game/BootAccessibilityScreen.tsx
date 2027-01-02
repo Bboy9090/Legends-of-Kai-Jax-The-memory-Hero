@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useRunner } from '../../lib/stores/useRunner';
 import { useAudio } from '../../lib/stores/useAudio';
+import { useAccessibility } from '../../lib/stores/useAccessibility';
 import { Volume2, VolumeX, Eye, Sparkles, ArrowRight, ShieldCheck, Monitor } from 'lucide-react';
 
 export default function BootAccessibilityScreen({ onComplete }: { onComplete: () => void }) {
   const { isMuted, toggleMute } = useAudio();
   const [highContrast, setHighContrast] = useState(false);
   const [textSize, setTextSize] = useState<'standard' | 'large'>('standard');
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useAccessibility((s) => s.reduceMotion);
+  const setReduceMotion = useAccessibility((s) => s.setReduceMotion);
 
   const handleConfirm = () => {
     onComplete();
@@ -83,10 +85,11 @@ export default function BootAccessibilityScreen({ onComplete }: { onComplete: ()
             <Sparkles className="w-6 h-6 text-purple-400" />
             <div>
               <p className="font-bold text-white text-base">Reduce Motion & Camera Shake</p>
-              <p className="text-xs text-slate-400">Disable intense screen shake and fast background transitions.</p>
+              <p className="text-xs text-slate-400">Reduce intense screen shake and decorative motion.</p>
             </div>
           </div>
           <button
+            type="button" aria-label="Reduced motion" aria-pressed={reduceMotion}
             onClick={() => setReduceMotion(!reduceMotion)}
             className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
               reduceMotion ? 'bg-purple-500 text-white font-black' : 'bg-white/10 text-slate-300 border border-white/10'

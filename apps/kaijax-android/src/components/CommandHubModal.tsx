@@ -401,9 +401,9 @@ export const CommandHubModal: React.FC<CommandHubModalProps> = ({
                 <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {HERO_ABILITIES[selectedHeroTab].map((ab) => (
                     <div key={ab.id} className="rounded-xl bg-[#131620] border border-slate-800 p-3.5">
-                      <div className="flex justify-between text-[11px] font-mono-tabular text-slate-400">
+                      <div className="flex flex-wrap justify-between gap-1 text-[11px] font-mono-tabular text-slate-400">
                         <span>Slot {ab.slot}</span>
-                        <span>{ab.heritage}</span>
+                        <span>Game affinity: {ab.heritage}</span>
                       </div>
                       <div className="font-semibold text-sm text-white mt-1">{ab.name}</div>
                       <p className="text-xs text-slate-300 mt-1 leading-relaxed">{ab.description}</p>
@@ -472,7 +472,7 @@ export const CommandHubModal: React.FC<CommandHubModalProps> = ({
                   Kai-Jax Convergence — Three Primary Tails &amp; Nine Energy Domains
                 </h4>
                 <p className="text-xs text-slate-200 mt-1">
-                  Canon Rule: Kai-Jax manifests strictly three physical tails (Ember, Storm, Memory). Nine-domain progression manifests as radiant Energy Domains rather than extra physical tails.
+                  Canon rule: exactly three physical tails — Bloodward, Storm Current, and Memory Weave. The nine Energy Domains are separate game progression. Gameplay affinity labels do not establish individual divine tail bindings.
                 </p>
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {ENERGY_DOMAINS.map((dom) => {
@@ -814,7 +814,7 @@ export const CommandHubModal: React.FC<CommandHubModalProps> = ({
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-                  {Object.values(CHARACTER_ASSET_REGISTRY).map((entry) => {
+                  {Object.values(CHARACTER_ASSET_REGISTRY).filter((entry) => entry.id !== 'bovar').map((entry) => {
                     const isApproved = entry.visualAuthorityStatus === 'approved';
                     const traitParts: string[] = [`${entry.standingHeightMeters.toFixed(2)}m`];
                     if (entry.spiderLimbCount > 0) traitParts.push(`${entry.spiderLimbCount} Spider Limbs`);

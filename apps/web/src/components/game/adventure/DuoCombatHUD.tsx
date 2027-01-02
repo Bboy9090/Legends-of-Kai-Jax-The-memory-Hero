@@ -8,7 +8,7 @@ import {
 import { ELEMENT_PRESENTATION, signatureAbilityFor } from "../../../game/combat/duoAbilities";
 
 /** Duo Meter, active brother, elemental force, combo string and counter feedback. */
-export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
+export default function DuoCombatHUD({ showKeys, inFlow = false, counterReady = false }: { showKeys: boolean; inFlow?: boolean; counterReady?: boolean }) {
   const partner = useDuoCombat((s) => s.partner);
   const element = useDuoCombat((s) => s.element);
   const meter = useDuoCombat((s) => s.meter);
@@ -33,10 +33,11 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
       data-combo={comboCount}
       data-finisher-ready={ready ? "true" : "false"}
       data-last-counter={lastCounter ?? ""}
+      data-counter-ready={counterReady ? "true" : "false"}
       data-divine-source={ELEMENT_PRESENTATION[element].divineSource}
       data-signature-ability={signature.id}
       data-last-ability={lastAbility ?? ""}
-      className="kj-vision-hud absolute left-4 top-44 w-[min(240px,44vw)] p-2.5 text-slate-100 pointer-events-none"
+      className={`kj-vision-hud p-2.5 text-slate-100 pointer-events-none ${inFlow ? "adventure-training-card" : "absolute left-4 top-44 w-[min(240px,44vw)]"}`}
     >
       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.14em]">
         <span data-testid="duo-active-partner" className={partner === "kai" ? "text-amber-300" : "text-sky-300"}>
@@ -107,9 +108,9 @@ export default function DuoCombatHUD({ showKeys }: { showKeys: boolean }) {
           {lastAbility}!
         </div>
       )}
-      {(lastCounter === "early" || lastCounter === "no-target") && (
+      {(lastCounter === "early" || lastCounter === "no-target" || lastCounter === "success") && (
         <div data-testid="duo-counter-feedback" className="text-[10px] font-bold uppercase text-slate-400">
-          {lastCounter === "early" ? "Too early" : "Nothing to counter"}
+          {lastCounter === "early" ? "Too early" : lastCounter === "success" ? "Counter landed" : "Nothing to counter"}
         </div>
       )}
     </div>

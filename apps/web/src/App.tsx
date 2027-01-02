@@ -31,25 +31,11 @@ import AdventureHUD from "./components/game/adventure/AdventureHUD";
 import AdventureTouchControls from "./components/game/adventure/AdventureTouchControls";
 import StoryAdventure from "./components/game/StoryAdventure";
 import SettingsMenu from "./components/game/SettingsMenu";
+import { useAccessibility } from "./lib/stores/useAccessibility";
 import TitleScreen from "./components/game/TitleScreen";
 import SaveSlotScreen from "./components/game/SaveSlotScreen";
 import BootAccessibilityScreen from "./components/game/BootAccessibilityScreen";
 import StoryHubScreen from "./components/game/StoryHubScreen";
-import BloodwardChapterOne from "./components/game/BloodwardChapterOne";
-import BloodwardChapterTwo from "./components/game/BloodwardChapterTwo";
-import BloodwardChapterThree from "./components/game/BloodwardChapterThree";
-import BloodwardChapterFour from "./components/game/BloodwardChapterFour";
-import BloodwardChapterThirteen from "./components/game/BloodwardChapterThirteen";
-import BloodwardChapterFourteen from "./components/game/BloodwardChapterFourteen";
-import BloodwardChapterFifteen from "./components/game/BloodwardChapterFifteen";
-import BloodwardChapterTwelve from "./components/game/BloodwardChapterTwelve";
-import BloodwardChapterEleven from "./components/game/BloodwardChapterEleven";
-import BloodwardChapterTen from "./components/game/BloodwardChapterTen";
-import BloodwardChapterNine from "./components/game/BloodwardChapterNine";
-import BloodwardChapterEight from "./components/game/BloodwardChapterEight";
-import BloodwardChapterSeven from "./components/game/BloodwardChapterSeven";
-import BloodwardChapterSix from "./components/game/BloodwardChapterSix";
-import BloodwardChapterFive from "./components/game/BloodwardChapterFive";
 import LegendSelectScreen from "./components/game/LegendSelectScreen";
 import MissionSelectScreen from "./components/game/MissionSelectScreen";
 import CharacterAbilityScreen from "./components/game/CharacterAbilityScreen";
@@ -67,7 +53,6 @@ import { useStoryOverlay } from "./lib/stores/useStoryOverlay";
 import { registerServiceWorker } from "./lib/offlineModeSystem";
 import { getFighterById } from "./lib/characters";
 import { nextStoryMissionId } from "./lib/missionResults";
-import { getStoryMissionById } from "./lib/story_missions";
 import { getLegacyStoryEntry } from "./lib/campaignProgression";
 import { initializeVoiceSystem, preloadVoices } from "./lib/voiceActing";
 import * as THREE from "three";
@@ -138,52 +123,16 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
   const QUALITY = useMemo(() => getQualitySettings(), []);
   const charId = ashblockAssets ? ASHBLOCK_STORY_HERO : selectedCharacter || "kai-jax";
   const storyMissionId = activeStoryMissionId || "story_act1_m1";
-  const containerRef = useRef<HTMLDivElement>(null);
   const ashblockCombat = useAdventure(s => s.player.health > 0 && s.enemies.some(e => !e.isDead));
   const storyOverlayOpen = useStoryOverlay(s => s.open);
 
-  useEffect(() => {
-    if (import.meta.env.DEV) console.log('[StoryModeScene] Mounted, resizing canvas');
-
-    const forceCanvasResize = () => {
-      const canvas = document.querySelector('canvas');
-      if (!canvas) return;
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-
-      if (canvas.width !== w || canvas.height !== h) {
-        if (import.meta.env.DEV) console.log(`[StoryModeScene] Canvas: ${canvas.width}x${canvas.height} → ${w}x${h}`);
-        canvas.width = w;
-        canvas.height = h;
-        canvas.style.position = 'fixed';
-        canvas.style.top = '0';
-        canvas.style.left = '0';
-        canvas.style.width = `${w}px`;
-        canvas.style.height = `${h}px`;
-        canvas.style.zIndex = '1';
-
-        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-        if (gl) {
-          gl.viewport(0, 0, w, h);
-        }
-      }
-    };
-
-    forceCanvasResize();
-    const interval = setInterval(forceCanvasResize, 50);
-    window.addEventListener('resize', forceCanvasResize);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('resize', forceCanvasResize);
-    };
-  }, []);
+  // Let R3F own canvas sizing and AdaptiveResolution own render DPR. Writing
+  // CSS dimensions into the drawing buffer bypasses both and can clear it
+  // repeatedly during mobile resizing or adaptive quality changes.
 
   return (
     <>
       <div
-        ref={containerRef}
         className="relative w-full h-screen"
         style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', zIndex: 10, overflow: 'hidden' }}
       >
@@ -202,13 +151,11 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
             powerPreference: "high-performance",
           }}
           onCreated={({ gl }) => {
-            gl.setPixelRatio(QUALITY.pixelRatio);
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.toneMapping = QUALITY.toneMapping;
             gl.toneMappingExposure = QUALITY.isMobile ? 1.0 : 0.85;
             gl.shadowMap.enabled = QUALITY.shadowMap.enabled;
             gl.shadowMap.type = QUALITY.shadowMap.type as THREE.ShadowMapType;
-            gl.setSize(window.innerWidth, window.innerHeight, false);
           }}
         >
           <AdaptiveResolution max={QUALITY.pixelRatio} min={QUALITY.minPixelRatio} />
@@ -221,13 +168,8 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
           missionId={storyMissionId}
           characterId={charId}
           onComplete={(success, goNext) => {
-            if (success) {
-              useMissions.getState().startMission("story", storyMissionId);
-              useMissions.getState().completeMission(true);
-              useRunner.getState().setLastPlayedTitle(
-                getStoryMissionById(storyMissionId)?.title ?? storyMissionId
-              );
-            }
+            // Both story result paths settle before navigation. The Ashblock
+            // results screen also owns the primary-save readback and retry.
             if (ashblockAssets) { exitAshblockStory(); return; }
             // Continue: launch the next unlocked campaign mission straight away.
             const runner = useRunner.getState();
@@ -249,6 +191,7 @@ function StoryModeSceneContent({ ashblockAssets }: { ashblockAssets?: AshblockAs
 
 function App() {
   const { phase } = useGame();
+  const reduceMotion = useAccessibility((s) => s.reduceMotion);
   const [qualityRevision, setQualityRevision] = useState(0);
   const QUALITY = useMemo(() => getQualitySettings(), [qualityRevision]);
   const gameState = useRunner(s => s.gameState);
@@ -261,6 +204,15 @@ function App() {
       console.log('[Blocker A Trace] App render', { phase, gameState, battleCanvasActive });
     }
   }, [phase, gameState, battleCanvasActive]);
+
+  // Retired reading-only routes must never mount, even if a stale caller
+  // requests one. Preserve profile receipts; only abandon transient navigation.
+  useEffect(() => {
+    if (gameState.startsWith("bloodward-chapter-")) {
+      useRunner.getState().setGameState("story-hub");
+      if (phase !== "ready") useGame.getState().reset();
+    }
+  }, [gameState, phase]);
 
   // If we left battle with phase "ended" but navigated to a menu screen, recover so UI mounts.
   useEffect(() => {
@@ -386,7 +338,7 @@ function App() {
   // Calculate screen shake transform - stable random offsets per shake intensity change
   const shakeOffsetRef = useRef({ x: 0, y: 0 });
   const shakeTransform = useMemo(() => {
-    if (screenShake > 0) {
+    if (!reduceMotion && screenShake > 0) {
       shakeOffsetRef.current = {
         x: (Math.random() - 0.5) * screenShake * 5,
         y: (Math.random() - 0.5) * screenShake * 5,
@@ -394,10 +346,10 @@ function App() {
       return `translate(${shakeOffsetRef.current.x}px, ${shakeOffsetRef.current.y}px)`;
     }
     return 'none';
-  }, [screenShake]);
+  }, [screenShake, reduceMotion]);
 
   return (
-    <div 
+    <div data-reduce-motion={reduceMotion ? "true" : "false"}
       style={{ 
         width: '100vw', 
         height: '100dvh',
@@ -441,21 +393,6 @@ function App() {
 
         {/* Story Hub (Raging City Map) */}
         {phase === "ready" && gameState === "story-hub" && <StoryHubScreen />}
-        {phase === "ready" && gameState === "bloodward-chapter-one" && <BloodwardChapterOne />}
-        {phase === "ready" && gameState === "bloodward-chapter-two" && <BloodwardChapterTwo />}
-        {phase === "ready" && gameState === "bloodward-chapter-three" && <BloodwardChapterThree />}
-        {phase === "ready" && gameState === "bloodward-chapter-four" && <BloodwardChapterFour />}
-        {phase === "ready" && gameState === "bloodward-chapter-thirteen" && <BloodwardChapterThirteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-fourteen" && <BloodwardChapterFourteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-fifteen" && <BloodwardChapterFifteen />}
-        {phase === "ready" && gameState === "bloodward-chapter-twelve" && <BloodwardChapterTwelve />}
-        {phase === "ready" && gameState === "bloodward-chapter-eleven" && <BloodwardChapterEleven />}
-        {phase === "ready" && gameState === "bloodward-chapter-ten" && <BloodwardChapterTen />}
-        {phase === "ready" && gameState === "bloodward-chapter-nine" && <BloodwardChapterNine />}
-        {phase === "ready" && gameState === "bloodward-chapter-eight" && <BloodwardChapterEight />}
-        {phase === "ready" && gameState === "bloodward-chapter-seven" && <BloodwardChapterSeven />}
-        {phase === "ready" && gameState === "bloodward-chapter-six" && <BloodwardChapterSix />}
-        {phase === "ready" && gameState === "bloodward-chapter-five" && <BloodwardChapterFive />}
 
         {/* Story / Adventure Legend Select */}
         {phase === "ready" && gameState === "character-select" && <LegendSelectScreen />}

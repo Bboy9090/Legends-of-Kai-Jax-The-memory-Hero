@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import '../../styles/bronx_grit.css';
 import '../../styles/legendary-effects.css';
 import { CanonFigure, CanonStormSky } from './canon/CanonArt';
@@ -31,7 +31,17 @@ interface MenuItem {
 
 const LegendaryMainMenu: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0); // Continue is the primary Raging City path
-  const compactMenu = typeof window !== 'undefined' && window.innerWidth < 1024;
+  const [compactMenu, setCompactMenu] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
+  const menuButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const profileChange = useRef<HTMLButtonElement>(null);
+  const profileDialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setCompactMenu(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   const [memoryShards, setMemoryShards] = useState<Array<{
     id: number;
     x: number;
@@ -122,7 +132,7 @@ const LegendaryMainMenu: React.FC = () => {
     {
       id: 'abilities',
       label: 'EXTRAS',
-      sublabel: 'Memory Weave skill tree',
+      sublabel: 'Combat ability reference',
       action: () => setGameState('abilities')
     },
     {
@@ -139,31 +149,34 @@ const LegendaryMainMenu: React.FC = () => {
     },
   ];
 
-  // Keyboard navigation
+  // Profile selection has its own focus scope. Escape restores the opener.
+  useEffect(() => {
+    if (showProfileSelect) profileDialog.current?.querySelector('button')?.focus();
+  }, [showProfileSelect]);
+
+  // Keyboard navigation. Native activation of focused buttons and links takes
+  // precedence over the global menu shortcut (especially profile and legal links).
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (showProfileSelect || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const focusedMenuIndex = menuButtons.current.findIndex(button => button === target);
+      if (target?.closest('button, a, input, select, textarea, [contenteditable]') && focusedMenuIndex < 0) return;
+      if ((e.key === 'Enter' || e.key === ' ') && focusedMenuIndex >= 0) return;
+      const moveFocus = (index: number) => {
+        menuButtons.current[index]?.focus({ preventScroll: true });
+        menuButtons.current[index]?.scrollIntoView({ block: 'nearest' });
+      };
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
-        setSelectedIndex(prev => {
-          let newIndex = prev - 1;
-          if (newIndex < 0) newIndex = menuItems.length - 1;
-          // Skip disabled items
-          while (menuItems[newIndex].disabled && newIndex !== prev) {
-            newIndex = newIndex - 1;
-            if (newIndex < 0) newIndex = menuItems.length - 1;
-          }
-          return newIndex;
-        });
+        const next = (selectedIndex - 1 + menuItems.length) % menuItems.length;
+        setSelectedIndex(next);
+        moveFocus(next);
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        setSelectedIndex(prev => {
-          let newIndex = (prev + 1) % menuItems.length;
-          // Skip disabled items
-          while (menuItems[newIndex].disabled && newIndex !== prev) {
-            newIndex = (newIndex + 1) % menuItems.length;
-          }
-          return newIndex;
-        });
+        const next = (selectedIndex + 1) % menuItems.length;
+        setSelectedIndex(next);
+        moveFocus(next);
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         const item = menuItems[selectedIndex];
@@ -175,12 +188,23 @@ const LegendaryMainMenu: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex, menuItems]);
+  }, [selectedIndex, menuItems, showProfileSelect]);
 
   const renderProfileSelect = () => (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="max-w-4xl w-full p-8">
-        <h3 className="text-god-tier text-3xl mb-8 text-center">SELECT MEMORY PROFILE</h3>
+    <div ref={profileDialog} role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title"
+      className="kj-profile-dialog fixed inset-0 z-[100] overflow-y-auto bg-black/95 backdrop-blur-xl"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault(); setShowProfileSelect(false); profileChange.current?.focus(); return;
+        }
+        if (e.key !== 'Tab') return;
+        const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (e.shiftKey && document.activeElement === first) {e.preventDefault(); last?.focus();}
+        else if (!e.shiftKey && document.activeElement === last) {e.preventDefault(); first?.focus();}
+      }}>
+      <div className="kj-profile-content mx-auto max-w-4xl w-full p-5 sm:p-8">
+        <h3 id="profile-dialog-title" className="text-god-tier text-3xl mb-8 text-center">SELECT MEMORY PROFILE</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {profiles.map((profile, i) => (
             <button
@@ -208,7 +232,7 @@ const LegendaryMainMenu: React.FC = () => {
           ))}
         </div>
         <button 
-          onClick={() => setShowProfileSelect(false)}
+          onClick={() => {setShowProfileSelect(false); profileChange.current?.focus();}}
           className="mt-12 block mx-auto text-xs uppercase tracking-[0.4em] opacity-50 hover:opacity-100 transition-opacity"
         >
           [ ESCAPE TO MENU ]
@@ -219,7 +243,7 @@ const LegendaryMainMenu: React.FC = () => {
 
 
   return (
-    <div className="kj-vision-shell kj-vision-city-vignette kj-safe-screen relative h-[100dvh] w-full overflow-y-auto sm:overflow-hidden">
+    <div data-testid="main-menu" className="kj-vision-shell kj-vision-city-vignette kj-safe-screen relative h-[100dvh] w-full overflow-y-auto sm:overflow-hidden">
       {showProfileSelect && renderProfileSelect()}
       
       {!compactMenu && (
@@ -253,10 +277,10 @@ const LegendaryMainMenu: React.FC = () => {
       )}
 
       {/* Main Content */}
-      <div className="relative z-10 flex min-h-full w-full max-w-[760px] flex-col items-start gap-4 px-4 pb-6 pt-2 sm:h-full sm:justify-between sm:p-8 lg:w-[46%] lg:min-w-[650px] lg:p-12">
+      <div className="kj-menu-content relative z-10 flex min-h-full w-full max-w-[760px] flex-col items-start gap-4 px-4 pb-6 pt-2 sm:h-full sm:justify-between sm:p-8 lg:w-[46%] lg:min-w-[650px] lg:p-12">
         
         {/* Logo - Top Center with Legendary Effects */}
-        <div className="w-full text-left sm:mt-8 lg:mt-10">
+        <div className="kj-menu-heading w-full text-left sm:mt-8 lg:mt-10">
           <h1 
             className="kj-vision-title mb-2 max-w-full text-[clamp(1.15rem,5.1vw,2.15rem)] leading-[0.92] tracking-[0.06em] sm:text-5xl sm:leading-none sm:tracking-[0.13em] lg:text-7xl"
           >
@@ -265,7 +289,7 @@ const LegendaryMainMenu: React.FC = () => {
           <h2 className="font-bold mb-3 text-[clamp(0.85rem,4vw,1.25rem)] tracking-[0.18em] text-white sm:text-2xl lg:text-4xl">
             THE MEMORY HERO
           </h2>
-          <div className="mt-3 flex max-w-[680px] items-center gap-2 sm:mt-6 sm:gap-3">
+          <div className="kj-menu-tagline mt-3 flex max-w-[680px] items-center gap-2 sm:mt-6 sm:gap-3">
             <div className="hidden h-0.5 w-12 bg-gradient-to-r from-transparent via-legendary-gold to-transparent sm:block lg:w-24" />
             <div className="flex items-center gap-3">
               <span className="w-2 h-2 rounded-full bg-legendary-purple animate-pulse" />
@@ -284,11 +308,11 @@ const LegendaryMainMenu: React.FC = () => {
           </div>
 
           {/* Profile Quick Switcher */}
-          <div className="kj-vision-panel mt-3 flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:mt-4 sm:inline-flex sm:w-auto sm:px-4">
+          <div className="kj-menu-profile kj-vision-panel mt-3 flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:mt-4 sm:inline-flex sm:w-auto sm:px-4">
             <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Active Profile:</span>
             <button 
-              onClick={() => setShowProfileSelect(true)}
-              className="text-[10px] font-bold text-cyan-400 hover:text-white transition-colors flex items-center gap-2"
+              ref={profileChange} onClick={() => setShowProfileSelect(true)} aria-haspopup="dialog"
+              className="min-h-11 text-xs font-bold text-cyan-400 hover:text-white transition-colors flex items-center gap-2"
             >
               SLOT 0{activeProfileIndex + 1} • {profiles[activeProfileIndex].totalScore > 0 ? `LVL ${Math.floor(profiles[activeProfileIndex].totalScore / 1000) + 1}` : 'EMPTY'}
               <span className="text-slate-600">[CHANGE]</span>
@@ -297,13 +321,16 @@ const LegendaryMainMenu: React.FC = () => {
         </div>
 
         {/* Menu Items - Center Vertical */}
-        <div className="kj-vision-panel flex w-full max-w-md flex-col gap-0.5 p-1.5 sm:mb-10 sm:gap-1 sm:p-2 lg:mb-16">
+        <div className="kj-menu-actions kj-vision-panel flex w-full max-w-md flex-col gap-0.5 p-1.5 sm:mb-10 sm:gap-1 sm:p-2 lg:mb-16">
           {menuItems.map((item, index) => {
             const isSelected = index === selectedIndex;
 
             return (
               <button
                 key={item.id}
+                ref={(element) => {menuButtons.current[index] = element;}}
+                data-menu-action={item.id}
+                onFocus={() => setSelectedIndex(index)}
                 onClick={() => !item.disabled && item.action()}
                 onMouseEnter={() => !item.disabled && setSelectedIndex(index)}
                 disabled={item.disabled}
@@ -347,7 +374,7 @@ const LegendaryMainMenu: React.FC = () => {
                   
                   {isSelected && (
                     <div 
-                      className="text-xl lg:text-2xl"
+                      className="kj-menu-arrow text-xl lg:text-2xl"
                       style={{
                         color: item.legendary ? '#ffd700' : '#00d9ff',
                       }}
@@ -362,7 +389,7 @@ const LegendaryMainMenu: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="mt-4 block text-center sm:mb-6 lg:mb-8">
+        <div className="kj-menu-footer mt-4 block text-center sm:mb-6 lg:mb-8">
           <p className="text-mono-small text-neutral-600 uppercase tracking-[0.2em] text-xs">
             WE TAKE. WE HOLD. WE HUNT. THIS IS OUR CITY.
           </p>
@@ -400,7 +427,7 @@ const LegendaryMainMenu: React.FC = () => {
       <div className="grit-filter" style={{ zIndex: 50 }} />
 
       {/* Controls hint */}
-      <div className="absolute bottom-4 right-4 z-40 hidden sm:block">
+      <div className="kj-menu-hint absolute bottom-4 right-4 z-40 hidden sm:block">
         <div className="bg-neutral-900/50 backdrop-blur-sm rounded px-3 py-1.5 border border-white/10">
           <p className="text-neutral-500 text-xs">
             ↑↓ Navigate • Enter Select

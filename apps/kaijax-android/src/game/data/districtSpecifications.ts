@@ -455,7 +455,7 @@ export const DISTRICT_PRODUCTION_SPECS: DistrictProductionSpec[] = [
       },
     ],
     inferredElementsDisclosure:
-      'Bovar tribunal plaza courtyard geometry connects the Skyfall Spines suspension bridges (a43aff68.png) to Borax’s Storm Ronin Sanctum (16464786.png); Note: Bovar character 3D asset remains withheld pending official visual sheet approval.',
+      'Tribunal plaza courtyard geometry connects the Skyfall Spines suspension bridges (a43aff68.png) to Borax’s Storm Ronin Sanctum (16464786.png). The retired development character label does not authorize a separate character asset or spawn.',
     architecturalStyle:
       'Cloud-piercing white-marble and gilded-bronze gothic needle spires linked by high-altitude suspension bridges and wind-carved rose-window sanctums.',
     dominantMaterials: [
@@ -485,7 +485,7 @@ export const DISTRICT_PRODUCTION_SPECS: DistrictProductionSpec[] = [
     ],
     combatArenaFootprints: [
       { name: 'Storm Ronin Nave', dimensionsM: [28, 38], role: 'Gothic cathedral duel court' },
-      { name: 'Apex Tribunal Terrace', dimensionsM: [40, 40], role: 'Act II climax arena (Bovar withheld from 3D spawn until visual approval)' },
+      { name: 'Apex Tribunal Terrace', dimensionsM: [40, 40], role: 'Legacy adventure Act II climax arena; character placement requires verified scene authority' },
     ],
     interactiveObjects: ['Lightning Conductor Pylons', 'Shattered Bell Counterweights'],
     environmentalHazards: ['Suppression Pylons', 'High-Altitude Gale Winds'],

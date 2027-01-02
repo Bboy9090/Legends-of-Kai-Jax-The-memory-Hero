@@ -33,7 +33,7 @@ export default function CreditsScreen() {
         <button
           type="button"
           onClick={() => setGameState('menu')}
-          className="kj-vision-button mb-6 flex items-center gap-2 px-4 py-2.5 text-[10px]"
+          className="kj-vision-button kj-touch-target mb-6 flex items-center gap-2 px-4 py-2.5 text-[10px]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Menu

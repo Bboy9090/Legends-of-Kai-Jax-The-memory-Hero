@@ -118,8 +118,11 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
   }
   await expect(page.getByRole("heading", { name: "Mission Complete" })).toBeVisible({ timeout: 12000 });
   await expect(page.getByTestId("story-mission-loot-reward")).toContainText("Ashblock Memory");
-  await expect(page.getByText("+500 XP", { exact: true })).toBeVisible();
-  await expect(page.getByText("+350 Gold", { exact: true })).toBeVisible();
+  // There is one saved score, not a separate gold wallet. Require the
+  // exact measured reward receipt and both canonical contributions.
+  await expect(page.getByTestId("story-mission-reward-status")).toHaveText("Saved +850 score · 500 XP + 350 currency contribution");
+  await expect(page.getByTestId("story-mission-save-warning")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Campaign map", exact: true })).toBeEnabled();
   // Results show measured stats and a computed grade; Continue offers the next mission.
   await expect(page.getByTestId("story-mission-grade")).toHaveAttribute("data-grade", /^[SABCD]$/);
   await expect(page.getByTestId("story-mission-stats")).toContainText("Enemies defeated");
@@ -141,6 +144,8 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
       missionCompleted: r.completedStoryMissionIds.includes("story_act2_m6"),
       score: r.totalScore,
       persistedLoot: persisted?.state?.profiles?.[0]?.storyLoot,
+      persistedScore: persisted?.state?.profiles?.[0]?.totalScore,
+      persistedMissionCount: persisted?.state?.profiles?.[0]?.completedStoryMissionIds?.filter((id: string) => id === "story_act2_m6").length,
     };
   });
   console.log("M6_COMPLETE_UI_CERTIFICATION", JSON.stringify({ ...final, elapsed }));
@@ -150,6 +155,8 @@ test("M6-C real mission UI: waves, timed transition, rescues, results and persis
     missionCompleted: true,
     score: 850,
     persistedLoot: ["Ashblock Memory"],
+    persistedScore: 850,
+    persistedMissionCount: 1,
   });
   expect(pageErrors).toEqual([]);
 });

@@ -37,11 +37,11 @@
     "aiStalkerWallKickPush": 0.55
   },
   "adventure": {
-    "walkSpeed": 12,
-    "runSpeed": 22,
+    "walkSpeed": 3.1,
+    "runSpeed": 11.9,
     "turnSpeed": 16,
-    "moveAccel": 96,
-    "moveDecel": 96,
+    "moveAccel": 24,
+    "moveDecel": 42,
     "accelDamp": 19.5,
     "decelDamp": 15.5,
     "pivotDamp": 24,

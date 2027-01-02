@@ -4,17 +4,18 @@
  * Mobile/Tablet/PC optimized Three.js character model
  */
 
-import { isRiggedClipSet, selectClip, type AttackKind } from '../../../lib/animationClips';
+import { AnimationFadeRetirement, isRiggedClipSet, selectClip, type AttackKind } from '../../../lib/animationClips';
 import { useRef, useMemo, useEffect, useState } from 'react';
 import { rigFit } from './rigPresentation';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useAnimations } from '@react-three/drei';
+import { Html, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { attachMeshoptDecoder } from '../../../lib/threejs/GLBLoader';
 import { useBattle } from '../../../lib/stores/useBattle';
-import { MODEL_REGISTRY } from '../../../assets/modelRegistry';
+import { MODEL_REGISTRY, PRELOAD_MODEL_IDS } from '../../../assets/modelRegistry';
+import { resolveModelPresentation, type ModelPresentationAxis } from '../../../game/characters/modelPresentation';
 import { getQualitySettings } from '../../../lib/threejs/PerformanceOptimizer';
 import {
   P1P_HERO_SCALE,
@@ -44,8 +45,6 @@ import {
   type LimbBaseRotations,
 } from '../../../lib/animationUtils';
 
-// Guaranteed-to-exist fallback if a fighter has no registered model.
-const FALLBACK_MODEL_PATH = '/models/characters/kaijax_master.glb';
 const _rigWorldPos = new THREE.Vector3();
 const _rigWorldDir = new THREE.Vector3();
 
@@ -57,6 +56,8 @@ const _rigWorldDir = new THREE.Vector3();
 interface OptimizedBeastModelProps {
   beast: any;
   verifiedModelUrl?: string;
+  /** Battle actors are side-on (+X); mission roots already face world +Z. */
+  presentationAxis?: ModelPresentationAxis;
   bodyRef?: React.RefObject<THREE.Group>;
   headRef?: React.RefObject<THREE.Group>;
   emotionIntensity?: number;
@@ -75,24 +76,23 @@ interface OptimizedBeastModelProps {
   scale?: number;
 }
 
-/**
- * Get GLB model path for beast
- */
-function getBeastModelPath(beastId: string): string {
-  const registered = MODEL_REGISTRY[beastId]?.path;
-  if (registered) return registered;
-  console.warn(
-    `[OptimizedBeastModel] No canonical model registered for "${beastId}". Using emergency fallback.`
+/** Resolve identity before mounting a loader. A missing master is not Kai-Jax. */
+export default function OptimizedBeastModel(props: OptimizedBeastModelProps) {
+  const presentation = resolveModelPresentation(
+    MODEL_REGISTRY, props.beast.id, props.verifiedModelUrl, props.presentationAxis,
   );
-  return FALLBACK_MODEL_PATH;
+  if (!presentation) {
+    return <Html center><span role="status" className="rounded border border-amber-400/60 bg-black/90 px-3 py-2 text-xs text-amber-100">Model unavailable: {props.beast.id}</span></Html>;
+  }
+  return <AdmittedBeastModel key={props.beast.id + ':' + presentation.path} {...props} modelPath={presentation.path} modelYaw={presentation.yaw} />;
 }
 
-/**
- * OPTIMIZED BEAST MODEL - Real GLB with animations
- */
-export default function OptimizedBeastModel({
+/** Only admitted identities reach the actual GLB loader and mixer. */
+function AdmittedBeastModel({
   beast,
   verifiedModelUrl,
+  modelPath,
+  modelYaw,
   bodyRef,
   headRef,
   emotionIntensity = 0,
@@ -107,7 +107,7 @@ export default function OptimizedBeastModel({
   locomotionState = 'neutral',
   pose = null,
   scale = 2.5,
-}: OptimizedBeastModelProps) {
+}: OptimizedBeastModelProps & { modelPath: string; modelYaw: number }) {
   const groupRef = useRef<THREE.Group>(null!);
   const motionRef = useRef<THREE.Group>(null!);
   const quality = useMemo(() => getQualitySettings(), []);
@@ -115,6 +115,7 @@ export default function OptimizedBeastModel({
   const basesRef = useRef<LimbBaseRotations | null>(null);
   const proceduralStateRef = useRef(createAnimState());
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
+  const outgoingActions = useMemo(() => new AnimationFadeRetirement<THREE.AnimationAction>(), []);
   const authoredActionStartedAtRef = useRef(0);
   const previousHitAnimRef = useRef(0);
   const previousAttackRef = useRef(false);
@@ -136,7 +137,6 @@ export default function OptimizedBeastModel({
   const locomotionRate = isMoving
     ? THREE.MathUtils.clamp((locomotionSpeed ?? locomotionBaseline) / locomotionBaseline, 0.6, 2.5)
     : 1;
-  const modelPath = verifiedModelUrl ?? getBeastModelPath(beast.id);
   const animationPaths = verifiedModelUrl ? undefined : MODEL_REGISTRY[beast.id]?.animationPaths;
   // The five original Android Studio (P1-P) hero rigs are presented exactly as the
   // original engine did: lit PBR materials, uniform scale, stride-matched clips,
@@ -450,6 +450,9 @@ export default function OptimizedBeastModel({
     return c;
   }, [scene, beast.id, quality.deviceType, p1pHero, maxAnisotropy]);
   const { actions } = useAnimations(authoredAnimations, cloned);
+  useEffect(() => () => outgoingActions.stopAll(), [outgoingActions]);
+  // Sample still-visible reentry before Drei advances the mixer.
+  useFrame((_, delta) => outgoingActions.prepareFrame(delta), -1);
 
   const fit = useMemo(() => {
     if (!p1pHero) return rigFit(cloned, TARGET_HEIGHT);
@@ -668,7 +671,9 @@ export default function OptimizedBeastModel({
           ? p1pCrossFade(activeClipNameRef.current, match, playOnce ? 0.065 : 0.14)
           : playOnce ? 0.065 : 0.14;
         activeClipNameRef.current = match;
-        if (previous !== next) previous?.fadeOut(blend);
+        const sampledGain = next.isScheduled() ? next.getEffectiveWeight() : 0;
+        outgoingActions.cancel(next);
+        if (previous && previous !== next) outgoingActions.retire(previous, blend);
         forceProceduralRef.current = false;
         next.reset();
         if (playOnce) {
@@ -683,18 +688,22 @@ export default function OptimizedBeastModel({
         skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
         authoredActionStartedAtRef.current =
           typeof performance !== 'undefined' ? performance.now() : 0;
-        next.fadeIn(blend).play();
+        outgoingActions.fadeIn(next, blend, sampledGain);
+        next.play();
         activeActionRef.current = next;
+      }
+      if (typeof window !== 'undefined') {
+        const probe = (window as any).__KAI_JAX_ANIMATION_PROBE__?.[beast.id];
+        if (probe) probe.effectiveTimeScale = next.getEffectiveTimeScale();
       }
     } else if (activeActionRef.current) {
       // When the next state intentionally falls back to procedural animation,
       // release the prior authored clip. Otherwise a LoopRepeat kick can keep
       // driving the skeleton underneath procedural idle.
       const previous = activeActionRef.current;
-      previous.fadeOut(0.12);
+      outgoingActions.retire(previous, 0.12);
       activeActionRef.current = null;
       activeClipNameRef.current = null;
-      window.setTimeout(() => { if (activeActionRef.current !== previous) previous.stop(); }, 140);
     }
 
     animationSelectionAttackRef.current = isAttacking;
@@ -704,10 +713,11 @@ export default function OptimizedBeastModel({
         deformationVerifiedRef.current = false;
       skinDeformationSampleRef.current = { frames: 0, motion: 0, last: null };
     }
-  }, [actions, isAttacking, isMoving, isRunning, locomotionRate, locomotionSpeed, locomotionBaseline, attackType, beast.id, locomotionState, pose, p1pHero]);
+  }, [actions, isAttacking, isMoving, isRunning, locomotionRate, locomotionSpeed, locomotionBaseline, attackType, beast.id, locomotionState, pose, p1pHero, outgoingActions]);
 
   // Hit animation and effects
   useFrame((state, rawDelta) => {
+    outgoingActions.update();
     // Keep procedural combat motion aligned with the rest of the battle
     // simulation during long render hitches.
     const delta = Math.min(rawDelta, 0.05);
@@ -812,6 +822,7 @@ export default function OptimizedBeastModel({
         if (!moving && activeActionRef.current && !forceProceduralRef.current) {
           forceProceduralRef.current = true;
           activeActionRef.current.stop();
+          outgoingActions.stopAll();
           activeActionRef.current = null;
         }
 
@@ -954,7 +965,7 @@ export default function OptimizedBeastModel({
 
 
   return (
-    <group ref={groupRef} rotation={[0, Math.PI / 2, 0]}>
+    <group ref={groupRef} rotation={[0, modelYaw, 0]}>
       <group ref={motionRef}>
         <group scale={fit.scale} position={[0, fit.lift, 0]}>
           <primitive object={cloned} />
@@ -964,8 +975,5 @@ export default function OptimizedBeastModel({
   );
 }
 
-// Preload common models
-// Preload the real registered models for the primary fighters (correct paths).
-useGLTF.preload(getBeastModelPath('kai-jax'));
-useGLTF.preload(getBeastModelPath('jaxon'));
-useGLTF.preload(getBeastModelPath('kaison'));
+// Share the same canonical startup list as GLBCharacterModel.
+for (const id of PRELOAD_MODEL_IDS) useGLTF.preload(MODEL_REGISTRY[id].path);

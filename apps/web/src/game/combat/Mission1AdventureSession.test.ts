@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useDuoCombat } from '../../lib/stores/useDuoCombat';
+import { DUO_TUNING, isCounterReady } from './duoCombat';
+import { counterCandidates, executeCounter } from './duoRuntime';
 import { useAdventure } from '../../lib/stores/useAdventure';
 import { useRunner } from '../../lib/stores/useRunner';
 import { useMissions } from '../../lib/stores/useMissions';
@@ -91,11 +94,73 @@ describe('Mission 1 adventure integration', () => {
     expect(useAdventure.getState().player.invulnTimer).toBe(0.42);
     runtime.dispose();
     expect(useAdventure.getState().encounterDamageHandler).toBeNull();
+    expect(useAdventure.getState().encounterCounterHandler).toBeNull();
     expect(useAdventure.getState().encounterLaunchHandler).toBeNull();
     useAdventure.getState().initAdventure('jaxon', 'story_act1_m2', 'cross_point_arena');
     expect(useAdventure.getState().encounterDamageHandler).toBeNull();
+    expect(useAdventure.getState().encounterCounterHandler).toBeNull();
     expect(useAdventure.getState().encounterLaunchHandler).toBeNull();
   });
+  it('uses the director wind-up duration and interrupts one live attack before it can damage the player', () => {
+    const runtime = start();
+    useAdventure.getState().setPlayerPos(5, 0, -1);
+    useAdventure.getState().setPlayerRot(0);
+    const subject = () => runtime.director.getEnemies().find(enemy => enemy.id === 'wisp-1')!;
+    for (let frame = 0; frame < 25 && !(subject().currentState === 'TELEGRAPH' && subject().stateTimerMs >= 50); frame++) runtime.tick(0.05);
+    const before = subject();
+    expect(before.currentState).toBe('TELEGRAPH');
+    const visible = useAdventure.getState();
+    expect(visible.enemies[0].telegraphDuration).toBe(before.stats.telegraphDurationMs / 1000);
+    // At this point the actual 400ms wisp telegraph is open, unlike the former
+    // render tier's generic 720ms guess.
+    expect(before.stateTimerMs).toBe(50);
+    expect(isCounterReady(useDuoCombat.getState(), counterCandidates(visible.enemies, visible.player))).toBe(true);
+    const result = executeCounter();
+    expect(result.verdict).toBe('success');
+    expect(result.targetId).toBe('wisp-1');
+    expect(subject().stats.currentHealth).toBe(before.stats.currentHealth - DUO_TUNING.counterDamage);
+    expect(subject().currentState).toBe('STAGGER');
+    expect(subject().counterStaggerDurationMs).toBe(DUO_TUNING.counterStunSec * 1000);
+    expect(useAdventure.getState().enemies[0].aiState).toBe('stun');
+    expect(useAdventure.getState().enemies[0].stunTimer).toBe(DUO_TUNING.counterStunSec);
+    expect(useDuoCombat.getState().countersLanded).toBe(1);
+    expect(useAdventure.getState().duoMeter).toBe(DUO_TUNING.meterPerCounter);
+    // Explicitly expire player-side hitstop and invulnerability as the normal
+    // controller clock would. Enemy interruption must work independently of them.
+    useAdventure.getState().setHitStopTimer(0);
+    useAdventure.getState().setInvulnTimer(0);
+    for (let frame = 0; frame < 9; frame++) runtime.tick(0.05);
+    expect(subject().currentState).toBe('STAGGER');
+    expect(subject().stateTimerMs).toBe(450);
+    expect(useAdventure.getState().player.health).toBe(visible.player.health);
+    expect(runtime.director.drainPlayerDamage()).toEqual([]);
+    expect(executeCounter().verdict).not.toBe('success');
+    expect(useDuoCombat.getState().countersLanded).toBe(1);
+  });
+
+  it('rejects a stale render telegraph without damage, feedback success, combo, stun or meter', () => {
+    const runtime = start();
+    useAdventure.getState().setPlayerPos(5, 0, -1);
+    useAdventure.getState().setPlayerRot(0);
+    const before = runtime.director.getEnemies();
+    expect(before[0].currentState).toBe('IDLE');
+    // Deliberately stale projection fixture; never write to the director itself.
+    useAdventure.setState(state => ({
+      enemies: state.enemies.map(enemy => enemy.id === 'wisp-1'
+        ? { ...enemy, aiState: 'telegraph', telegraphDuration: 0.4, telegraphTimer: 0.35 }
+        : enemy),
+    }));
+    expect(executeCounter().verdict).toBe('no-target');
+    expect(runtime.director.getEnemies()).toEqual(before);
+    expect(useDuoCombat.getState().lastCounter).toBe('no-target');
+    expect(useDuoCombat.getState().countersLanded).toBe(0);
+    expect(useDuoCombat.getState().comboCount).toBe(0);
+    expect(useAdventure.getState().duoMeter).toBe(0);
+    expect(useAdventure.getState().player.invulnTimer).toBe(0);
+    runtime.tick(0.05);
+    expect(useAdventure.getState().enemies[0].aiState).not.toBe('stun');
+  });
+
   it('propagates heavy damage to armor breaking', () => {
     const runtime = start();
     for (let wave = 0; wave < 2; wave++) {

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Response } from '@playwright/test';
 
 async function bootToMenu(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -19,7 +19,15 @@ async function bootToMenu(page: Page) {
 }
 
 test('Training performs a live session pause/resume cycle and keeps training authority', async ({ page }) => {
-  test.setTimeout(90_000);
+  // Allow the naturally spawned opponent and its actual GLB to resolve in
+  // software WebGL before exercising the existing pause/resume assertions.
+  test.setTimeout(120_000);
+  let practiceModel: Response | undefined;
+  page.on('response', response => {
+    if (new URL(response.url()).pathname === '/models/enemies/syndicate_brawler_master.glb' && response.ok()) {
+      practiceModel = response;
+    }
+  });
   await bootToMenu(page);
 
   await page.getByRole('button', { name: /^TRAINING\b/i }).click();
@@ -30,6 +38,19 @@ test('Training performs a live session pause/resume cycle and keeps training aut
 
   await expect(page.getByText(/TRAINING MODE - IMMORTAL/i)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+
+  // Observe the live spawn, not a fixture or an enemy injected by this test.
+  await expect.poll(() => page.evaluate(() =>
+    (window as any).useAdventure?.getState?.().enemies
+      .filter((enemy: any) => !enemy.isDead)
+      .map((enemy: any) => ({ fighterId: enemy.fighterId, tier: enemy.tier, maxHealth: enemy.maxHealth }))
+  ), { timeout: 40_000 }).toEqual([{ fighterId: 'syndicate_brawler', tier: 'minion1', maxHealth: 40 }]);
+  await expect.poll(() => Boolean(practiceModel), { timeout: 30_000 }).toBe(true);
+  const glb = await practiceModel!.body();
+  expect(glb.toString('ascii', 0, 4)).toBe('glTF');
+  expect(glb.readUInt32LE(4)).toBe(2);
+  expect(glb.readUInt32LE(8)).toBe(glb.length);
+  await expect(page.getByText(/Model unavailable:/i)).toHaveCount(0);
 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: /^PAUSED$/i })).toBeVisible();

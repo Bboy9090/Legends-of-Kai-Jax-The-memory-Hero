@@ -16,6 +16,37 @@ import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { ELEMENTAL_FORCES, ELEMENT_PROFILES, DUO_TUNING } from "../../../game/combat/duoCombat";
 const JOYSTICK_RADIUS = 44;
 
+// Touch presses execute immediately in the non-passive native touchstart
+// handlers below. Keep their preventDefault() behavior, and reject an
+// explicitly touch-derived compatibility click even if it still arrives
+// after the frame has consumed the queued attack. Do not reject all
+// nonzero-detail clicks: a mouse or pen on a hybrid device is real input.
+type AdventureButtonClick = {
+  detail: number;
+  pointerType?: string;
+  sourceCapabilities?: { firesTouchEvents?: boolean } | null;
+};
+
+export function activateAdventureButtonClick(
+  event: AdventureButtonClick,
+  activate: () => void,
+): void {
+  if (event.pointerType === "touch" || event.sourceCapabilities?.firesTouchEvents) return;
+  activate();
+}
+
+// AdventurePlayerController's window keydown handler treats Space as dodge.
+// On a focused touch button, keep the native Enter/Space button activation
+// but stop that keydown from also becoming a global combat command.
+// Deliberately leave keyup alone so the controller can release held keys.
+export function preserveAdventureButtonKeyboardActivation(
+  event: Pick<KeyboardEvent, "key" | "code" | "stopPropagation">,
+): void {
+  if (event.key === " " || event.key === "Enter" || event.code === "Space") {
+    event.stopPropagation();
+  }
+}
+
 function releaseAllTouchInput() {
   useTouchInput.getState().releaseJoystick();
   useTouchInput.getState().consumeAttacks();
@@ -189,7 +220,11 @@ function TouchButton({
       type="button"
       data-testid={`touch-${action}`}
       aria-label={label}
-      className="pointer-events-auto touch-none select-none rounded-full font-black text-white flex items-center justify-center"
+      onClick={(event) => activateAdventureButtonClick(event.nativeEvent, () => {
+        useTouchInput.getState().queueAttack(action);
+        hapticFeedback(haptic);
+      })}
+      className="pointer-events-auto touch-none select-none rounded-full font-black text-white flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
       style={{
         width: size,
         height: size,
@@ -230,7 +265,11 @@ function PauseButton() {
       type="button"
       data-testid="touch-pause"
       aria-label="Pause"
-      className="pointer-events-auto touch-none select-none rounded-full flex items-center justify-center"
+      onClick={(event) => activateAdventureButtonClick(event.nativeEvent, () => {
+        useAdventure.getState().togglePause();
+        hapticFeedback("light");
+      })}
+      className="pointer-events-auto touch-none select-none rounded-full flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
       style={{
         width: 44,
         height: 44,
@@ -277,7 +316,7 @@ export default function AdventureTouchControls() {
   // cleanup below releases any touch it was mid-tracking.
   if (isPaused) return null;
 
-  return <div className="duel-input">
+  return <div className="duel-input" onKeyDown={preserveAdventureButtonKeyboardActivation}>
     <div className="duel-stick"><Joystick /></div>
     <div className="duel-actions">
       <TouchButton action="dodge" label="Dodge" size={56} color="#154b68"/>

@@ -48,14 +48,27 @@ describe("selectP1PLocomotion", () => {
     expect(selectP1PLocomotion(9, false, 1).clip).toBe("sprint");
   });
 
-  it("converts world speed into rig units before choosing and clamps the rate", () => {
+  it("converts world speed to rig units and retains the high-speed and run/sprint bounds", () => {
     const battleWalk = selectP1PLocomotion(6, false, P1P_HERO_SCALE);
     expect(battleWalk.clip).toBe("run");
     expect(battleWalk.timeScale).toBeCloseTo(6 / P1P_HERO_SCALE / 6.85, 5);
     const battleSprint = selectP1PLocomotion(9.5, true, P1P_HERO_SCALE);
     expect(battleSprint.clip).toBe("sprint");
     expect(selectP1PLocomotion(40, true, 1).timeScale).toBe(1.38);
-    expect(selectP1PLocomotion(0.3, false, 1).timeScale).toBe(0.62);
+    expect(selectP1PLocomotion(3.5, false, 1).timeScale).toBe(0.62);
+    expect(selectP1PLocomotion(4.7, true, 1).timeScale).toBe(0.62);
+  });
+
+  it("does not over-cycle authored walk at partial analog travel", () => {
+    // Independent known world speeds, including the prior virtual controller measurement.
+    for (const speed of [0.4, 0.831707317, 1.4, 3.1]) {
+      const result = selectP1PLocomotion(speed, false, P1P_HERO_SCALE);
+      expect(result.clip).toBe("walk");
+      expect(result.timeScale * 2.62 * P1P_HERO_SCALE).toBeCloseTo(speed, 6);
+    }
+    expect(selectP1PLocomotion(0.3, false, 1).timeScale).toBeCloseTo(0.3 / 2.62, 6);
+    expect(selectP1PLocomotion(0.28, false, 1)).toEqual({ clip: "idle", timeScale: 1 });
+    expect(selectP1PLocomotion(0.281, false, 1).timeScale).toBeGreaterThan(0);
   });
 });
 

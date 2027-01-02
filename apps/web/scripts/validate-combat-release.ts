@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { withinAttackRange } from "../src/lib/enemyMovement.ts";
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
@@ -81,9 +82,36 @@ requireRule(
   missionAI.includes("POST_HIT_INVULN_SEC"),
   "Mission combat must provide a short post-hit protection window against stun-lock pileups.",
 );
+// Certify the live telegraph resolution branch, not the separate chase check.
+const telegraphStart = missionAI.indexOf('if (enemy.aiState === "telegraph") {');
+const telegraphEnd = missionAI.indexOf('if (enemy.aiState === "attack" || enemy.isAttacking) {', telegraphStart + 1);
+const telegraphResolution = telegraphStart >= 0 && telegraphEnd > telegraphStart
+  ? missionAI.slice(telegraphStart, telegraphEnd)
+  : "";
+const escapedRangeGuard = telegraphResolution.match(
+  /if \(!withinAttackRange\(dist, tierConfig\.attackRange\)\) \{([^{}]*)\}/,
+);
+const damageAt = telegraphResolution.indexOf("adv.damagePlayer(tierConfig.damage)");
 requireRule(
-  missionAI.includes("dist > tierConfig.attackRange"),
-  "Escaping a Mission telegraph must produce a real whiff outside the visible attack range.",
+  missionAI.includes('import { approachMovementStep, retreatMovementStep, withinAttackRange } from "../../../lib/enemyMovement";') &&
+    !!escapedRangeGuard &&
+    escapedRangeGuard[1].includes("adv.setEnemyAttacking(enemy.id, false)") &&
+    escapedRangeGuard[1].includes('adv.setEnemyAIState(enemy.id, "chase")') &&
+    escapedRangeGuard[1].includes("recoveryTimers.current[enemy.id]") &&
+    !escapedRangeGuard[1].includes("damagePlayer") &&
+    /return;\s*$/.test(escapedRangeGuard[1]) &&
+    damageAt > (escapedRangeGuard.index ?? -1) + escapedRangeGuard[0].length,
+  "Escaping a Mission telegraph must produce a real whiff outside the visible attack range before damage.",
+);
+// Independent boundary cases: the microscopic roundoff allowance must not admit
+// even a 0.001-unit escape, let alone an actual dodge out of the telegraphed area.
+requireRule(
+  withinAttackRange(2.3, 2.4) &&
+    withinAttackRange(2.4, 2.4) &&
+    withinAttackRange(2.4 + 5e-7, 2.4) &&
+    !withinAttackRange(2.401, 2.4) &&
+    !withinAttackRange(4.0, 2.4),
+  "Mission attack-range helper must admit contact and roundoff only, not escaped distances.",
 );
 requireRule(
   missionAI.includes("ATTACK_ACTIVE_SEC") &&

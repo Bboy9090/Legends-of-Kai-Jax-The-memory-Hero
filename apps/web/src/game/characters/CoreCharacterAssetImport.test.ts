@@ -32,9 +32,9 @@ describe('canonical core-character GLB import contract', () => {
     const manifest = buildApprovedManifest(
       { schemaVersion: 1, releaseAuthority: 'blocked-pending-approved-assets', characters: {} },
       {
-        kai: { sha256: 'a'.repeat(64) },
-        jax: { sha256: 'b'.repeat(64) },
-        'kai-jax': { sha256: 'c'.repeat(64) },
+        kai: { path: '/models/characters/kai_master.glb', sha256: 'a'.repeat(64) },
+        jax: { path: '/models/characters/jax_master.glb', sha256: 'b'.repeat(64) },
+        'kai-jax': { path: '/models/characters/kaijax_master.glb', sha256: 'c'.repeat(64) },
       },
       'canonical-model-pipeline-2026-11',
       'owner-approval-receipt-001',
@@ -42,7 +42,7 @@ describe('canonical core-character GLB import contract', () => {
     expect(manifest.releaseAuthority).toBe('approved-current')
     expect(manifest.characters.kai).toMatchObject({
       approved: true,
-      path: '/models/canonical/kai.glb',
+      path: '/models/characters/kai_master.glb',
       sha256: 'a'.repeat(64),
     })
     expect(manifest.characters.jax.approvalReceipt).toBe('owner-approval-receipt-001')

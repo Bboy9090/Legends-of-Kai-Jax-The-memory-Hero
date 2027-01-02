@@ -14,6 +14,16 @@ describe('core character asset authority', () => {
     }
   });
 
+  it('records Kai’s current visual canon without promoting legacy art', () => {
+    const kai = CORE_CHARACTER_ASSET_AUTHORITY.kai;
+    expect(kai.notes).toMatch(/ash-and-silver feline sabertooth/);
+    expect(kai.notes).toMatch(/four independent dorsal spider limbs/);
+    expect(kai.notes).toMatch(/violet-black memory-web markings/);
+    expect(kai.notes).not.toMatch(/wolf|red fox|hedgehog/i);
+    expect(kai.approvedPath).toBeNull();
+    expect(hasApprovedCurrentAsset('kai')).toBe(false);
+  });
+
   it('keeps Jaxon and Kaison distinct from Kai and Jax authority', () => {
     expect(CORE_CHARACTER_ASSET_AUTHORITY.jaxon.id).not.toBe(CORE_CHARACTER_ASSET_AUTHORITY.jax.id);
     expect(CORE_CHARACTER_ASSET_AUTHORITY.kaison.id).not.toBe(CORE_CHARACTER_ASSET_AUTHORITY.kai.id);

@@ -5,13 +5,14 @@
  * Kept outside React so the exact runtime path the controller uses can be
  * tested against the real stores without a renderer.
  */
-import { useAdventure, type AdventureEnemy } from "../../lib/stores/useAdventure";
+import { useAdventure, type AdventureEnemy, type AdventurePlayerState } from "../../lib/stores/useAdventure";
 import { useDuoCombat } from "../../lib/stores/useDuoCombat";
 import { ENEMY_TIERS } from "../tuning/enemyTuning";
 import {
   DUO_TUNING,
   ELEMENT_PROFILES,
   attackTokenFor,
+  isTargetInFrontArc,
   registerAttackHit,
   type CounterAttemptResult,
   type CounterCandidate,
@@ -123,39 +124,53 @@ export function applyDuoAttackHits(
   };
 }
 
-export function counterCandidates(): CounterCandidate[] {
-  const adv = useAdventure.getState();
-  const p = adv.player;
-  return adv.enemies
-    .filter((e) => !e.isDead && e.aiState === "telegraph")
+export function counterCandidates(
+  enemies: readonly AdventureEnemy[],
+  player: Pick<AdventurePlayerState, "posX" | "posZ" | "rotY">,
+): CounterCandidate[] {
+  return enemies
+    .filter((e) => !e.isDead && e.aiState === "telegraph" && isTargetInFrontArc(player, e, DUO_TUNING.counterRange))
     .map((e) => ({
       id: e.id,
-      distance: distanceXZ(p.posX, p.posZ, e.posX, e.posZ),
+      distance: distanceXZ(player.posX, player.posZ, e.posX, e.posZ),
       telegraphTimer: e.telegraphTimer,
-      telegraphDuration: (ENEMY_TIERS[e.tier] ?? ENEMY_TIERS.minion1).telegraphDuration,
+      telegraphDuration: e.telegraphDuration ?? (ENEMY_TIERS[e.tier] ?? ENEMY_TIERS.minion1).telegraphDuration,
     }));
 }
 
 /**
- * Counter press. On success the enemy's wind-up is cancelled before it can
- * damage the player, the enemy takes counter damage and is stunned, and the
- * player gets brief invulnerability. On a whiff nothing happens to enemies.
+ * Single adventure parry/counter input authority. A confirmed counter cancels
+ * the actual simulation owner's wind-up exactly once, before granting rewards.
  */
 export function executeCounter(): CounterAttemptResult {
-  const result = useDuoCombat.getState().counter(counterCandidates());
+  const adv = useAdventure.getState();
+  const duo = useDuoCombat.getState();
+  if (adv.isPaused || adv.player.health <= 0 || adv.duoFinisherTimer > 0) {
+    return { state: duo, verdict: null, targetId: null };
+  }
+  const result = duo.counter(counterCandidates(adv.enemies, adv.player), (id) => {
+    const target = liveEnemy(id);
+    if (!target) return false;
+    // Scripted encounter projections are not simulation. Only that owner may
+    // confirm damage and interrupt a telegraph; never fall back to generic writes.
+    const applied = adv.encounterDamageHandler
+      ? adv.encounterCounterHandler?.(id) ?? 0
+      : adv.damageEnemy(id, DUO_TUNING.counterDamage, true);
+    if (!Number.isFinite(applied) || applied <= 0) return false;
+    if (!adv.encounterDamageHandler && liveEnemy(id)) {
+      adv.setEnemyTelegraph(id, 0);
+      adv.setEnemyAttacking(id, false);
+      adv.setEnemyAIState(id, "stun");
+      adv.setEnemyStun(id, DUO_TUNING.counterStunSec);
+    }
+    return true;
+  });
   useAdventure.setState({ duoMeter: result.state.meter });
   if (result.verdict !== "success" || !result.targetId) return result;
 
-  const adv = useAdventure.getState();
-  const target = liveEnemy(result.targetId);
+  const target = useAdventure.getState().enemies.find((e) => e.id === result.targetId) ??
+    adv.enemies.find((e) => e.id === result.targetId);
   if (!target) return result;
-
-  adv.setEnemyTelegraph(target.id, 0);
-  adv.setEnemyAttacking(target.id, false);
-  adv.setEnemyAIState(target.id, "chase");
-  adv.damageEnemy(target.id, DUO_TUNING.counterDamage, true);
-  if (liveEnemy(target.id)) adv.setEnemyStun(target.id, DUO_TUNING.counterStunSec);
-
   const p = useAdventure.getState().player;
   adv.setPlayerRot(Math.atan2(target.posX - p.posX, target.posZ - p.posZ));
   adv.setInvulnTimer(Math.max(p.invulnTimer, DUO_TUNING.counterInvulnSec));

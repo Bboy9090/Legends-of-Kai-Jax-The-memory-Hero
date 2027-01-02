@@ -12,7 +12,7 @@ describe("creator-retired character isolation", () => {
     expect(isArchivedCharacter(id)).toBe(true);
     expect(getFighterById(id)).toBeNull();
     expect(getModelConfig(id)).toBeNull();
-    expect(Object.hasOwn(MODEL_REGISTRY, id)).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(MODEL_REGISTRY, id)).toBe(false);
     expect(VERSUS_ROSTER.some(entry => entry.id === id)).toBe(false);
     expect(getCharacterData(id)).toBeUndefined();
     expect(getCharacterPowerMatrix(id)).toBeUndefined();

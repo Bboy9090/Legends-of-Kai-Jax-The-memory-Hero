@@ -88,15 +88,15 @@ export default function LegendSelectScreen() {
   };
 
   return (
-    <div className="kj-vision-shell kj-safe-screen fixed inset-0 z-50 flex h-[100dvh] flex-col overflow-hidden">
+    <div data-layout="legend-select" className="kj-vision-shell kj-safe-screen fixed inset-0 z-50 flex h-[100dvh] flex-col overflow-hidden">
       <div className="absolute inset-0 bg-[linear-gradient(rgba(2,3,7,.28),rgba(2,3,7,.72)),url('/models/ruined_city_bg.jpg')] bg-cover bg-center" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_24%,rgba(157,78,221,.18),transparent_32%),linear-gradient(90deg,rgba(0,0,0,.72),transparent_28%,transparent_72%,rgba(0,0,0,.72))]" />
 
-      <header className="relative z-10 grid grid-cols-[auto_1fr] items-start gap-3 border-b border-[#7d6136]/55 px-3 pb-3 pt-1 sm:flex sm:items-center sm:justify-between sm:px-8 sm:py-4">
+      <header className="kj-legend-header relative z-10 grid grid-cols-[auto_1fr] items-start gap-3 border-b border-[#7d6136]/55 px-3 pb-3 pt-1 sm:flex sm:items-center sm:justify-between sm:px-8 sm:py-4">
         <button
           type="button"
           onClick={() => setGameState('story-hub')}
-          className="kj-vision-button flex items-center gap-1.5 px-3 py-2 text-[9px] sm:gap-2 sm:px-4 sm:text-[10px]"
+          className="kj-vision-button kj-touch-target flex items-center gap-1.5 px-3 py-2 text-[9px] sm:gap-2 sm:px-4 sm:text-[10px]"
         >
           <ArrowLeft className="h-4 w-4" />
           Story Hub
@@ -114,7 +114,7 @@ export default function LegendSelectScreen() {
         </div>
       </header>
 
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col px-3 pb-24 pt-3 sm:h-[calc(100vh-152px)] sm:px-6 sm:py-4">
+      <main className="kj-legend-main relative z-10 flex min-h-0 flex-1 flex-col px-3 pb-24 pt-3 sm:h-[calc(100vh-152px)] sm:px-6 sm:py-4">
         <div className="kj-mobile-legend-strip mx-auto flex h-full w-full max-w-[1540px] snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden pb-2 sm:grid sm:snap-none sm:grid-cols-[minmax(105px,.58fr)_repeat(3,minmax(0,1fr))_minmax(105px,.58fr)] sm:overflow-visible sm:pb-0 lg:gap-4">
           {LEGENDS.map((legend) => {
             const selected = legend.id === active.id;
@@ -166,7 +166,7 @@ export default function LegendSelectScreen() {
                   ) : null}
                 </div>
 
-                <div className="relative border-t border-[#735c39]/45 bg-[linear-gradient(180deg,rgba(10,10,14,.96),rgba(3,4,7,.99))] p-3 sm:p-4">
+                <div className="kj-legend-card-details relative border-t border-[#735c39]/45 bg-[linear-gradient(180deg,rgba(10,10,14,.96),rgba(3,4,7,.99))] p-3 sm:p-4">
                   <div className="text-[8px] uppercase tracking-[0.24em] text-[#817665]">{legend.role}</div>
                   <div className="mt-1 text-[clamp(17px,2vw,30px)] tracking-[0.12em] text-[#efe5cf]">{legend.name}</div>
                   <div className="mt-1 text-[8px] uppercase tracking-[0.18em]" style={{ color: legend.accent }}>{legend.subtitle}</div>
@@ -185,11 +185,11 @@ export default function LegendSelectScreen() {
           })}
         </div>
 
-        <div className="fixed inset-x-3 bottom-[max(calc(env(safe-area-inset-bottom)+64px),72px)] z-40 mx-auto flex max-w-[900px] items-center justify-between gap-2 border border-[#735c39]/70 bg-[#05070bf2] p-2 shadow-[0_-10px_30px_rgba(0,0,0,.55)] backdrop-blur-md sm:static sm:mt-3 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+        <div className="kj-legend-actions fixed inset-x-3 bottom-[max(calc(env(safe-area-inset-bottom)+64px),72px)] z-40 mx-auto flex max-w-[900px] items-center justify-between gap-2 border border-[#735c39]/70 bg-[#05070bf2] p-2 shadow-[0_-10px_30px_rgba(0,0,0,.55)] backdrop-blur-md sm:static sm:mt-3 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
           <button
             type="button"
             onClick={() => setGameState('story-hub')}
-            className="kj-vision-button min-w-0 flex-1 px-4 py-2.5 text-[10px] sm:min-w-36 sm:flex-none sm:px-6 sm:py-3 sm:text-xs"
+            className="kj-vision-button kj-touch-target min-w-0 flex-1 px-4 py-2.5 text-[10px] sm:min-w-36 sm:flex-none sm:px-6 sm:py-3 sm:text-xs"
           >
             Back
           </button>
@@ -204,7 +204,7 @@ export default function LegendSelectScreen() {
             onClick={confirm}
             data-testid="legend-select-confirm"
             aria-label={`Confirm ${active.name} and continue to missions`}
-            className="kj-vision-button min-w-0 flex-[1.4] px-4 py-2.5 text-[10px] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-44 sm:flex-none sm:px-8 sm:py-3 sm:text-xs"
+            className="kj-vision-button kj-touch-target min-w-0 flex-[1.4] px-4 py-2.5 text-[10px] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-44 sm:flex-none sm:px-8 sm:py-3 sm:text-xs"
             style={{ borderColor: active.locked ? undefined : active.accent }}
           >
             Confirm Legend

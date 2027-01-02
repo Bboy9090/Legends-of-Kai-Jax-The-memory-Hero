@@ -458,7 +458,60 @@ test("story shell: Raging City hub routes through playable legend selection", as
   );
   await expect(page.getByRole("heading", { name: /Story Hub.*Raging City/i })).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole("button", { name: /View Quest Details/i }).click();
+  const hub = page.locator('[data-layout="story-hub"]');
+  const districtPanel = hub.getByRole("region", { name: "District selection" });
+  const districtButtons = districtPanel.getByRole("button");
+  const profilesBefore = await page.evaluate(() => JSON.stringify((window as any).runnerStore.getState().profiles));
+  await expect(districtButtons).toHaveCount(5);
+  for (const vp of [{ width: 1280, height: 720 }, { width: 1024, height: 600 }, { width: 760, height: 360 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await hub.evaluate(el => { el.scrollTop = 0; });
+    const geometry = await hub.evaluate(el => {
+      const rect = (e: Element) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+      const map = el.querySelector(".kj-story-hub-districts")!;
+      return {
+        title: rect(el.querySelector("header")!), map: rect(map),
+        buttons: [...map.querySelectorAll("button")].map(rect),
+        primary: rect(el.querySelector('[data-testid="ashblock-play"]')!),
+        legacy: rect([...el.querySelectorAll("button")].find(b => b.textContent?.includes("View Legacy Quest Details"))!),
+      };
+    });
+    expect(geometry.title.height).toBeLessThanOrEqual(125);
+    for (const r of [geometry.primary, geometry.legacy]) {
+      expect(r.height).toBeGreaterThanOrEqual(44);
+      expect(r.top).toBeGreaterThanOrEqual(0);
+      expect(r.bottom).toBeLessThanOrEqual(vp.height + 1);
+    }
+    for (const [i, r] of geometry.buttons.entries()) {
+      expect(r.height).toBeGreaterThanOrEqual(44);
+      expect(r.width).toBeGreaterThanOrEqual(44);
+      expect(r.left).toBeGreaterThanOrEqual(geometry.map.left - 1);
+      expect(r.right).toBeLessThanOrEqual(geometry.map.right + 1);
+      expect(r.top).toBeGreaterThanOrEqual(geometry.map.top - 1);
+      expect(r.bottom).toBeLessThanOrEqual(geometry.map.bottom + 1);
+      if (vp.width >= 640) expect(r.bottom).toBeLessThanOrEqual(vp.height + 1);
+      for (const other of geometry.buttons.slice(i + 1)) {
+        expect(Math.min(r.right, other.right) <= Math.max(r.left, other.left) ||
+          Math.min(r.bottom, other.bottom) <= Math.max(r.top, other.top)).toBeTruthy();
+      }
+      await districtButtons.nth(i).click();
+      await expect(districtButtons.nth(i)).toHaveAttribute("aria-pressed", "true");
+      await expect(districtPanel.locator('[aria-pressed="true"]')).toHaveCount(1);
+      if (i === 0) {
+        await expect(page.getByTestId("district-availability")).toContainText("Ashblock combat is available");
+        await expect(page.getByTestId("ashblock-reward-preview")).toContainText("120 XP");
+        await expect(page.getByTestId("ashblock-reward-preview")).toContainText("35 currency");
+      } else {
+        await expect(page.getByTestId("district-availability")).toContainText("Intel only");
+        await expect(page.getByTestId("ashblock-reward-preview")).toHaveCount(0);
+      }
+    }
+  }
+  expect(await page.evaluate(() => JSON.stringify((window as any).runnerStore.getState().profiles))).toBe(profilesBefore);
+  await districtButtons.first().click();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.getByTestId("ashblock-play")).toBeVisible();
+  await page.getByRole("button", { name: "View Legacy Quest Details", exact: true }).click();
   await page.waitForFunction(
     () => (window as any).runnerStore?.getState?.().gameState === "character-select",
     null,
@@ -467,10 +520,12 @@ test("story shell: Raging City hub routes through playable legend selection", as
   await expect(page.getByRole("heading", { name: "Character Select" })).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole("button", { name: /JAX/i }).filter({ hasNotText: /KAI-JAX/i }).first().click();
+  await expect(page.getByTestId("legend-select-confirm")).toBeEnabled();
   await page.getByTestId("legend-select-confirm").click();
 
   await page.waitForFunction(
-    () => (window as any).runnerStore?.getState?.().gameState === "mission-select",
+    () => (window as any).runnerStore?.getState?.().gameState === "mission-select"
+      && (window as any).runnerStore?.getState?.().selectedCharacter === "jax",
     null,
     { timeout: 10_000 },
   );

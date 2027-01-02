@@ -12,7 +12,7 @@ import { DODGE, STAMINA_CONFIG, COMBO_CONFIG } from "../../../game/tuning/advent
 import { getAutoTarget } from "../../../game/combat/targeting";
 import * as THREE from "three";
 import { MOVEMENT_TUNING } from "../../../game/tuning/movementTuning";
-import { canSteerOutOfAttack, stepResponsiveVelocity } from "../../../game/movement/movementMath";
+import { canSteerOutOfAttack, stepResponsiveVelocity, resolveBoundedPlanarStep, PLANTED_LOCOMOTION, turnTowardYaw, locomotionTargetYaw, resolvePlanarControlBasis, planarInputToWorld, resolveAdventureMovementInput, type PlanarControlBasis } from "../../../game/movement/movementMath";
 import { MISSION6_ID, MISSION6_RESCUE_GAMEPAD_BUTTON, findRecoverableMemory, isGamepadRescueEdge } from "../../../lib/mission6";
 import { useDuoCombat } from "../../../lib/stores/useDuoCombat";
 import { ELEMENTAL_FORCES } from "../../../game/combat/duoCombat";
@@ -36,9 +36,7 @@ const PAD_ELEMENT = 8;
 const TAG_INVULN_SEC = 0.25;
 
 const _camDir = new THREE.Vector3();
-const _camRight = new THREE.Vector3();
-const _moveDir = new THREE.Vector3();
-const _worldUp = new THREE.Vector3(0, 1, 0);
+
 
 function firstConnectedGamepad(): Gamepad | null {
   if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return null;
@@ -57,6 +55,7 @@ export default function AdventurePlayerController() {
   const dodgeDirRef = useRef({ x: 0, z: 0 });
   const attackHitRef = useRef(false);
   const velSmoothRef = useRef({ x: 0, z: 0 });
+  const controlBasis = useRef<PlanarControlBasis | null>(null);
   const prevHealthRef = useRef<number | null>(null);
   const idleBanterElapsedRef = useRef(0);
   const idleBanterCooldownRef = useRef(0);
@@ -80,6 +79,7 @@ export default function AdventurePlayerController() {
       prevKeysRef.current = {};
       prevPadButtonsRef.current = [];
       velSmoothRef.current = { x: 0, z: 0 };
+      controlBasis.current = null;
       useTouchInput.getState().releaseJoystick();
       useTouchInput.setState({ pendingAttacks: [] });
       const s = useAdventure.getState();
@@ -128,6 +128,7 @@ export default function AdventurePlayerController() {
       return;
     }
     if (store.isPaused) {
+      controlBasis.current = null;
       rememberInputs();
       return;
     }
@@ -137,10 +138,15 @@ export default function AdventurePlayerController() {
     store = useAdventure.getState();
     const p = store.player;
     const delta = realDelta * p.timeScale;
+    const plantLocomotion = () => {
+      velSmoothRef.current = { x: 0, z: 0 };
+      const { player } = useAdventure.getState();
+      if (player.velocityX || player.velocityZ || player.speed || player.isMoving || player.isRunning) {
+        useAdventure.setState({ player: { ...player, ...PLANTED_LOCOMOTION } });
+      }
+    };
     const rawPadX = pad?.axes?.[0] ?? 0;
     const rawPadY = pad?.axes?.[1] ?? 0;
-    const padX = Math.abs(rawPadX) >= GAMEPAD_DEADZONE ? rawPadX : 0;
-    const padY = Math.abs(rawPadY) >= GAMEPAD_DEADZONE ? rawPadY : 0;
 
     if (p.hitStopTimer > 0) {
       store.setHitStopTimer(Math.max(0, p.hitStopTimer - rawDelta));
@@ -182,6 +188,7 @@ export default function AdventurePlayerController() {
     if (p.invulnTimer > 0) store.setInvulnTimer(Math.max(0, p.invulnTimer - delta));
 
     if (p.hitStunTimer > 0) {
+      plantLocomotion();
       store.setHitStunTimer(Math.max(0, p.hitStunTimer - delta));
       if (p.hitStunTimer - delta <= 0) store.setCombatState(CombatState.FREE);
       rememberInputs();
@@ -189,6 +196,7 @@ export default function AdventurePlayerController() {
     }
 
     if (p.combatState === CombatState.DODGING) {
+      plantLocomotion();
       const newDodge = p.dodgeTimer - delta;
       if (newDodge <= 0) {
         store.setDodgeTimer(0);
@@ -234,28 +242,26 @@ export default function AdventurePlayerController() {
     if (keys["KeyS"] || keys["ArrowDown"] || padPressed(13)) inputZ += 1;
     if (keys["KeyA"] || keys["ArrowLeft"] || padPressed(14)) inputX -= 1;
     if (keys["KeyD"] || keys["ArrowRight"] || padPressed(15)) inputX += 1;
-    inputX += padX;
-    inputZ += padY;
-    if (touch.isJoystickActive) { inputX += touch.joystickX; inputZ += touch.joystickY; }
-
-    const inputLen = Math.sqrt(inputX * inputX + inputZ * inputZ);
-    const hasInput = inputLen > (touch.isJoystickActive ? 0.12 : 0.01);
-    const throttle = touch.isJoystickActive ? Math.min(1, Math.max(0,(inputLen-.12)/.68)) : 1;
-    if (hasInput) { inputX /= inputLen; inputZ /= inputLen; }
+    const input = resolveAdventureMovementInput(
+      { x: inputX, z: inputZ },
+      { x: rawPadX, z: rawPadY },
+      touch.isJoystickActive ? { x: touch.joystickX, z: touch.joystickY } : null,
+      GAMEPAD_DEADZONE,
+    );
+    const { hasInput, throttle } = input;
+    inputX = input.x;
+    inputZ = input.z;
 
     let worldX = 0;
     let worldZ = 0;
     if (hasInput) {
       state.camera.getWorldDirection(_camDir);
-      _camDir.y = 0;
-      _camDir.normalize();
-      _camRight.crossVectors(_camDir, _worldUp).normalize();
-      _moveDir.set(0, 0, 0);
-      _moveDir.addScaledVector(_camRight, inputX);
-      _moveDir.addScaledVector(_camDir, -inputZ);
-      _moveDir.normalize();
-      worldX = _moveDir.x;
-      worldZ = _moveDir.z;
+      controlBasis.current = resolvePlanarControlBasis(controlBasis.current, { x: _camDir.x, z: _camDir.z });
+      const move = planarInputToWorld(inputX, inputZ, controlBasis.current);
+      worldX = move.x;
+      worldZ = move.z;
+    } else {
+      controlBasis.current = null;
     }
 
     // Hot Pizza Slice pickup (Ashblock encounter)
@@ -276,6 +282,13 @@ export default function AdventurePlayerController() {
     // Kai/Jax tag: swap the active brother (short invulnerability on tag-in).
     if ((justPressed("KeyT") || justPressed("KeyQ") || padJustPressed(PAD_TAG) || touchAttacks.includes("tag")) && store.switchLeadHero()) {
       store.setInvulnTimer(Math.max(useAdventure.getState().player.invulnTimer, TAG_INVULN_SEC));
+      // Tag cancels the outgoing attack. Never process its stale player
+      // snapshot as the incoming hero, or land a phantom hit after the swap.
+      attackTimerRef.current = 0;
+      attackHitRef.current = false;
+      plantLocomotion();
+      rememberInputs();
+      return;
     }
 
     // Overhead counter: answers an enemy wind-up via unified duoRuntime; may cancel the player's own attack.
@@ -286,8 +299,7 @@ export default function AdventurePlayerController() {
         if (p.combatState === CombatState.ATTACKING) store.clearAttack();
         attackTimerRef.current = 0;
         attackHitRef.current = false;
-        velSmoothRef.current = { x: 0, z: 0 };
-        store.setPlayerVelocity(0, 0);
+        plantLocomotion();
         rememberInputs();
         return;
       }
@@ -298,13 +310,13 @@ export default function AdventurePlayerController() {
         (justPressed("KeyR") || padJustPressed(PAD_FINISHER) || touchAttacks.includes("finisher")) &&
         executeFinisher().fired) {
       if (!useAudio.getState().isMuted) soundManager.play("fusion");
-      velSmoothRef.current = { x: 0, z: 0 };
-      store.setPlayerVelocity(0, 0);
+      plantLocomotion();
       rememberInputs();
       return;
     }
 
     if (p.combatState === CombatState.ATTACKING) {
+      plantLocomotion();
       attackTimerRef.current = Math.max(0, attackTimerRef.current - delta);
       if (attackTimerRef.current <= 0) {
         store.clearAttack();
@@ -387,8 +399,7 @@ export default function AdventurePlayerController() {
     const exhausted = p.stamina < STAMINA_CONFIG.exhaustedThreshold;
     const wantDodge = justPressed("Space") || padJustPressed(0) || padJustPressed(5) || touchAttacks.includes("dodge");
     if (wantDodge && !exhausted && store.useStamina(DODGE.staminaCost)) {
-      velSmoothRef.current = { x: 0, z: 0 };
-      store.setPlayerVelocity(0, 0);
+      plantLocomotion();
       store.setCombatState(CombatState.DODGING);
       store.setDodgeTimer(DODGE.duration);
       store.setInvulnTimer(Math.max(useAdventure.getState().player.invulnTimer, DODGE.iFrames / 60));
@@ -408,6 +419,7 @@ export default function AdventurePlayerController() {
       const moveData = MOVES[attackInput];
       if (moveData && store.useStamina(moveData.staminaCost)) {
         store.playerAttack(attackInput as any);
+        plantLocomotion();
         if (!useAudio.getState().isMuted) soundManager.play(
           attackInput === "skill" ? "special" : attackInput === "heavy" ? "kick" : "punch"
         );
@@ -440,34 +452,33 @@ export default function AdventurePlayerController() {
     const cap = moveSpeed + 0.01;
     const vlen = Math.sqrt(svx * svx + svz * svz);
     if (vlen > cap && vlen > 0) { svx = (svx / vlen) * cap; svz = (svz / vlen) * cap; }
-    velSmoothRef.current = { x: svx, z: svz };
-    store.setPlayerVelocity(svx, svz);
-    store.setPlayerMoving(hasInput || vlen > 0.15, (hasInput && isRunning) || (isRunning && vlen > 0.15));
+    const resolved = resolveBoundedPlanarStep(
+      { x: p.posX, z: p.posZ }, { x: svx, z: svz }, delta, MISSION_BOUNDARY,
+    );
+    const moving = resolved.speed > 0.15;
+    // Outward wall pressure cannot keep an invisible velocity reservoir or a
+    // running animation alive while the fighter is stationary.
+    velSmoothRef.current = resolved.velocity;
+    store.setPlayerVelocity(resolved.velocity.x, resolved.velocity.z);
+    store.setPlayerMoving(moving, moving && isRunning);
 
-    if (hasInput && isStatueFighter(p.fighterId)) {
+    if (moving && hasInput && isStatueFighter(p.fighterId)) {
       stoneStepTimer.current += delta;
       const stepInterval = isRunning ? 0.3 : 0.5;
       if (stoneStepTimer.current >= stepInterval) { stoneStepTimer.current = 0; useAudio.getState().playStoneMove(); }
     } else stoneStepTimer.current = 0;
 
-    if (isRunning && hasInput) store.useStamina(15 * delta);
+    if (isRunning && hasInput && moving) store.useStamina(15 * delta);
     else if (p.staminaRegenDelay <= 0 && p.combatState === CombatState.FREE) store.regenStamina(STAMINA_CONFIG.regenRate * delta);
 
-    if (hasInput) {
-      const targetRot = Math.atan2(worldX, worldZ);
-      let diff = targetRot - p.rotY;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      store.setPlayerRot(p.rotY + diff * Math.min(1, TURN_SPEED * delta));
+    if (moving || hasInput) {
+      const targetRot = locomotionTargetYaw(p.rotY, resolved.velocity,
+        hasInput ? { x: worldX, z: worldZ } : { x: 0, z: 0 });
+      store.setPlayerRot(turnTowardYaw(p.rotY, targetRot, TURN_SPEED, delta));
     }
 
-    const newX = p.posX + svx * delta;
-    const newZ = p.posZ + svz * delta;
-    store.setPlayerPos(
-      THREE.MathUtils.clamp(newX, -MISSION_BOUNDARY, MISSION_BOUNDARY),
-      0,
-      THREE.MathUtils.clamp(newZ, -MISSION_BOUNDARY, MISSION_BOUNDARY),
-    );
+    const { x: newX, z: newZ } = resolved.position;
+    store.setPlayerPos(newX, 0, newZ);
 
     const aliveForCombat = store.enemies.filter((e) => !e.isDead);
     const enemyNearby = aliveForCombat.some((e) => {

@@ -20,6 +20,9 @@ import { useAudio } from "../../../lib/stores/useAudio";
 import { ELEMENT_PROFILES } from "../../../game/combat/duoCombat";
 import { signatureAbilityFor } from "../../../game/combat/duoAbilities";
 import "./mobileDuel.css";
+import "./adventureHudLayout.css";
+import { counterCandidates } from "../../../game/combat/duoRuntime";
+import { isCounterReady } from "../../../game/combat/duoCombat";
 
 function HealthBar({
   current,
@@ -80,11 +83,11 @@ function StaminaBar({ current, max }: { current: number; max: number }) {
   );
 }
 
-function ComboDisplay({ step, state }: { step: number; state: CombatState }) {
+function ComboDisplay({ step, state, inFlow = false }: { step: number; state: CombatState; inFlow?: boolean }) {
   if (step <= 0 || state !== CombatState.ATTACKING) return null;
   const comboNum = step + 1;
   return (
-    <div className="absolute top-1/4 right-8 text-right">
+    <div className={inFlow ? "text-left" : "absolute top-1/4 right-8 text-right"}>
       <div
         className="text-5xl font-black text-transparent bg-clip-text animate-pulse"
         style={{
@@ -100,7 +103,7 @@ function ComboDisplay({ step, state }: { step: number; state: CombatState }) {
   );
 }
 
-function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; enemies: any[] }) {
+function AutoTargetIndicator({ targetId, enemies, inFlow = false }: { targetId: string | null; enemies: any[]; inFlow?: boolean }) {
   if (!targetId) return null;
   const target = enemies.find((e: any) => e.id === targetId);
   if (!target || target.isDead) return null;
@@ -110,11 +113,11 @@ function AutoTargetIndicator({ targetId, enemies }: { targetId: string | null; e
   const label = isBoss ? "⚠ BOSS" : "TARGET";
   const accent = isBoss ? "#f59e0b" : "#ef4444";
   return (
-    <div className="absolute top-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+    <div data-testid="adventure-target-indicator" className={`${inFlow ? "adventure-training-target" : "absolute top-20 left-1/2 -translate-x-1/2"} flex flex-col items-center gap-1 text-center`}>
       {/* Attack telegraph warning — enemy is winding up */}
       {isTelegraphing && (
         <div className="text-[11px] font-black uppercase tracking-widest text-amber-300 animate-pulse">
-          ⚡ Incoming — dodge! <span className="block text-center">F / L1 counter or Space dodge</span>
+          ⚡ Incoming — dodge! <span className="block text-center">Space dodge · watch counter cue</span>
         </div>
       )}
       <div
@@ -275,7 +278,8 @@ export default function AdventureHUD() {
   const duoElement = useDuoCombat((s) => s.element);
   const duoBanterTimer = useAdventure((s) => s.duoBanterTimer);
   const nearbyPizzaId = useAdventure((s) => s.nearbyPizzaId);
-  const parryWindowTimer = useAdventure((s) => s.parryWindowTimer);
+  const counterLockout = useDuoCombat((s) => s.counterLockout);
+  const lastCounter = useDuoCombat((s) => s.lastCounter);
   const duoFinisherTimer = useAdventure((s) => s.duoFinisherTimer);
   const meter=useDuoCombat(s=>s.meter);
   const hits=useDuoCombat(s=>s.comboCount);
@@ -389,24 +393,26 @@ export default function AdventureHUD() {
 
   const playerHpPct = player.maxHealth > 0 ? (player.health / player.maxHealth) * 100 : 100;
   const isCritical = !trainingSession && playerHpPct > 0 && playerHpPct < 25;
+  const counterReady = player.health > 0 && duoFinisherTimer === 0 && isCounterReady({ partner: duoPartner, counterLockout }, counterCandidates(enemies, player));
 
   if (touchCapable) {
     const target=enemies.find(e=>!e.isDead && e.id===player.autoTargetId);
     const incoming=enemies.some(e=>!e.isDead && e.aiState==="telegraph" &&
       (e===target || Math.hypot(e.posX-player.posX,e.posZ-player.posZ)<6));
-    const lead=player.fighterId==="jax" ? "jax":"kai";
+    const lead=duoPartner;
     const rescue=missionId===MISSION6_ID ? findRecoverableMemory(objectives.memoryRescues,player.posX,player.posZ) : undefined;
     return <div className="duel-screen">
       <ImpactFlash color={player.impactFlash} />
-      <div className="duel-stats">
+      <div className="duel-top-group">
+      <div data-testid="adventure-touch-stats" className="duel-stats">
         <div className="duel-row"><strong style={{color:isCritical?"#ff8982":"#ffdc95"}}>{heroName}</strong>
-          <span>{trainingSession?"Training":districtCompleted?"Cleared":districtMeta?.name||"Wave "+waveCount}</span>
+          <span>{trainingSession?"Training · Immortal":districtCompleted?"Cleared":districtMeta?.name||"Wave "+waveCount}</span>
           <span data-testid="story-active-enemy-count">{aliveEnemies} {aliveEnemies===1?"foe":"foes"}</span></div>
         <div className="duel-row">
           <span>HP {Math.ceil(player.health)}</span><progress value={player.health} max={player.maxHealth}/>
           <span>SP {Math.ceil(player.stamina)}</span><progress className="duel-sp" value={player.stamina} max={player.maxStamina}/>
         </div>
-        {duoEnabled && <div className="duel-row" data-testid="duo-combat-hud">
+        {duoEnabled && <div className="duel-row" data-testid="duo-combat-hud" data-partner={duoPartner} data-element={duoElement} data-meter={Math.round(meter)} data-combo={hits} data-last-counter={lastCounter ?? ""} data-counter-ready={counterReady ? "true" : "false"}>
           <span data-testid="duo-active-partner">{lead.toUpperCase()} · {ELEMENT_PROFILES[duoElement].label}</span>
           <span data-testid="duo-signature-ability">{signatureAbilityFor(lead,duoElement).name}</span>
           <span>Duo {Math.round(meter)}%</span></div>}
@@ -417,13 +423,15 @@ export default function AdventureHUD() {
           {missionId===MISSION6_ID && <span data-testid="mission6-memory-hud">Memories {objectives.memoryRescues.filter(n=>n.rescued).length}/3</span>}
         </div>
       </div>
-      <div className="duel-alert" aria-live="polite">
-        {parryWindowTimer>0 ? "Counter · Strike now" : incoming ? "Incoming · Dodge or counter" :
+      <div data-testid="adventure-touch-alert" className="duel-alert" aria-live="polite">
+        {counterReady ? <span data-testid="counter-ready-prompt">Parry now</span> : incoming ? "Incoming · Dodge" :
+        lastCounter ? <span data-testid="duo-counter-feedback">{lastCounter === "success" ? "Counter landed" : lastCounter === "early" ? "Too early" : "Nothing to counter"}</span> :
         duoFinisherTimer>0 ? "Double Down" :
         rescue ? <button data-testid={'rescue-'+rescue.id} aria-label={'Rescue '+rescue.label} onClick={()=>useAdventure.getState().rescueMemory(rescue.id)}>Rescue {rescue.label}</button> :
         districtCompleted && lastReward?.granted ? "+"+lastReward.totalPoints+" score" :
         duoBanter && duoBanterTimer>0 ? <span data-testid="duo-banter-subtitle">{duoBanter}</span> :
         nearbyPizzaId ? <span data-testid="pizza-pickup-prompt">Pizza · Health + mystery bonus</span> : null}
+      </div>
       </div>
     </div>;
   }
@@ -440,26 +448,10 @@ export default function AdventureHUD() {
         />
       )}
 
-      {trainingSession && (
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-          <div className="bg-amber-500/80 text-white px-4 py-1 rounded-full font-black text-xs tracking-[0.2em] border border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.5)]">
-            TRAINING MODE - IMMORTAL
-          </div>
-          <div className="text-[10px] text-amber-200/60 font-bold uppercase tracking-widest animate-pulse">
-            Press [TAB] to toggle move list
-          </div>
-        </div>
-      )}
-
-      {showMoves && (
-        <div className="absolute top-1/2 left-8 -translate-y-1/2 pointer-events-auto">
-          <MoveListOverlay partner={duoPartner} element={duoElement} />
-        </div>
-      )}
-
-      <div className="absolute left-4 right-4 top-4 pointer-events-auto">
-        <div className="flex items-start justify-between gap-4">
-          <div className="kj-vision-hud w-[min(390px,42vw)] min-w-[250px] p-2.5 sm:p-3">
+      <div className={trainingSession ? "adventure-training-layout" : "contents"}>
+        <div data-testid={trainingSession ? "adventure-training-grid" : undefined} className={trainingSession ? "adventure-training-grid" : "contents"}>
+          <div className={trainingSession ? "adventure-training-left" : "contents"}>
+          <div data-testid="adventure-health-card" className={`kj-vision-hud p-2.5 sm:p-3 ${trainingSession ? "adventure-training-card" : "absolute left-4 top-4 w-[min(390px,42vw)] min-w-[250px]"}`}>
             <div className="mb-2 flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#c69b55]/70 bg-[radial-gradient(circle,rgba(157,78,221,.46),rgba(5,7,11,.96)_68%)] text-xl text-purple-200 shadow-[0_0_22px_rgba(157,78,221,.28)]">
                 ✦
@@ -484,8 +476,40 @@ export default function AdventureHUD() {
               <StaminaBar current={player.stamina} max={player.maxStamina} />
             </div>
           </div>
-
-          <div className="flex max-w-[390px] flex-col items-end gap-2">
+            <DuoCombatHUD showKeys={!touchCapable} inFlow={trainingSession} counterReady={counterReady} />
+            <ComboDisplay step={player.comboStep} state={player.combatState} inFlow={trainingSession} />
+          </div>
+          <div className={trainingSession ? "adventure-training-center" : "contents"}>
+      {trainingSession && (
+        <div data-testid="adventure-training-banner" className="flex flex-col items-center gap-2 text-center">
+          <div className="bg-amber-500/80 text-white px-4 py-1 rounded-full font-black text-xs tracking-[0.2em] border border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.5)]">
+            TRAINING MODE - IMMORTAL
+          </div>
+          <div className="text-[10px] text-amber-200/60 font-bold uppercase tracking-widest animate-pulse">
+            Press [TAB] to toggle move list
+          </div>
+        </div>
+      )}
+            <AutoTargetIndicator targetId={player.autoTargetId} enemies={enemies} inFlow={trainingSession} />
+            {counterReady && <div data-testid="counter-ready-prompt" className={`${trainingSession ? "text-center" : "absolute left-1/2 top-[14rem] -translate-x-1/2"} rounded-full border border-amber-400/80 bg-black/85 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-amber-200`}>F / L1 · COUNTER NOW</div>}
+      {duoEnabled && nearbyPizzaId && (
+        <div data-testid="pizza-pickup-prompt" className={`${trainingSession ? "text-center" : "absolute left-1/2 top-[12rem] -translate-x-1/2"} rounded-full border border-amber-300/70 bg-black/80 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-amber-200`}>
+          P · GRAB HOT PIZZA SLICE
+        </div>
+      )}
+      {duoFinisherTimer > 0 && (
+        <div data-testid="duo-finisher-prompt" className={`${trainingSession ? "text-center" : "absolute left-1/2 top-[14rem] -translate-x-1/2"} rounded-full border border-amber-300/90 bg-black/90 px-5 py-2 text-xs font-black uppercase tracking-[0.25em] text-amber-100`}>
+          DOUBLE DOWN
+        </div>
+      )}
+      {duoEnabled && duoBanter && duoBanterTimer > 0 && (
+        <div data-testid="duo-banter-subtitle" aria-live="polite" className={`${trainingSession ? "text-center" : "absolute left-1/2 bottom-[5.5rem] -translate-x-1/2"} rounded-lg border border-[#c69b55]/60 bg-black/85 px-5 py-2 text-center text-[11px] font-black uppercase tracking-[0.12em] text-[#f7e7c1] shadow-[0_0_24px_rgba(198,155,85,.22)]`}>
+          {duoBanter}
+        </div>
+      )}
+          </div>
+          <div className={trainingSession ? "adventure-training-right" : "contents"}>
+          <div data-testid="adventure-objective-stack" className={`flex flex-col items-end gap-2 ${trainingSession ? "adventure-training-objectives" : "absolute right-4 top-4 max-w-[390px] pointer-events-auto"}`}>
             <div className="kj-vision-hud min-w-[240px] max-w-[360px] px-4 py-3 text-right">
               <div className="text-[9px] font-bold uppercase tracking-[0.28em] text-[#c69b55]">
                 {districtMeta?.name || "The Raging City"}
@@ -520,7 +544,39 @@ export default function AdventureHUD() {
               </div>
             )}
           </div>
+          {showMoves && (
+            <div data-testid="adventure-command-list" className={trainingSession ? "adventure-training-moves pointer-events-auto" : "absolute top-1/2 left-8 -translate-y-1/2 pointer-events-auto"}>
+              <MoveListOverlay partner={duoPartner} element={duoElement} />
+            </div>
+          )}
+          </div>
         </div>
+      {!touchCapable && (
+        <div data-testid="adventure-keyboard-help" className={trainingSession ? "adventure-training-help text-center" : "absolute bottom-4 left-0 right-0 text-center"}>
+          <div className="kj-vision-hud inline-flex flex-wrap justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-[#8f8371] text-[10px] uppercase tracking-[0.12em] opacity-80">
+            <span>WASD move</span>
+            <span className="text-slate-600">|</span>
+            <span>J·K·U combo &amp; uppercut</span>
+            <span className="text-slate-600">|</span>
+            <span>L ability</span>
+            <span className="text-slate-600">|</span>
+            <span>Space dodge</span>
+            <span className="text-slate-600">|</span>
+            <span>F counter</span>
+            <span className="text-slate-600">|</span>
+            <span>T/Q tag</span>
+            <span className="text-slate-600">|</span>
+            <span>1-4/G element</span>
+            <span className="text-slate-600">|</span>
+            <span>R finisher</span>
+            <span className="text-slate-600">|</span>
+            <span>P pizza</span>
+            <span className="text-slate-600">|</span>
+            <span>Esc pause</span>
+          </div>
+        </div>
+      )}
+
       </div>
 
       {missionId === MISSION6_ID && (
@@ -571,57 +627,7 @@ export default function AdventureHUD() {
         </div>
       )}
 
-      <ComboDisplay step={player.comboStep} state={player.combatState} />
       <CombatStateLabel state={player.combatState} />
-      <AutoTargetIndicator targetId={player.autoTargetId} enemies={enemies} />
-      <DuoCombatHUD showKeys={!touchCapable} />
-
-      {duoEnabled && nearbyPizzaId && (
-        <div data-testid="pizza-pickup-prompt" className="absolute left-1/2 top-[12rem] -translate-x-1/2 rounded-full border border-amber-300/70 bg-black/80 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">
-          P · GRAB HOT PIZZA SLICE
-        </div>
-      )}
-      {parryWindowTimer > 0 && (
-        <div data-testid="parry-window-prompt" className="absolute left-1/2 top-[14rem] -translate-x-1/2 rounded-full border border-red-400/80 bg-black/85 px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-red-200 animate-pulse">
-          COUNTER WINDOW · STRIKE NOW
-        </div>
-      )}
-      {duoFinisherTimer > 0 && (
-        <div data-testid="duo-finisher-prompt" className="absolute left-1/2 top-[14rem] -translate-x-1/2 rounded-full border border-amber-300/90 bg-black/90 px-5 py-2 text-xs font-black uppercase tracking-[0.25em] text-amber-100">
-          DOUBLE DOWN
-        </div>
-      )}
-      {duoEnabled && duoBanter && duoBanterTimer > 0 && (
-        <div data-testid="duo-banter-subtitle" aria-live="polite" className="absolute left-1/2 bottom-[5.5rem] -translate-x-1/2 rounded-lg border border-[#c69b55]/60 bg-black/85 px-5 py-2 text-center text-[11px] font-black uppercase tracking-[0.12em] text-[#f7e7c1] shadow-[0_0_24px_rgba(198,155,85,.22)]">
-          {duoBanter}
-        </div>
-      )}
-
-      {!touchCapable && (
-        <div className="absolute bottom-4 left-0 right-0 text-center">
-          <div className="kj-vision-hud inline-flex gap-3 px-4 py-1.5 text-[#8f8371] text-[10px] uppercase tracking-[0.12em] opacity-80">
-            <span>WASD move</span>
-            <span className="text-slate-600">|</span>
-            <span>J·K·U combo &amp; uppercut</span>
-            <span className="text-slate-600">|</span>
-            <span>L ability</span>
-            <span className="text-slate-600">|</span>
-            <span>Space dodge</span>
-            <span className="text-slate-600">|</span>
-            <span>F counter</span>
-            <span className="text-slate-600">|</span>
-            <span>T/Q tag</span>
-            <span className="text-slate-600">|</span>
-            <span>1-4/G element</span>
-            <span className="text-slate-600">|</span>
-            <span>R finisher</span>
-            <span className="text-slate-600">|</span>
-            <span>P pizza</span>
-            <span className="text-slate-600">|</span>
-            <span>Esc pause</span>
-          </div>
-        </div>
-      )}
 
       <style>{`
         @keyframes fadeOut {

@@ -47,7 +47,7 @@ export const TRAINING_MOVES: MoveInfo[] = buildTrainingMoves();
 export default function MoveListOverlay({ partner, element }: { partner?: DuoPartner; element?: ElementalForce } = {}) {
   const moves = buildTrainingMoves(partner, element);
   return (
-    <div className="bg-black/80 backdrop-blur-md border border-cyan-500/30 rounded-2xl p-6 w-80 shadow-[0_0_40px_rgba(6,182,212,0.15)]">
+    <div className="bg-black/80 backdrop-blur-md border border-cyan-500/30 rounded-2xl p-4 sm:p-6 w-full max-w-[20rem] shadow-[0_0_40px_rgba(6,182,212,0.15)]">
       <h3 className="text-cyan-400 font-black tracking-widest text-sm mb-4 uppercase flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
         Command List
@@ -79,9 +79,6 @@ export default function MoveListOverlay({ partner, element }: { partner?: DuoPar
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[9px] text-slate-600 italic text-center">
-        Practice these forms to unlock hidden resonance.
-      </p>
     </div>
   );
 }

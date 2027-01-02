@@ -54,8 +54,6 @@ export interface ElementProfile {
   chainRange: number;
   /** Multiplies Duo Meter gain while active. */
   duoMeterMultiplier: number;
-  /** Bonus seconds added to manual parry windows. */
-  parryWindowBonusSeconds: number;
   /** Fraction of dealt damage restored to player health on hit. */
   healOnHitFraction: number;
 }
@@ -73,10 +71,9 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
     chainFraction: 0,
     chainRange: 0,
     duoMeterMultiplier: 1,
-    parryWindowBonusSeconds: 0,
     healOnHitFraction: 0.08,
   }),
-  // Thryxen: temporal-cryo lock (longer stun + wider parry bonus).
+  // Thryxen: temporal-cryo lock (longer stun).
   thryxen: Object.freeze({
     id: "thryxen",
     label: ELEMENT_PRESENTATION["thryxen"].displayName,
@@ -88,7 +85,6 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
     chainFraction: 0,
     chainRange: 0,
     duoMeterMultiplier: 1,
-    parryWindowBonusSeconds: 0.1,
     healOnHitFraction: 0,
   }),
   // Kar-Voth: arc/chain impact to a nearby enemy.
@@ -103,7 +99,6 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
     chainFraction: 0.4,
     chainRange: 3.5,
     duoMeterMultiplier: 0.9,
-    parryWindowBonusSeconds: 0,
     healOnHitFraction: 0,
   }),
   // Myrr'Kai: spatial flow & memory (knockback + higher meter gain).
@@ -118,7 +113,6 @@ export const ELEMENT_PROFILES: Readonly<Record<ElementalForce, ElementProfile>> 
     chainFraction: 0,
     chainRange: 0,
     duoMeterMultiplier: 1.35,
-    parryWindowBonusSeconds: 0,
     healOnHitFraction: 0,
   }),
 });
@@ -441,9 +435,8 @@ export function counterWindowSec(partner: DuoPartner): number {
 
 /** True when the wind-up is in its final `counterWindowSec` seconds. */
 export function isCounterWindowOpen(input: CounterWindowInput, partner: DuoPartner): boolean {
-  const duration = Math.max(0, input.telegraphDuration);
-  const timer = Math.max(0, input.telegraphTimer);
-  if (duration <= 0 || timer >= duration) return false;
+  const { telegraphDuration: duration, telegraphTimer: timer } = input;
+  if (!Number.isFinite(duration) || !Number.isFinite(timer) || duration <= 0 || timer < 0 || timer >= duration) return false;
   return duration - timer <= counterWindowSec(partner);
 }
 
@@ -458,6 +451,24 @@ export interface CounterAttemptResult {
   targetId: string | null;
 }
 
+function inRangeCounterCandidates(candidates: readonly CounterCandidate[]): CounterCandidate[] {
+  return candidates.filter((c) =>
+    Number.isFinite(c.distance) && c.distance >= 0 && c.distance <= DUO_TUNING.counterRange,
+  );
+}
+
+function openCounterCandidates(partner: DuoPartner, candidates: readonly CounterCandidate[]): CounterCandidate[] {
+  return candidates.filter((c) => isCounterWindowOpen(c, partner)).sort((a, b) => a.distance - b.distance);
+}
+
+/** HUD cues and inputs use this same timing, range and lockout contract. */
+export function isCounterReady(
+  state: Pick<DuoCombatState, "partner" | "counterLockout">,
+  candidates: readonly CounterCandidate[],
+): boolean {
+  return state.counterLockout === 0 && openCounterCandidates(state.partner, inRangeCounterCandidates(candidates)).length > 0;
+}
+
 /**
  * Resolve a counter press against enemies that are currently winding up.
  * `verdict === null` means the press was swallowed by the whiff lockout.
@@ -468,12 +479,8 @@ export function attemptCounter(
 ): CounterAttemptResult {
   if (state.counterLockout > 0) return { state, verdict: null, targetId: null };
 
-  const inRange = candidates.filter(
-    (c) => Number.isFinite(c.distance) && c.distance <= DUO_TUNING.counterRange,
-  );
-  const open = inRange
-    .filter((c) => isCounterWindowOpen(c, state.partner))
-    .sort((a, b) => a.distance - b.distance);
+  const inRange = inRangeCounterCandidates(candidates);
+  const open = openCounterCandidates(state.partner, inRange);
 
   if (open.length === 0) {
     const verdict: CounterVerdict = inRange.length > 0 ? "early" : "no-target";

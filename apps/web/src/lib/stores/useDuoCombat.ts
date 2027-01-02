@@ -30,7 +30,7 @@ interface DuoCombatStore extends DuoCombatState {
   setPartner: (partner: DuoPartner, withAssist?: boolean) => void;
   addMeter: (amount: number) => number;
   tag: () => boolean;
-  counter: (candidates: readonly CounterCandidate[]) => CounterAttemptResult;
+  counter: (candidates: readonly CounterCandidate[], applyHit: (id: string) => boolean) => CounterAttemptResult;
   finisher: () => boolean;
 }
 
@@ -96,9 +96,14 @@ export const useDuoCombat = create<DuoCombatStore>((set, get) => ({
     if (result.swapped) set(result.state);
     return result.swapped;
   },
-  counter: (candidates) => {
-    const result = attemptCounter(snapshot(get()), candidates);
-    set(result.state);
+  counter: (candidates, applyHit) => {
+    const before = snapshot(get());
+    let result = attemptCounter(before, candidates);
+    // Rewards are committed only when the actual encounter owner confirms the hit.
+    if (result.verdict === "success" && result.targetId && !applyHit(result.targetId)) {
+      result = attemptCounter(before, []);
+    }
+    if (result.state !== before) set(result.state);
     return result;
   },
   finisher: () => {

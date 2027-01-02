@@ -1,0 +1,171 @@
+/* Training desktop HUD: bounded, independently stacked lanes, not competing
+   absolute coordinates. The footer participates in the layout's real height. */
+.adventure-training-layout {
+  position: absolute;
+  inset: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.adventure-training-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .82fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "lead status reference";
+  gap: 12px;
+  min-height: 0;
+  flex: 1 1 0;
+}
+.adventure-training-left,
+.adventure-training-center,
+.adventure-training-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+}
+.adventure-training-left {
+  grid-area: lead;
+  align-self: start;
+  align-items: flex-start;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.adventure-training-center {
+  grid-area: status;
+  align-self: start;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.adventure-training-right {
+  grid-area: reference;
+  align-items: flex-end;
+}
+.adventure-training-card {
+  width: 100%;
+  max-width: 390px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.adventure-training-card[data-testid="duo-combat-hud"] {
+  max-width: 280px;
+}
+.adventure-training-target,
+.adventure-training-center > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.adventure-training-target > div {
+  min-width: min(180px, 100%);
+  max-width: 100%;
+}
+.adventure-training-objectives {
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.adventure-training-objectives > .kj-vision-hud {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.adventure-training-moves {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.adventure-training-moves > div {
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  padding: clamp(10px, 1.5vw, 24px);
+  overflow: hidden;
+}
+.adventure-training-moves > div > :not(.custom-scrollbar) {
+  flex-shrink: 0;
+}
+.adventure-training-moves .custom-scrollbar {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.adventure-training-moves .custom-scrollbar > div > div:first-child {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.adventure-training-help {
+  flex-shrink: 0;
+}
+.adventure-training-help > div {
+  max-width: 100%;
+}
+/* Compact keyboard viewport: center status above two columns. Touch devices
+   render the separate compact duel HUD instead of this command-list layout. */
+@media (max-width: 900px) {
+  .adventure-training-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "status status" "lead reference";
+    gap: 8px;
+  }
+  .adventure-training-left, .adventure-training-center, .adventure-training-right {
+    gap: 6px;
+  }
+  .adventure-training-objectives > .kj-vision-hud {
+    padding: 8px;
+  }
+  .adventure-training-card {
+    padding: 8px;
+  }
+  .adventure-training-moves > div > h3,
+  .adventure-training-moves > div > p {
+    margin-block: 4px;
+  }
+}
+@media (max-width: 520px) {
+  .adventure-training-layout {
+    inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .adventure-training-card[data-testid="adventure-health-card"] > div:first-child {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .adventure-training-card[data-testid="adventure-health-card"] > div:first-child > div:first-child {
+    display: none;
+  }
+  .adventure-training-objectives > div:last-child {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .adventure-training-help > div {
+    padding-inline: 8px;
+    gap: 2px 6px;
+  }
+}
+/* A very short window can scroll the command rows, or the entire panel when
+   needed, instead of making the lower rows overlap the keyboard guide. */
+@media (max-height: 420px) {
+  .adventure-training-moves > div {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 900px) and (max-height: 540px) {
+  .adventure-training-center {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+}
