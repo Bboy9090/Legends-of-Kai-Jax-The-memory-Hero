@@ -3,6 +3,7 @@ import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useAdventure, type AdventureEnemy } from "../../../lib/stores/useAdventure";
 import { ENEMY_TIERS } from "../../../game/tuning/enemyTuning";
+import { selectWaveOpponent } from "../../../game/combat/trainingWaveOpponent";
 import { buildEncounterEnemies, getDistrictMeta } from "../../../lib/encounters";
 import { useMissions } from "../../../lib/stores/useMissions";
 import { useRunner } from "../../../lib/stores/useRunner";
@@ -422,7 +423,7 @@ function WaveSpawner({ roamSessionId }: { roamSessionId: number }) {
       const z = Math.cos(angle) * radius;
       next.push({
         id: `wave-${waveNum.current}-${i}`,
-        fighterId: tier === "boss1" ? "vharok" : i % 2 === 0 ? "vesryn" : "rookan",
+        fighterId: selectWaveOpponent(tier, i, useRunner.getState().trainingSession),
         tier,
         posX: x,
         posY: 0,
